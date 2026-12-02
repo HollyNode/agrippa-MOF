@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "check": "node tools/build.mjs --check",
-    "serve": "python -m http.server 8000 --directory game",
+    "serve": "node tools/serve.mjs",
     "voice": "node tools/voice-status.mjs"
   }
 }

@@ -1,3 +1,5 @@
 _to_delete/
 node_modules/
 dist/
+tools/tests/out/
+__pycache__/
