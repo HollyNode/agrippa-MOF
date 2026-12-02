@@ -1,0 +1,62 @@
+// ---- the Fish Market, south of the wall ----
+(function fishMarket(){
+  collide(-40,39.2,-6,40); collide(6,39.2,40,40);
+  places.town.bounds[3] = 77.2;
+  // ---- the west row of the Fish Market: Cologne houses of about 1500, gable to the street, slate roofs, jettied timber over stone
+  { const {S, rng, tim, stn, fwMat, P, TUFF, BAS, storey, gableT, render, slate, tri, face, fmHouse} = FMK;
+    const U = (d, u) => d/2 - u*d;       // facade u (0 = south end, as seen from the market) to local z
+    // 1: a craftsman's house: shop front under two jettied storeys
+    fmHouse({ x:-37, z:46, w:7, d:8, gh:5.2, seed:11, hoist:true, glit:false, chim:[[-1.2,1.6,2.2]], fl:[
+      { h:3, draw:(g, ge, W, H) => { const r = rng(101); P.plaster(g,0,0,W,H,'#cdbf9f',r); P.ashlar(g,0,H-30,W,30,r,BAS); const sx = W*.07, sw = W*.46, sy = H*.3, sh = H*.42; g.fillStyle = '#231710'; g.fillRect(sx-5,sy-5,sw+10,sh+10); const gr = g.createLinearGradient(0,sy,0,sy+sh); gr.addColorStop(0,'#2a1a0c'); gr.addColorStop(1,'#70481c'); g.fillStyle = gr; g.fillRect(sx,sy,sw,sh); ge.fillStyle = '#4a2c10'; ge.fillRect(sx,sy+sh*.3,sw,sh*.7); g.fillStyle = '#231710'; g.fillRect(sx+sw/2-3,sy,6,sh); for(let i=0;i<5;i++){ g.fillStyle = ['#8a6a3c','#6a5a48','#9a8a70'][i%3]; g.fillRect(sx+10+i*sw/5.4,sy+sh-16-(i%2)*6,14,16+(i%2)*6); }
+          P.door(g,W*.7-.58*S,H-30-2.02*S+26,1.16*S,2.02*S,'seg',r,false); for(const px of [0,W*.57,W*.86,W-.17*S]) P.beam(g,px,0,.17*S,H-30,r); P.beam(g,0,0,W,.2*S,r); P.beam(g,0,H-30-.14*S,W*.57,.14*S,r); } },
+      { h:2.7, draw:storey(12, {win:[2,3,4], lit:[3,4], mann:true}) }, { h:2.4, draw:storey(13, {win:[1,2,4,5], lit:[], mann:false}) } ] });
+    { const fx = -33.5; const cb = box(.62,.07,3.5,L(0x5a4630),fx + .3,.98,46 + U(8,.3),root,false); for(const s of [-1,1]){ const br = box(.07,.5,.07,L(0x33241a),fx + .3,.72,46 + U(8,.3) + s*1.5,root,false); br.rotation.z = .6; } const aw = box(.9,.06,3.7,L(0x4a3826),fx + .42,2.32,46 + U(8,.3),root,false); aw.rotation.z = -.38; for(const s of [-1,1]) box(.04,.6,.04,M.iron,fx + .8,2.05,46 + U(8,.3) + s*1.7,root,false).rotation.z = .5; box(.7,.14,1.5,stn,fx + .35,.07,46 + U(8,.7),root,false);
+      for(let i=0;i<4;i++) cyl(.11,.09,.16,L(i%2 ? 0x9a7a4c : 0x7a6a58),fx + .3,1.1,46 + U(8,.3) - 1.2 + i*.75,root,8); }
+    // 2: The Ship: stone below, two timber storeys above, an oriel, a lantern at the door
+    fmHouse({ x:-37, z:56.5, w:7, d:11, gh:6.3, seed:23, hoist:true, glit:true, rope:3.2, chim:[[-1,-2.6,2.6],[1.4,3,2]], fl:[
+      { h:3.2, stone:TUFF, draw:(g, ge, W, H) => { const r = rng(202); P.ashlar(g,0,0,W,H,r,TUFF); P.ashlar(g,0,H-34,W,34,r,BAS); for(const u of [.13,.29,.45]){ const ww = .92*S, wh = 1.15*S, wx = W*u - ww/2, wy = H - 1.15*S - wh; P.win(g,ge,wx,wy,ww,wh,true,r,true); g.strokeStyle = '#15120f'; g.lineWidth = 2; for(let k=1;k<4;k++){ g.beginPath(); g.moveTo(wx+k*ww/4,wy); g.lineTo(wx+k*ww/4,wy+wh); g.stroke(); } g.fillStyle = '#9c927e'; g.fillRect(wx-9,wy+wh+4,ww+18,7); }
+          P.door(g,W*.7-.72*S,H-2.42*S,1.44*S,2.42*S,'round',r,true); { const cx = W*.9, cw = .9*S, cy = H-.72*S; g.fillStyle = '#9c927e'; g.fillRect(cx-cw/2-6,cy-6,cw+12,.72*S+6); g.fillStyle = '#2c2016'; g.fillRect(cx-cw/2,cy,cw,.72*S); g.strokeStyle = 'rgba(0,0,0,.6)'; for(let k=1;k<5;k++){ g.beginPath(); g.moveTo(cx-cw/2+k*cw/5,cy); g.lineTo(cx-cw/2+k*cw/5,cy+.72*S); g.stroke(); } g.fillStyle = '#17130f'; g.fillRect(cx-cw/2,cy+12,cw,3); } } },
+      { h:2.8, draw:storey(24, {win:[1,2,5,6,7,8], lit:[5,6,7], mann:true}) }, { h:2.6, draw:storey(25, {win:[1,2,3,6,7,8], lit:[2,3], mann:false}) } ] });
+    { const fx = -33.5, oz = 56.5 + U(11,.27), ox = fx + .26; box(.6,2.5,2.1,L(0xb5aa94),ox + .3,3.2 + 1.3,oz); face(fwMat(2.1,2.5,(g, ge, W, H) => { const r = rng(303), bt = .18*S; P.plaster(g,0,0,W,H,'#d4c7a8',r); P.win(g,ge,14,bt+10,W-28,H*.52,true,r); P.brace(g,10,H*.7,W-10,H-bt,9); P.brace(g,W-10,H*.7,10,H-bt,9); P.beam(g,0,0,W,bt,r); P.beam(g,0,H-bt,W,bt,r); P.beam(g,0,H*.66,W,9,r); P.beam(g,0,0,10,H,r); P.beam(g,W-10,0,10,H,r); }),2.1,2.5,ox + .615,4.5,oz,Math.PI/2);
+      for(const s of [-1,1]){ face(fwMat(.6,2.5,(g, ge, W, H) => { const r = rng(304 + s); P.plaster(g,0,0,W,H,'#d4c7a8',r); P.win(g,ge,9,22,W-18,H*.5,true,r); P.beam(g,0,0,W,11,r); P.beam(g,0,H-11,W,11,r); P.beam(g,0,0,7,H,r); P.beam(g,W-7,0,7,H,r); }),.6,2.5,ox + .3,4.5,oz + s*1.064,s > 0 ? 0 : Math.PI); const br = box(.8,.14,.14,tim,ox + .2,2.95,oz + s*.85,root,false); br.rotation.z = .8; }
+      const orf = box(1.1,.1,2.5,slate,ox + .42,5.98,oz,root,false); orf.rotation.z = -.42; box(.7,.16,2.2,tim,ox + .3,3.2,oz,root,false);
+      box(1.2,.16,2.2,stn,fx + .6,.08,tavernDoor.z,root,false); box(.7,.16,1.9,stn,fx + .35,.24,tavernDoor.z,root,false);
+      if(window.CARDS){ // the sign of The Shyp: the iron bracket fast to the wall, the painted board on its two hooks, rocking a little
+        const C = CARDS, g = 1.8/C.signW, G = new THREE.Group(), B = new THREE.Group(); G.position.set(fx + .03, 3.95 + C.signBar*g, tavernDoor.z - 1.75); root.add(G); cardPut(C.signBracket, g, G, 0, .028, false); B.position.y = -C.signBar*g; G.add(B); cardPut(C.signBoard, g, B, C.signBar*g, .024, true);
+        (window.__idl = window.__idl || []).push({fn:time => { B.rotation.x = Math.sin(time*1.25)*.05 + Math.sin(time*2.7 + 1)*.018; }}); }
+      box(.6,.05,.05,M.iron,fx + .3,2.95,tavernDoor.z + 1.25,root,false); box(.04,.3,.04,M.iron,fx + .56,2.8,tavernDoor.z + 1.25,root,false); box(.2,.28,.2,glow(0xf0b050),fx + .56,2.52,tavernDoor.z + 1.25,root,false); for(const [dx, dz] of [[-.1,-.1],[.1,-.1],[-.1,.1],[.1,.1]]) box(.025,.3,.025,M.iron,fx + .56 + dx,2.52,tavernDoor.z + 1.25 + dz,root,false); box(.26,.04,.26,M.iron,fx + .56,2.68,tavernDoor.z + 1.25,root,false); { const ll = new THREE.PointLight(0xffb060, 9, 0, 2); ll.position.set(fx + .9,2.5,tavernDoor.z + 1.25); root.add(ll); }
+      box(1.7,.07,.36,L(0x5a4630),fx + .3,.5,56.5 + U(11,.29),root,false).rotation.y = Math.PI/2; for(const s of [-1,1]) box(.3,.5,.08,L(0x4a3826),fx + .3,.25,56.5 + U(11,.29) + s*.7,root,false); }
+    // 3: a merchant's stone house, rendered, with a stepped gable
+    fmHouse({ x:-37, z:68, w:7, d:9, gh:5, seed:37, step:true, jut:0, glit:false, chim:[[-1.5,2,2.4]], fl:[
+      { h:3.2, plain:true, draw:(g, ge, W, H) => { const r = rng(404); P.plaster(g,0,0,W,H,'#c9bfa6',r); P.ashlar(g,0,H-34,W,34,r,BAS); P.quoins(g,W,H-34,r); for(const u of [.2,.42]){ const ww = .8*S, wh = 1.5*S, wx = W*u - ww/2, wy = H - 1*S - wh; P.win(g,ge,wx,wy,ww,wh,false,r,true); g.strokeStyle = '#15120f'; g.lineWidth = 2; for(let k=1;k<4;k++){ g.beginPath(); g.moveTo(wx+k*ww/4,wy); g.lineTo(wx+k*ww/4,wy+wh); g.stroke(); } for(let k=1;k<4;k++){ g.beginPath(); g.moveTo(wx,wy+k*wh/4); g.lineTo(wx+ww,wy+k*wh/4); g.stroke(); } } P.door(g,W*.7-.62*S,H-2.5*S,1.24*S,2.5*S,'point',r,true); g.fillStyle = '#9c927e'; g.fillRect(0,0,W,8); } },
+      { h:2.8, plain:true, draw:render(38, {n:3, lit:[]}) }, { h:2.5, plain:true, draw:render(39, {n:3, lit:[1]}) } ] });
+    box(1,.16,1.8,stn,-33,.08,68 + U(9,.7),root,false); box(.6,.16,1.6,stn,-33.2,.24,68 + U(9,.7),root,false);
+    // 4: a narrow timber house at the end of the row
+    fmHouse({ x:-37, z:77, w:7, d:7, gh:4.6, seed:53, glit:true, chim:[[-1,-1.4,2]], fl:[
+      { h:3, draw:(g, ge, W, H) => { const r = rng(505); P.plaster(g,0,0,W,H,'#cfc2a2',r); P.ashlar(g,0,H-28,W,28,r,BAS); const ww = 1.25*S, wh = 1.1*S, wx = W*.3 - ww/2, wy = H*.26; P.win(g,ge,wx,wy,ww,wh,true,r); for(const s of [-1,1]){ g.fillStyle = '#4a3826'; const shx = s < 0 ? wx - 26 : wx + ww + 4; g.fillRect(shx,wy-3,22,wh+6); g.strokeStyle = 'rgba(0,0,0,.5)'; g.strokeRect(shx+.5,wy-2.5,21,wh+5); g.fillStyle = '#17130f'; g.fillRect(shx,wy+8,22,2); g.fillRect(shx,wy+wh-10,22,2); }
+          P.brace(g,wx-30,H-28,wx+ww/2,wy+wh+12,9); P.brace(g,wx+ww+30,H-28,wx+ww/2,wy+wh+12,9); P.door(g,W*.7-.55*S,H-28-2*S+24,1.1*S,2*S,'seg',r,false); for(const px of [0,W*.56,W*.86,W-.17*S]) P.beam(g,px,0,.17*S,H-28,r); P.beam(g,0,0,W,.2*S,r); P.beam(g,0,wy+wh+8,W*.56,.13*S,r); } },
+      { h:2.6, draw:storey(54, {win:[1,2,4], lit:[4], mann:false}) }, { h:2.4, draw:storey(55, {win:[2,3], lit:[2,3], mann:true}) } ] });
+    box(.6,.14,1.4,stn,-33.2,.07,77 + U(7,.7),root,false); }
+  box(1.7,.08,.08,M.iron,-32.7,4.3,54.3,root,false); box(.07,.8,1.1,M.wood,-32.1,3.75,54.3,root,false);
+  box(.08,.14,.7,glow(0xe9a544),-32.05,3.6,54.3,root,false); box(.08,.46,.06,glow(0xe9a544),-32.05,3.9,54.3,root,false);
+  brazier(-30.4,58.2,62); brazier(4.5,62,66);
+  stall(12,50); stall(17.5,61); stall(-12,67); barrel(9.5,51.5); barrel(-9.5,66); barrel(-10.3,66.7); barrel(20,62.4); barrel(-29,49);
+  // the Rhine crane
+  cyl(1.5,1.8,4.4,M.wood,33,2.2,56,root,8); const cr = new THREE.Mesh(new THREE.ConeGeometry(2,1.6,8), M.roof); cr.position.set(33,5.2,56); cr.castShadow = true; root.add(cr);
+  const jib = box(.3,.3,6,M.wood,35.6,5,56); jib.rotation.y = Math.PI/2; jib.rotation.z = .3; box(.05,3.4,.05,M.dark,38,3.6,56,root,false);
+  collide(31.3,54.3,34.7,57.7);
+  { const wm = FMK.fwMat(40,1.25,(g, ge, W, H) => { const r = FMK.rng(44); FMK.P.ashlar(g,0,0,W,H,r,FMK.TUFF); FMK.P.ashlar(g,0,H-16,W,16,r,FMK.BAS); }); wm.emissive = new THREE.Color(0); box(.8,1.25,40,M.stone,39.6,.625,60); const f = new THREE.Mesh(new THREE.PlaneGeometry(40,1.25), wm); f.position.set(39.19,.625,60); f.rotation.y = -Math.PI/2; root.add(f); box(1,.1,40,L(0x9a9080),39.6,1.3,60,root,false); } for(const z of [50,66]){ box(.25,6,.25,M.wood,44,3,z); box(4,.8,1.4,M.wood,44,.3,z); }
+  cyl(.12,.12,3.2,M.iron,36.4,1.6,69,root,6); fire(36.4,3.1,69,38,0xffd6a6,.6);
+  { const {fwMat, P, rng, TUFF, BAS} = FMK, GO = window.__goth, cap = L(0x9a9080); for(const cx of [-23.5,23.5]){ const m = fwMat(33,1.25,(g, ge, W, H) => { const r = rng(45+cx); P.ashlar(g,0,0,W,H,r,TUFF); P.ashlar(g,0,H-16,W,16,r,BAS); for(let i=0;i<W/70;i++){ g.fillStyle = `rgba(${60+r()*20|0},${78+r()*20|0},44,${.12+r()*.14})`; g.beginPath(); g.ellipse(r()*W,H-r()*18,10+r()*26,4+r()*8,0,0,7); g.fill(); } }); m.emissive = new THREE.Color(0); box(33,1.25,.8,M.stone,cx,.625,78.6); const f = new THREE.Mesh(new THREE.PlaneGeometry(33,1.25), m); f.position.set(cx,.625,78.19); f.rotation.y = Math.PI; root.add(f); box(33,.1,1,cap,cx,1.3,78.6,root,false); for(let i=0;i<=4;i++){ const px = cx - 16.5 + i*8.25; if(Math.abs(px) < 8) continue; box(.98,1.5,.98,M.stone,px,.75,78.6); box(1.12,.1,1.12,cap,px,1.55,78.6,root,false); const c = new THREE.Mesh(new THREE.ConeGeometry(.66,.3,4), cap); c.rotation.y = Math.PI/4; c.position.set(px,1.75,78.6); root.add(c); } }
+    // the lane mouth: two gate piers with a lantern on each, and the ward's boundary stone
+    for(const sx of [-1,1]){ const px = sx*7.5; box(2.6,3.2,2.6,GO.panelMat(2,1.2),px,1.6,78.8); box(2.9,.3,2.9,M.stone,px,.15,78.8); box(2.9,.16,2.9,cap,px,3.28,78.8,root,false); const c = new THREE.Mesh(new THREE.ConeGeometry(1.9,.9,4), cap); c.rotation.y = Math.PI/4; c.position.set(px,3.8,78.8); root.add(c); const b = new THREE.Mesh(new THREE.SphereGeometry(.26,10,8), cap); b.position.set(px,4.36,78.8); root.add(b);
+      box(.05,.05,.8,M.iron,px-sx*.9,2.8,77.2,root,false); box(.04,.24,.04,M.iron,px-sx*.9,2.66,76.84,root,false); box(.24,.32,.24,glow(0xf0b050),px-sx*.9,2.4,76.84,root,false); box(.3,.04,.3,M.iron,px-sx*.9,2.58,76.84,root,false); const ll = new THREE.PointLight(0xffb060, 9, 0, 2); ll.position.set(px-sx*.9,2.4,76.6); root.add(ll); } }
+  // the reading stand by the pyre
+  box(.16,1.2,.16,M.wood,31.4,.6,-24.2); const lt = box(.7,.06,.5,M.wood,31.4,1.22,-24.2); lt.rotation.x = .35; const bk = box(.5,.09,.36,M.red,31.4,1.3,-24.2); bk.rotation.x = .35;
+  collide(31.1,-24.5,31.7,-23.9);
+})();
+interactables.push({ pos:new THREE.Vector3(31.4,0,-23.4), r:1.9, on:() => stage >= 5, label:() => 'Examine the book on the stand', act(){ say([
+  ['The reading stand','A thick quarto, its margins black with one man\'s notes. The title page: MALLEUS MALEFICARUM. The Hammer of Witches.'],
+  [AG,'Questions for the torturer. Forms for the sentence. A handbook. Someone wrote down how it is done, so that anyone could do it. And it never asks what she did. Only what she is.']],
+  () => { if(lore('Statecraft','The Hammer of Witches','Brother Konrad\'s working copy of the Malleus Maleficarum: a manual for finding, trying and burning witches. A faction inside the Inquisition lives by it.',40)) toast('Journal: The Hammer of Witches', 2400); }, { src:'stand.mp3', cues:[0, 10.53] }); } });
+

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Agrippa — The Night Muster</title>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=UnifrakturCook:wght@700&display=swap" rel="stylesheet">
+<style>
+/*@@STYLES@@*/
+</style>
+</head>
+<body>
+<div id="boot"><div class="bt fraktur">Agrippa</div><div class="bs">The Night Muster</div><div class="bb"><i id="bootI"></i></div><div class="bn" id="bootN">Unpacking the city…</div></div>
+<script>window.LD = f => { const i = document.getElementById('bootI'); if(i) i.style.width = Math.round(f*100) + '%'; const n = document.getElementById('bootN'); if(n) n.textContent = f < .3 ? 'Unpacking the city…' : f < .6 ? 'Hanging the lanterns…' : f < .9 ? 'Waking the garrison…' : 'Raising the night…'; };</script>
+<canvas id="c"></canvas>
+<div id="rot">Turn the phone sideways to play.</div>
+<div id="bars"><i></i><i></i></div>
+<div id="bleedV"></div><div id="bleed"></div>
+<div id="seen"><span id="seenT">Unseen</span><i><b id="seenB"></b></i></div>
+<div id="tc">
+  <div id="tcPad"><div id="tcBase"><div id="tcKnob"></div></div></div>
+  <div class="tb" data-k="Space" style="right:22px;bottom:22px;width:78px;height:78px">Strike</div>
+  <div class="tb" data-k="KeyQ" style="right:112px;bottom:16px;width:60px;height:60px">Guard</div>
+  <div class="tb" data-k="KeyF" style="right:30px;bottom:112px;width:58px;height:58px">Sigil</div>
+  <div class="tb" data-k="KeyE" style="right:104px;bottom:88px;width:62px;height:62px">Use</div>
+  <div class="tb" data-k="KeyC" style="right:182px;bottom:20px;width:52px;height:52px">Crouch</div>
+  <div class="tb" data-k="KeyH" style="right:176px;bottom:82px;width:48px;height:48px">Drink</div>
+  <div class="tb s" data-k="KeyV" style="left:calc(50% - 150px)">View</div>
+  <div class="tb s" data-k="KeyJ" style="left:calc(50% - 100px)">Notes</div>
+  <div class="tb s" data-k="KeyI" style="left:calc(50% - 200px)">Gear</div>
+  <div class="tb s" data-k="KeyG" style="left:calc(50% - 50px)">Glass</div>
+  <div class="tb s" data-k="KeyM" style="left:calc(50% + 0px)">Music</div>
+  <div class="tb s" data-z="-1" style="left:calc(50% + 50px)">Zoom +</div>
+  <div class="tb s" data-z="1" style="left:calc(50% + 100px)">Zoom −</div>
+</div>
+<div id="hud">
+  <div id="dreamFx"></div><div id="dreamBlack"></div><div id="dcard"><video id="dcardV" playsinline preload="none" src="dragon-card.mp4"></video></div><div id="dreamCard"><div class="k">The dream</div><h2 class="fraktur">Son of the Dragon</h2><p>To be continued above the pass road.</p><p class="n">The rest of the dream is not built yet: the lessons, the raids, the chapel and the voivode. What follows is where it ends.</p><p class="e">E or click to go on</p></div>
+  <div id="vitals" class="panel">
+    <div class="name fraktur">Cornelius Agrippa</div>
+    <div class="rank" id="rank">Recruit · Rank 1</div>
+    <div class="bar hp"><i id="hp"></i><u id="hpN"></u></div>
+    <div class="bar mp"><i id="mp"></i><u id="mpN"></u></div>
+    <div class="bar xp"><i id="xp"></i></div>
+    <div id="gear"><span><em>Arms</em><b id="gArm">none</b></span><span><em>Art</em><b id="gArt">none</b></span><span><em>Ward</em><b id="gWard">none</b></span><span><em>Keepsake</em><b id="gKeep">none</b></span></div>
+    <div id="know"></div>
+    <div id="pg"></div>
+    <div id="purse"></div>
+    <div id="sheetHint"><kbd>Tab</kbd> his effects</div>
+  </div>
+  <div id="quest" class="panel">
+    <div class="where" id="where">Cologne · Friday, 10 September 1507</div>
+    <h2 class="fraktur" id="qTitle">The Night Muster</h2>
+    <p id="qText"></p>
+    <div class="side" id="side"><b id="sTitle"></b><span id="sText"></span></div>
+  </div>
+  <div id="bars"></div>
+  <div id="cross"></div>
+  <div id="toast"><div class="tb"><span class="tx" id="toastTx"></span></div></div>
+  <div id="lvl"><div class="ry"></div><div class="rg"></div><div class="r2"></div><div class="lk">Rank</div><div class="ln" id="lvlN">2</div><div class="ls">Your arm steadies, your mind sharpens</div><div class="lg" id="lvlG"></div></div>
+  <div id="card"><h2 class="fraktur" id="cTitle"></h2><p id="cSub"></p></div>
+  <div id="rcard"><div id="cardRays"></div><div id="cardIn"><video id="cardV" playsinline preload="auto"></video></div><div id="cardT"></div><div id="cardH">E — take it up</div></div>
+  <div id="plate" class="panel"><img id="plateImg" alt="Dürer print"><div id="plateCap"></div></div>
+  <div id="lock" class="panel"><h2 class="fraktur">The Abbot's Cabinet</h2><p>Four brass rings of letters.</p><div id="dials"></div><div class="row"><button id="lTry">Try the latch</button><button id="lClose">Step away</button></div><p id="lMsg"></p></div>
+  <div id="ask" class="panel"><div class="who fraktur" id="aWho"></div><div class="txt" id="aTxt"></div><div id="aOpts"></div></div>
+  <div id="sheet"><div id="sheetIn" class="panel"><div id="sheetX">Close · Tab</div><h1 class="fraktur">Heinrich Cornelius Agrippa</h1><div class="sub" id="sheetSub"></div><div id="sheetG"></div></div></div>
+  <div id="case"><div id="caseIn" class="panel"><h2 class="fraktur">The Wolf of the Rheingasse</h2><div class="sub" style="font-style:italic;color:var(--parch-dim);margin-bottom:10px">Seven causes why a wolf kills a man, as the preacher at Strasbourg gives them. Strike out what the evidence will not bear. (B or Esc to close)</div><div id="caseW"><div id="caseG"></div><div id="caseF"><img src="emeis-wolf.jpg" alt=""><p><b>“The twenty-first tells seven causes why wolves at times do harm, and eat children and people.”</b></p><p><b>“The twenty-second tells whether witches can change people into beasts.”</b></p><p>Two entries from the index of Geiler von Kaysersberg's <i>Die Emeis</i>: his sermons for the third Sunday of Lent, 1508, and the Monday after. Printed at Strasbourg in 1517.</p></div></div></div></div>
+  <div id="journal" class="panel"><h2 class="fraktur">Journal</h2><div id="jList"></div></div>
+  <div id="prompt" class="panel"><kbd>E</kbd><span id="pText"></span></div>
+  <div id="dialog" class="panel"><div class="who fraktur" id="dWho"></div><div class="txt" id="dTxt"></div><div class="more">E or click to continue</div></div>
+  <div id="hints" class="panel"><kbd>WASD</kbd>move<kbd>Click / Space</kbd>strike<kbd>Shift</kbd>run<kbd>C</kbd>crouch<kbd>Q</kbd>guard<kbd>F</kbd>sigil<kbd>H</kbd>drink<kbd>E</kbd>interact<kbd>V</kbd>change view<kbd>Tab</kbd>effects<kbd>J</kbd>journal<kbd>G</kbd>glass / print<kbd>M</kbd>music<kbd>Wheel</kbd>zoom</div>
+</div>
+
+<div id="intro"><div id="inImg"></div><div id="inVig"></div><div id="inLogo"></div><div id="inTxt"></div><div id="inGate">Click to begin</div><div id="inSkip"></div></div>
+<div id="stats"></div>
+<div id="way"><div class="wa"></div><div class="wd"></div><div class="wt"></div></div><div id="tip"></div>
+<div id="tmap"><div id="tmapIn"><canvas id="tmapC" width="900" height="900"></canvas><div style="margin-top:8px"><kbd>N</kbd>or<kbd>Esc</kbd>fold it away</div></div></div>
+<div id="death"><div class="dv"></div><div class="dk"></div><div class="dc"></div><h1>Slain</h1><div class="dl" id="deathL"></div><div class="dw" id="deathW"></div><div class="dr"><button id="deathGo">Return to the last save</button><div class="dn" id="deathN"></div><button class="sm" id="deathNew">Begin the night anew</button></div></div>
+<div id="pause"><div id="pauseIn"><h2>Paused</h2><div class="ps" id="pauseS"></div>
+  <div class="pr"><button id="pResume">Resume</button><button id="pSave">Save now</button><button id="pNew">Start the night again</button></div>
+  <h4>Sound</h4>
+  <label>Everything<input type="range" id="vMaster" min="0" max="100"><span></span></label><label>Music<input type="range" id="vMusic" min="0" max="100"><span></span></label>
+  <label>Voices<input type="range" id="vVoice" min="0" max="100"><span></span></label><label>Ambience<input type="range" id="vAmb" min="0" max="100"><span></span></label>
+  <h4>Picture</h4>
+  <label>Detail<select id="vQual"><option value="1">Full</option><option value="0.75">Balanced</option><option value="0.55">Fast</option></select><span></span></label>
+  <label>Frame rate<select id="vFps"><option value="30">30 a second</option><option value="60">60 a second</option><option value="120">120 a second</option><option value="0">As fast as the screen</option></select><span></span></label>
+  <label>Readout<select id="vStats"><option value="0">Hidden</option><option value="1">Shown (F3)</option></select><span></span></label>
+  <h4>Controls</h4>
+  <div class="pk"><kbd>WASD</kbd>move<kbd>Shift</kbd>run<kbd>C</kbd>crouch<kbd>Click / Space</kbd>strike<kbd>Q</kbd>guard<kbd>F</kbd>sigil<kbd>H</kbd>drink<br><kbd>E</kbd>interact, next line<kbd>V</kbd>change view<kbd>Tab</kbd>effects<kbd>J</kbd>journal<kbd>G</kbd>glass / print<kbd>M</kbd>music<kbd>Wheel</kbd>zoom<br><kbd>X</kbd>which way<kbd>N</kbd>plan of the town<kbd>Esc</kbd>or<kbd>P</kbd>pause</div>
+  <div class="pn">The night is saved by itself each time you pass a door, and once a minute when nothing is happening. It is not saved inside the dream.</div>
+</div></div>
+<div class="screen" id="title">
+  <h1 class="fraktur">Agrippa</h1>
+  <h3>The Night Muster — Cologne, 1507</h3>
+  <p>A licentiate in law, newly sworn to the Emperor's army. You own nothing: no blade, no rank, no art.
+     Tonight the Dominicans mean to burn a woman without trial.</p>
+  <div class="keys"><kbd>WASD</kbd>move<kbd>Click / Space</kbd>strike<kbd>Q</kbd>hold to guard<kbd>F</kbd>cast<kbd>E</kbd>interact<kbd>V</kbd>isometric ↔ first person<br>
+  In first person: click to capture the mouse, or turn with the arrow keys.</div>
+  <button id="cont2" style="display:none">Continue the night</button><button id="begin">Begin</button>
+  <button id="replay">Watch the opening</button>
+</div>
+<div class="screen" id="end">
+  <h1 class="fraktur" style="font-size:clamp(40px,7vw,84px)">One of seven</h1>
+  <h3>End of the first night</h3>
+  <p>Margarethe walks free. Brother Konrad carries a burned hand back to whoever lent it to him. Under Cologne six tablets are still sealed. At dawn the Emperor's column takes the road south.</p>
+  <ul id="endList"></ul>
+  <p id="endNext">Valencia, 1508. The second level is not built yet.</p>
+  <div class="row"><button id="again">Walk the square</button><button id="cont">Continue</button></div>
+</div>
+
+<script src="durer.js"></script><script>LD(0.041)</script>
+<script src="statue.js"></script><script>LD(0.139)</script>
+<script src="dussack.js"></script><script>LD(0.154)</script>
+<script src="sky.js"></script><script>LD(0.160)</script>
+<script src="fireplace.js"></script><script>LD(0.234)</script>
+<script src="ladder.js"></script><script>LD(0.261)</script>
+<script src="wolfhead.js"></script><script>LD(0.309)</script>
+<script src="shipframe.js"></script><script>LD(0.338)</script>
+<script src="libchair.js"></script><script>LD(0.375)</script>
+<script src="libdesk.js"></script><script>LD(0.424)</script>
+<script src="liblantern.js"></script><script>LD(0.444)</script>
+<script src="tavbar.js"></script><script>LD(0.498)</script>
+<script src="tavfire.js"></script><script>LD(0.559)</script>
+<script src="tavdoor.js"></script><script>LD(0.589)</script>
+<script src="horse.js"></script><script>LD(0.597)</script>
+<script src="ihorse.js"></script><script>LD(0.608)</script>
+<script src="iwagon.js"></script><script>LD(0.619)</script>
+<script src="firepit.js"></script><script>LD(0.625)</script>
+<script src="rig.js"></script><script>LD(0.625)</script>
+<script src="vladrig.js"></script><script>LD(0.784)</script>
+<script src="vhat.js"></script><script>LD(.93)</script>
+<script src="agrippa.js"></script><script>LD(.95)</script>
+<script src="cards.js"></script>
+<script src="armr.js"></script>
+<script src="arml.js"></script><script>LD(0.793)</script>
+<script src="cavemouth.js"></script><script>LD(0.804)</script>
+<script src="dbridge.js"></script><script>LD(0.816)</script>
+<script src="dgate.js"></script><script>LD(0.835)</script>
+<script src="vbanner.js"></script><script>LD(0.846)</script>
+<script src="cwell.js"></script><script>LD(0.857)</script>
+<script src="three.min.js"></script><script>LD(0.916)</script>
+<script>
+/*@@GAME@@*/
+</script>
+</body>
+</html>

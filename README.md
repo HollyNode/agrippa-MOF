@@ -4,15 +4,28 @@ Histocracy Games. Level 1, "The Night Muster", Cologne 1507. Proprietary; all ri
 
 ## Folders
 
-- `game/` is the playable game exactly as published on 1 December 2026 (128 files). The code is in `index.html`; the `.js` files beside it are converted models.
+- `game/` is the playable game. `game/index.html` is built from the source folders; do not edit it by hand.
+- `engine/`, `levels/`, `shared/` and `src/` are the source. See `docs/STRUCTURE.md`.
 - `source-assets/` is for the original models, recordings and images. See `MANIFEST.md` inside it.
-- `tools/` holds the conversion scripts, with their own README.
+- `tools/` holds the build script and the model conversion scripts.
 
 ## Run it
 
-Open a terminal in `game/` and run `python -m http.server 8000`, then open http://localhost:8000 in a browser. Add `?nointro` to the address to skip the opening.
+```
+npm run serve
+```
 
-Opening `index.html` by double-click also works, but some browsers block audio and video from local files.
+then open http://localhost:8000. Add `?nointro` to the address to skip the opening. Without Node: open a terminal in `game/` and run `python -m http.server 8000`.
+
+## Change it
+
+Edit files under `engine/`, `levels/` or `shared/`, then:
+
+```
+npm run build
+```
+
+`npm run check` builds without writing, checks the script's syntax, and reports whether it matches what is in `game/`.
 
 ## Third-party code
 

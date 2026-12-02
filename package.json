@@ -1,0 +1,12 @@
+{
+  "name": "agrippa-man-of-forever",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agrippa: Man of Forever. Histocracy Games.",
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "check": "node tools/build.mjs --check",
+    "serve": "python -m http.server 8000 --directory game"
+  }
+}
