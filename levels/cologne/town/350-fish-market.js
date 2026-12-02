@@ -55,8 +55,8 @@
   box(.16,1.2,.16,M.wood,31.4,.6,-24.2); const lt = box(.7,.06,.5,M.wood,31.4,1.22,-24.2); lt.rotation.x = .35; const bk = box(.5,.09,.36,M.red,31.4,1.3,-24.2); bk.rotation.x = .35;
   collide(31.1,-24.5,31.7,-23.9);
 })();
-interactables.push({ pos:new THREE.Vector3(31.4,0,-23.4), r:1.9, on:() => stage >= 5, label:() => 'Examine the book on the stand', act(){ say([
+interactables.push({ pos:new THREE.Vector3(31.4,0,-23.4), r:1.9, on:() => stage >= 5, label:() => 'Examine the book on the stand', act(){ say('fish-market-01', [
   ['The reading stand','A thick quarto, its margins black with one man\'s notes. The title page: MALLEUS MALEFICARUM. The Hammer of Witches.'],
   [AG,'Questions for the torturer. Forms for the sentence. A handbook. Someone wrote down how it is done, so that anyone could do it. And it never asks what she did. Only what she is.']],
-  () => { if(lore('Statecraft','The Hammer of Witches','Brother Konrad\'s working copy of the Malleus Maleficarum: a manual for finding, trying and burning witches. A faction inside the Inquisition lives by it.',40)) toast('Journal: The Hammer of Witches', 2400); }, { src:'stand.mp3', cues:[0, 10.53] }); } });
+  () => { if(lore('Statecraft','The Hammer of Witches','Brother Konrad\'s working copy of the Malleus Maleficarum: a manual for finding, trying and burning witches. A faction inside the Inquisition lives by it.',40)) toast('Journal: The Hammer of Witches', 2400); }); } });
 

@@ -38,7 +38,7 @@ build(places.lodging, pl => {
 door('town', -32.6, -13.8, 'Enter the scholar\'s lodging', 'lodging', LX+4.3, 0, -Math.PI/2, null, 2.7);
 door('lodging', LX+5.2, 0, 'Step out into the square', 'town', -32.2, -14.4, Math.PI/2, null, 2.5);
 const look = (x, z, r, label, cat, title, lines, note, xp) => interactables.push({ place:'lodging', pos:new THREE.Vector3(x,0,z), r, label:() => label,
-  act(){ say(lines, () => { if(lore(cat, title, note, xp)) toast('Journal: ' + title, 2000); }); } });
+  act(){ say('lodging-01', lines, () => { if(lore(cat, title, note, xp)) toast('Journal: ' + title, 2000); }); } });
 look(LX+1.2, .6, 1.7, 'Read the slip under the inkwell', 'Arcana', 'The Abbot\'s Cipher', [
   ['A slip of paper','M  B  I  L\n\n"Heinrich — the first letter stands as it is written. The second has stepped one place forward, the third two, the fourth three. Walk them home, and the cabinet is yours. — J.T."'],
   [AG,'His progressive cipher. Each letter one step further from the truth than the last.']],
@@ -68,7 +68,7 @@ const lock = { v:[0,0,0,0], open:false, fails:0 };
       ? 'The latch does not move. Agrippa: "The slip is the word in disguise. I must undo his steps, not repeat them: leave the first letter, pull the second back one place, the third back two, the fourth back three."'
       : 'The latch does not move. Agrippa: "B was an A before he pushed it forward. The others the same way, each a little further."'; return; }
     lock.open = true; closeLock();
-    say([['The cabinet','The rings fall into line and the door swings out. On black velvet: a disc of virgin parchment in a brass bezel, inked with a six-pointed seal and a ring of Hebrew letters.'],
+    say('lodging-02', [['The cabinet','The rings fall into line and the door swings out. On black velvet: a disc of virgin parchment in a brass bezel, inked with a six-pointed seal and a ring of Hebrew letters.'],
          [AG,'A pentacle of protection. He made this for me before I ever thought to ask.']],
       () => { player.ward = .75; $('gWard').textContent = 'The Abbot\'s Pentacle'; toast('Earned: The Abbot\'s Pentacle — blows land softer'); lore('Arcana','The Abbot\'s Pentacle','A parchment seal made by Trithemius. Worn against the skin, it turns aside a quarter of every blow.',40); });
   });
@@ -76,7 +76,7 @@ const lock = { v:[0,0,0,0], open:false, fails:0 };
 function openLock(){ modal = true; $('lMsg').textContent = ''; $('lock').style.display = 'block'; if(document.pointerLockElement) document.exitPointerLock(); }
 function closeLock(){ modal = false; $('lock').style.display = 'none'; }
 interactables.push({ place:'lodging', pos:new THREE.Vector3(LX-4.3,0,-3.3), r:1.9, label:() => lock.open ? 'The open cabinet' : 'Try the locked cabinet',
-  act(){ if(lock.open) say([['The cabinet','Empty velvet, and the smell of cedar.']]); else openLock(); } });
+  act(){ if(lock.open) say('lodging-03', [['The cabinet','Empty velvet, and the smell of cedar.']]); else openLock(); } });
 
 /* ================= Level one, expanded: the Fish Market, The Ship, Sebastian, the book ================= */
 const hasLore = t => journal.some(j => j.title === t);

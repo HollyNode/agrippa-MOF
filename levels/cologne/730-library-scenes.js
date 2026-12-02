@@ -3,7 +3,7 @@ pn(-1.9, 1.9, 1.5, 'Lie down on the sheepskin', () => { pass.mode = 'raid'; raid
 let libIn = false;
 function updateLib(dt, time){ const pl = places.olib;
   if(lib.door > 0 && lib.door < 1){ lib.door = Math.min(1, lib.door + dt/2.6); const k = lib.door, e = k*k*(3-2*k); pl.door.rotation.y = e*1.95; pl.alcL.intensity = e*e*7; if(lib.door >= 1) faceScene(); }
-  if(!libIn && !dlg.lines && !trans.on){ libIn = true; say([
+  if(!libIn && !dlg.lines && !trans.on){ libIn = true; say('library-scenes-01', [
     ['Behind the panel','There is no gallery behind it. There is a room the length of a church aisle, walled with books to the ceiling and cut into alleys by more books, and at the far end of it a fire is burning.'],
     [AG,'Nobody builds this for show and then hides the door. This is where somebody lived.']]); }
   let d = pl.globeYaw - pl.globe.rotation.y; pl.globe.rotation.y += d*Math.min(1, dt*2.5);
@@ -30,12 +30,12 @@ function updateScenes(dt, time){
   if(place.key !== 'town') return;
   updateLane(); updateSight(dt, time);
   if(stair === 1 && !dlg.lines && !modal && !trans.on && Math.hypot(player.pos.x-stairPos.x, player.pos.z-stairPos.z) < 8.5){ stair = 1.5;
-    say([['Hired man','Ferry is shut to your kind after dark, Jew. Friar\'s orders. Leave the bundle.'],
+    say('library-scenes-02', [['Hired man','Ferry is shut to your kind after dark, Jew. Friar\'s orders. Leave the bundle.'],
          [JK,'There is nothing in it but bread and a book.'],
          ['Hired man','The book, then.'],
          [AG,'He is under the Emperor\'s protection. All of them are. It is written in his chamber rolls, and they pay dearly for the writing. Step off the stair.'],
          ['Sebastian','Two of them, two of us, and a stair to throw them down. Heinrich, you do find the best quarrels.']],
-      () => { stair = 2; refreshQuest(); rouse(stairBand); }, { src:'v-stair.mp3', cues:[0, 5.89, 8.78, 9.94, 20.36, 27.0] }); }
+      () => { stair = 2; refreshQuest(); rouse(stairBand); }); }
   if(fall === 1 && stage === 5 && !dlg.lines && !modal && Math.hypot(player.pos.x-konrad.g.position.x, player.pos.z-konrad.g.position.z) < 4.2) startFallout();
   konrad.em.scale.setScalar(1 + .5*Math.sin(time*9));
   if(konrad.leave > 0 && konrad.g.visible){ konrad.leave += dt; const p = konrad.g.position; p.x -= 1.5*dt*.55; p.z -= 1.5*dt; konrad.g.rotation.y = Math.PI + .35; p.y = Math.abs(Math.sin(time*6))*.04; if(konrad.leave > 5.5) konrad.g.visible = false; }

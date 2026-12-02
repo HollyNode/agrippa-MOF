@@ -15,7 +15,10 @@ function bless(){ for(const t of ['voice','clip','banter','nar']){ const a = aud
 window.addEventListener('pointerdown', bless, true); window.addEventListener('keydown', bless, true); window.addEventListener('touchend', bless, true);
 let voiceEl = null;
 function stopVoice(){ if(voiceEl){ voiceEl.pause(); } dlg.voice = null; Music.duck(false); }
-function say(lines, done, voice){ dlg.lines = lines; dlg.i = 0; dlg.done = done; dlg.voice = null;
+// Every conversation has an id. Its recording, if it has one, is looked up by that id in the level's voice data (levels/<level>/data/voice.json);
+// a recording passed in the call wins, which is how the few conversations whose audio depends on the state of the game still choose theirs.
+function say(id, lines, done, voice){ if(typeof id !== 'string'){ voice = done; done = lines; lines = id; id = null; } if(voice === undefined && id) voice = VOICE_COLOGNE[id];
+  dlg.id = id; dlg.lines = lines; dlg.i = 0; dlg.done = done; dlg.voice = null;
   if(voice){ try { if(!voiceEl){ voiceEl = aud('voice');
         voiceEl.addEventListener('timeupdate', () => { const v = dlg.voice; if(!v || !dlg.lines) return; const nx = v.cues[dlg.i+1]; if(nx !== undefined && voiceEl.currentTime >= nx - .05) advance(true); });
         voiceEl.addEventListener('ended', () => { if(dlg.voice && dlg.lines) setTimeout(() => { if(dlg.voice && dlg.lines) advance(true); }, 500); }); }

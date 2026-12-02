@@ -56,7 +56,7 @@ door('prison', PRX-5.2, 1.4, 'Go up to the ward', 'ward', WDX-9, 3.4, Math.PI/2)
 door('lord', LDX-5.3, -2.3, 'Climb the ladder to the wall walk', 'ramp', RMX-9.4, 0, Math.PI/2, null, 3.6);
 door('ramp', RMX-10, 0, 'Go down the ladder', 'lord', LDX-5.3, -1.2, 0);
 const ci = (pl, x, z, r, label, act, on) => interactables.push({ place:pl, pos:new THREE.Vector3(x,0,z), r, on, label:() => label, act });
-ci('kitch', KTX+.2, -.2, 1.9, 'Speak with the cook', () => cstl.bread ? say([['The cook', cstl.bread > 1 ? 'They ate it? Good. Then somebody down there still means to live.' : 'The grate, under the gate tower. Before it goes cold.']]) : say([
+ci('kitch', KTX+.2, -.2, 1.9, 'Speak with the cook', () => cstl.bread ? say('castle-01', [['The cook', cstl.bread > 1 ? 'They ate it? Good. Then somebody down there still means to live.' : 'The grate, under the gate tower. Before it goes cold.']]) : say('castle-02', [
   ['The cook','You are the one who was in the chapel. Do not sit down, you are covered in something. Stand there and eat.'],
   ['The cook','He eats what the garrison eats, from this pot, after they have had theirs. He had a taster in the autumn. He said the man was growing fat on another man\'s fear, and sent him to carry stone.'],
   [AG,'And the builders in the yard?'],
@@ -64,50 +64,50 @@ ci('kitch', KTX+.2, -.2, 1.9, 'Speak with the cook', () => cstl.bread ? say([['T
   [AG,'That is the most frightening kind thing I have ever heard said.'],
   ['The cook','Since you are up. Take this loaf down to the grate under the gate tower. The key is on the nail by old Oprea\'s elbow, and he will not stop you. He likes them fed.']],
   () => { cstl.bread = 1; toast('A loaf, still warm. The prison grate is in the outer ward, at the foot of the gate tower.', 5200); lore('The Dragon','The Same Pot','The cook at Poenari says the voivode eats what his garrison eats, after them, and feeds the builders in the yard from the same pot.',25); }));
-ci('garr', GRX+.4, .9, 1.7, 'Speak with the man at the table', () => say([
+ci('garr', GRX+.4, .9, 1.7, 'Speak with the man at the table', () => say('castle-03', [
   ['Oprea','Cannot sleep? Nobody can who has been in that chapel. Sit.'],
   ['Oprea','The square tower is Black Voda\'s. My grandfather could not have told you who he was. The rest is ours, since Easter.'],
   ['Oprea','You know why he wanted this rock? There is one way up. He said to the captain: I have been a guest in other men\'s houses since I was a boy. I want one door, and I want it to be mine.'],
   [AG,'The Sultan\'s house, then the Hungarians\'. I had thought of those as years. He thinks of them as houses.'],
   ...(cstl.bread === 1 ? [['Oprea','For the grate? Take the key. Bring it back, or it is my ears.']] : [])],
   () => lore('The Dragon','One Door','The old tower at Poenari was there before him; men call it Black Voda\'s. The garrison says the voivode chose the rock because it has one way up, and because he had been a guest in other men\'s houses all his life.',30)));
-ci('garr', GRX-7.2, 2.2, 1.6, 'Look at the arms on the wall', () => say([
+ci('garr', GRX-7.2, 2.2, 1.6, 'Look at the arms on the wall', () => say('castle-04', [
   ['The armoury','Boar spears, bills, a few crossbows of the Saxon pattern with the maker\'s mark filed off. Arrows by the barrel. And on the wall a row of shields, every one with a different coat of arms, and none of them his.'],
   [AG,'Taken, every one. He arms his men from the people he has beaten, and hangs up the receipts.']]));
-ci('hall', HLX+1, -1, 1.9, 'Speak with the clerk', () => say([
+ci('hall', HLX+1, -1, 1.9, 'Speak with the clerk', () => say('castle-05', [
   ['The clerk','Do not touch the table. That is the Kronstadt letter, and it is the fourth draft.'],
   ['The clerk','He dictates in Slavonic. I put it into Latin. He reads the Latin and makes it shorter. He says the Saxons count words like coin, and he will not overpay them.'],
   [AG,'What does it say?'],
   ['The clerk','That two years ago they swore to put a certain man out of their town. That the man is back in it. That he knows the street. It is very polite. The polite ones frighten them most.'],
   [AG,'He writes receipts, and he writes his threats in good Latin. Nuremberg left that out as well.']],
   () => lore('The Dragon','The Fourth Draft','In the bare hall at Poenari a clerk was turning the voivode\'s Slavonic into Latin for the town of Kronstadt: they had sworn to expel the pretender Dan, and Dan was back.',30)));
-ci('hall', HLX-8.2, -2.3, 1.5, 'Look at the chair', () => say([
+ci('hall', HLX-8.2, -2.3, 1.5, 'Look at the chair', () => say('castle-06', [
   ['The hall','One chair, plain oak, set with its back to the wall and the whole length of the hall in front of it. No canopy and no cushion.'],
   [AG,'He sits where nobody can come at his back. So do I, in taverns. I had always called it caution.']]));
-ci('prison', PRX-4, .5, 1.8, 'Speak to the men in the first cell', () => say([
+ci('prison', PRX-4, .5, 1.8, 'Speak to the men in the first cell', () => say('castle-07', [
   ...(cstl.pr1 ? [] : [['A prisoner','You. You were at the wagons. You came up out of the snow behind Petru, and he never turned his head.'],
   ['A prisoner','I am not asking you for anything. I wanted to see what you look like standing up.'],
   [AG,'Yesterday he was a shape on a road. I did not look at his face. Radu did not need to.']]),
   ...(cstl.bread === 1 ? [['The prison','You put the loaf through the bars. He breaks it in two without looking at it, and passes half to the man behind him.'],
   ['A prisoner','Bread. Then he has not decided about us. I had rather he had.']] : cstl.pr1 ? [['The prison','He has said what he had to say. He is looking at the wall.']] : [])],
   () => { cstl.pr1 = true; if(cstl.bread === 1){ cstl.bread = 2; lore('The Dragon','The Men from the Wagons','Two of Dan\'s rear guard, taken on the pass road, are held under the gate tower at Poenari. One of them knew the soldier who came up behind his friend. They were given bread.',40); } }));
-ci('prison', PRX, .5, 1.8, 'Speak to the man in the second cell', () => say([
+ci('prison', PRX, .5, 1.8, 'Speak to the man in the second cell', () => say('castle-08', [
   ['The merchant','I sell cloth. I have sold cloth in this country for twenty years. In the spring he named three towns where a Kronstadt man might trade, and I was found in a fourth.'],
   ['The merchant','My brothers will pay. And when I am home they will ask me what I saw here, and I shall tell them: a lime pit, a wheel, and a clerk who writes better Latin than our notary.'],
   ['The merchant','They will not print that. They will print what sells.'],
   [AG,'He is right. I have read what they printed.']],
   () => lore('The Dragon','The Fourth Town','A cloth merchant of Kronstadt is held at Poenari for trading outside the three towns the voivode allowed. He expects to be ransomed, and does not expect to be believed.',30)));
-ci('prison', PRX+4, .5, 1.8, 'Look into the far cell', () => say(cstl.bridle === 2 ? [['The far cell','He has turned his back again. The bridle hangs on the bars, and he is looking at it.']] : [
+ci('prison', PRX+4, .5, 1.8, 'Look into the far cell', () => say('castle-09', cstl.bridle === 2 ? [['The far cell','He has turned his back again. The bridle hangs on the bars, and he is looking at it.']] : [
   ['The far cell','A man sits with his back to the bars, in a white cloak gone grey. He does not turn round. On the wall beside him, scratched with a nail, is a ring with the north point closed.']]), () => cstl.bridle !== 1);
-ci('prison', PRX+8.9, -2.2, 1.3, 'Look at the marks on the wall', () => say([['The open cell','Strokes scratched into the stone in fives, row under row. The last row stops at two. Whoever kept the count was let out, or was moved, or stopped counting.']]));
-ci('prison', PRX+10.7, -1.7, 1.2, 'Look at the manacle', () => say([['The open cell','A cuff on a chain let into the wall, sawn half through with something small. A buckle, a spur rowel. He did not finish. Low in the corner three stones have been worked loose, and behind them there is only more stone.']]));
-ci('prison', PRX+8.5, 10.4, 1.5, 'Look down the pit', () => say([['The pit','A grating over a shaft cut straight down into the rock. Cold air comes up through it, and no smell at all. The rope on the windlass is new.']]));
-ci('ramp', RMX+1.6, -.2, 1.7, 'Speak with the sentry', () => say([
+ci('prison', PRX+8.9, -2.2, 1.3, 'Look at the marks on the wall', () => say('castle-10', [['The open cell','Strokes scratched into the stone in fives, row under row. The last row stops at two. Whoever kept the count was let out, or was moved, or stopped counting.']]));
+ci('prison', PRX+10.7, -1.7, 1.2, 'Look at the manacle', () => say('castle-11', [['The open cell','A cuff on a chain let into the wall, sawn half through with something small. A buckle, a spur rowel. He did not finish. Low in the corner three stones have been worked loose, and behind them there is only more stone.']]));
+ci('prison', PRX+8.5, 10.4, 1.5, 'Look down the pit', () => say('castle-12', [['The pit','A grating over a shaft cut straight down into the rock. Cold air comes up through it, and no smell at all. The rope on the windlass is new.']]));
+ci('ramp', RMX+1.6, -.2, 1.7, 'Speak with the sentry', () => say('castle-13', [
   ['The sentry','South. You see nothing, and nothing is what I am set to watch. When it comes it will be fires, a line of them, from the river to here.'],
   ['The sentry','He comes up most nights and stands where you are standing. He does not ask me anything. He looks south and moves his lips.'],
   [AG,'Praying?'], ['The sentry','Counting. I have stood near enough to hear.']],
   () => lore('The Dragon','The Wall Walk','The sentry on the north wall at Poenari watches the south for a line of fires. He says the voivode comes up most nights, looks the same way, and counts.',25)));
-ci('ramp', RMX-2.4, -.7, 1.6, 'Look out over the wall', () => say([
+ci('ramp', RMX-2.4, -.7, 1.6, 'Look out over the wall', () => say('castle-14', [
   ['The wall','Four hundred feet of nothing, and then the river, black between white banks. Far down the gorge there is one point of orange: the band\'s fire. From here Stoica and Neagu are not even specks.'],
   [AG,'I was down there this morning, and I took it for the whole world.'],
   [MONS,'Everybody is small from a wall. It is why people build them.']]));
@@ -116,6 +116,6 @@ Object.assign(CAST_IN, {
   prison:[['The prison','Twelve steps down under the gate tower. Three cells cut in the rock, one torch, and water running somewhere behind the wall.'], [AG,'It is colder than the yard. I had not thought that could be done.']],
   ramp:[['The wall walk','The top of the north wall, and nothing above it. Half the walk is flagged. The rest is bare joists over the drop, roped off, and beyond the rope stands a tower that is still only scaffolding.'], [AG,'And the wind. He builds in this.']] });
 Object.assign(CAST_DOG, { kitch:() => 'I should eat, if I were you. The body is not yours, but it is hungry, and it has been very patient.', prison:() => 'A prison tells you what a man is afraid of. Look who is in it, and who is not.', ramp:() => 'He likes a height. Most of them do, in the end.' });
-for(const k of ['kitch','prison','ramp']) interactables.push({ place:k, pos:places[k].dog.g.position, r:1.5, on:() => !dlg.lines, label:() => 'Look at the dog', act(){ say([[MONS, CAST_DOG[k]()]]); } });
+for(const k of ['kitch','prison','ramp']) interactables.push({ place:k, pos:places[k].dog.g.position, r:1.5, on:() => !dlg.lines, label:() => 'Look at the dog', act(){ say('castle-15', [[MONS, CAST_DOG[k]()]]); } });
 /* ================= Poenari castle, pass 3: the cave under the wall, and the man in the far cell ================= */
 const CVX = 9000;

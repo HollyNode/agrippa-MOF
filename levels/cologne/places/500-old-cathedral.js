@@ -55,8 +55,8 @@ oldWall.mark = door('crypt', KX+5.3, -7.9, 'Crawl through into the dark', 'oldca
 door('oldcath', OX+1.2, 8.1, 'Crawl back to the crypt', 'crypt', KX+5.3, -6.6, 0, null, 2.4);
 const oc = (x, z, r, label, act, on) => interactables.push({ place:'oldcath', pos:new THREE.Vector3(OX+x,0,z), r, on, label:() => label, act });
 let ocIn = false;
-oc(.8, 5.4, 1.8, 'Look at the fallen capital', () => say([['The capital','Its leaves are cut deep and a little clumsily. Not Roman, though it wanted to be. Somebody eight hundred years ago had seen a Roman capital and was doing his best.']]));
-oc(-2, -.6, 2.2, 'Look into the graves', () => say([
+oc(.8, 5.4, 1.8, 'Look at the fallen capital', () => say('old-cathedral-01', [['The capital','Its leaves are cut deep and a little clumsily. Not Roman, though it wanted to be. Somebody eight hundred years ago had seen a Roman capital and was doing his best.']]));
+oc(-2, -.6, 2.2, 'Look into the graves', () => say('old-cathedral-02', [
   ['The graves','Two graves lined with stone slabs, side by side. A woman, and beside her a boy of six or seven. They were laid here in their best: gold at her brow and her throat, garnets, and for him a little helmet made to a child\'s measure. Nobody has touched them in a thousand years.'],
   ['Sebastian','That is a year\'s pay for a regiment, lying in the dirt.'],
   [AG,'Franks. Royal, or near it. Older than the old cathedral, and the new one was built over them without anyone troubling to look.'],
@@ -65,25 +65,25 @@ oc(-2, -.6, 2.2, 'Look into the graves', () => say([
   () => { places.oldcath.gold.forEach(g => g.visible = false); places.oldcath.gl.intensity = 1.5;
     ask(AG, 'Gold is a dangerous thing to be found carrying. Who holds it?', ['Sebastian carries it','Take it to the Abbot','Keep it for Margarethe\'s road'], a => { player.gold = ['seb','toAbbot','toMarg'][a];
       lore('Statecraft','The Frankish Gold','Taken from a Frankish woman\'s grave under the cathedral choir. The boy beside her kept his helmet.',40);
-      if(a === 0) say([['Sebastian','Give it here. A lawyer with gold in his purse gets searched. A von Staupitz does not.']]);
+      if(a === 0) say('old-cathedral-03', [['Sebastian','Give it here. A lawyer with gold in his purse gets searched. A von Staupitz does not.']]);
       else toast(a === 1 ? 'Carried: the Frankish gold, for the Abbot' : 'Carried: the Frankish gold, for Margarethe', 2600); }); }), () => !player.gold && places.oldcath.st >= 4);
-oc(-3.6, -7.2, 2, 'Look at the brick stacks', () => say([
+oc(-3.6, -7.2, 2, 'Look at the brick stacks', () => say('old-cathedral-04', [
   ['The Roman room','Lower still. Squat stacks of brick in rows, knee high, holding up what is left of a floor. The Romans ran their fires underneath. On the far wall is a panel of red plaster with a painted bird, as bright as the day it dried.'],
   [AG,'A warm floor in a German winter. We have spent a thousand years forgetting how to do that.']]));
-oc(2.4, -10.2, 2.1, 'Look at the eight-sided basin', () => say([
+oc(2.4, -10.2, 2.1, 'Look at the eight-sided basin', () => say('old-cathedral-05', [
   ['The basin','An eight-sided basin sunk in the floor, wide enough to stand in and stepped on the inside. Dry now. Men and women went down into this water as one thing and came up as another.'],
   [AG, bath >= 3 ? 'A bath of living water under the town hall and a bath of baptism under the choir. The same city and the same wish, a few hundred yards apart.' : 'Eight sides. The eighth day, the one after the world ends. They built their font in the shape of the hope.']]));
-oc(.9, -11.6, 1.5, 'Read the scratches on the rim', () => say([
+oc(.9, -11.6, 1.5, 'Read the scratches on the rim', () => say('old-cathedral-06', [
   ['The rim','Scratched on the rim by a later hand, small and careful: nine numbers in a square. Four, nine, two. Three, five, seven. Eight, one, six. Every row is fifteen. Beside it, two letters: fr. A.'],
   [AG,'The Table of Saturn. And a friar\'s initial. Brother Albert taught in this city two hundred years ago, and they say he knew more than he preached.']],
   () => { player.saturn = true; player.maxHp += 20; player.hp = player.maxHp; toast('Learned: Table of Saturn — you endure more', 2800);
     lore('Arcana','The Table of Saturn','Nine numbers in a square, every row fifteen, scratched on the rim of the old font beside the letters fr. A. The oldest of the planetary tables. Saturn gives endurance.',60); }), () => !player.saturn);
-oc(4.4, -7.6, 1.7, 'Look into the drain', () => say([['The drain','A Roman drain a yard square, leaving the room to the south. Blocked with fallen brick after a few yards. Cold air moves in it, and far off there is the sound of water.' + (bath >= 2 ? ' You know where the other end comes out.' : '')]]));
-interactables.unshift({ pos:abbot.position, r:3.4, on:() => player.gold === 'toAbbot', label:() => 'Give the Frankish gold to the Abbot', act(){ say([
+oc(4.4, -7.6, 1.7, 'Look into the drain', () => say('old-cathedral-07', [['The drain','A Roman drain a yard square, leaving the room to the south. Blocked with fallen brick after a few yards. Cold air moves in it, and far off there is the sound of water.' + (bath >= 2 ? ' You know where the other end comes out.' : '')]]));
+interactables.unshift({ pos:abbot.position, r:3.4, on:() => player.gold === 'toAbbot', label:() => 'Give the Frankish gold to the Abbot', act(){ say('old-cathedral-08', [
   [AG,'From under the choir, Father. Two graves nobody knew were there. I would rather it sat with you than with me.'],
   ['Abbot Trithemius','Frankish. And you bring it to a Benedictine. Either you are honest, Heinrich, or you are very clever, and tonight I cannot tell which. It will be at Würzburg when you need it.']],
   () => { player.gold = 'abbot'; toast('Given: the Frankish gold, to the Abbot', 2400); }); } });
-interactables.unshift({ pos:marg.position, r:3.4, on:() => player.gold === 'toMarg' && stage >= 6, label:() => 'Give Margarethe the gold for the road', act(){ say([
+interactables.unshift({ pos:marg.position, r:3.4, on:() => player.gold === 'toMarg' && stage >= 6, label:() => 'Give Margarethe the gold for the road', act(){ say('old-cathedral-09', [
   ['Margarethe','I cannot take this.'],
   [AG,'You can. It was a woman\'s, and it has waited long enough to be useful.'],
   ['Margarethe','Then I shall owe a queen as well as a lawyer.']],
@@ -102,7 +102,7 @@ function updateOld(dt, time){ const pl = places.oldcath, gx = OX-1.9, gz = -2.2,
     play([[.05, () => cineStart(gx, gz, 4.3)], [.5, () => { cine.shake = .3; pl.rattle = 0; pl.bones.forEach((b,i) => { b.m.position.y = b.y; b.m.rotation.set(0, b.ry + (i%2 ? .9 : -.6), i%3 ? 0 : 1.2); });
         pl.rats.forEach((r,i) => { const a = i/pl.rats.length*6.283 + .4; r.g.visible = true; r.on = true; r.t = 0; r.g.position.set(gx + (i%2 ? -1 : 1), 0, gz + (i%3-1)*.5); r.vx = Math.cos(a)*(3.4+i%3); r.vz = Math.sin(a)*(3.4+i%3); }); pl.bats.forEach(b => b.burst = 2.5); }],
       [1.5, () => toast('Sebastian: “Rats. God\'s blood. Rats.”', 2400)], [3.8, () => toast('Agrippa: “The dead keep still, Sebastian. It is the living who make the noise.”', 3600)], [5.6, () => { cineEnd(); pl.st = 4; }]]); }
-  if(!ocIn && !dlg.lines && !trans.on){ ocIn = true; say([
+  if(!ocIn && !dlg.lines && !trans.on){ ocIn = true; say('old-cathedral-10', [
   ['Under the choir','A crawl through rubble, and then room to stand. Under your boots is a floor of red and white marble squares, laid for a church that is no longer there. A pier of the new cathedral comes down through the middle of it like a tree through a roof.'],
   ['Sebastian','There was a cathedral here before the cathedral.'],
   [AG,'Hildebold\'s. Charlemagne\'s friend. They pulled it down by inches as the new choir went up, and built on its bones.']], () => { pl.st = 1; }); } }

@@ -35,10 +35,30 @@ The pieces are not yet independent modules. They are joined into one script and 
 
 Some pieces sit in the folder of what they mostly are. `engine/460-input-combat-and-sheet.js`, for example, also holds the dream's state object, and `levels/cologne/240-quests-and-interactions.js` holds the general list of things that can be interacted with. Stage 2 untangles these.
 
+## Conversations and recordings
+
+Every conversation is a call `say('<id>', [...lines], whenDone)`. The id is its name everywhere: in the code, in the voice data, and in the recording report.
+
+A conversation's recording is not in the code. It is the entry with the same id in `levels/cologne/data/voice.json`:
+
+```
+"wolf-02": { "src": "v-watch.mp3", "cues": [0, 8.54, 9.95, 20.39, 24.35, 27.71, 34.9] }
+```
+
+`src` is the file in `game/`. `cues` are the seconds at which each line starts, with an optional last number for where the final line ends. Several conversations can share one file, each with its own cues.
+
+**To add a recording:** put the mp3 in `game/`, add the entry under the conversation's id, and run `npm run build`. No code changes.
+
+**To see what is recorded:** `npm run voice` writes `docs/RECORDING-STATUS.md`, a table of every conversation with its id, its opening line and whether it has a recording.
+
+Ten conversations pick their recording in code, because which file or which cues depends on the state of the game (for example Sergeant Götz before and after stage 6). They pass it as a fourth argument to `say`, which wins over the data. The report marks them.
+
+Not covered yet: the road talk between Agrippa and Sebastian, the opening narration and the ambience, which have their own players, and the preload lists `MEDIA` and `MEDIA2` in `engine/220-dialogue-and-voice.js`, which still name files in code.
+
 ## Stages still to come
 
 1. **Done.** Source in many files, with a build that reproduces the game exactly.
-2. Dialogue and audio timings moved out of the code into data files per level, so a new recording is a data edit.
+2. **In progress.** Recordings as data: done for conversations (above). Still to do: road talk, narration and the preload lists; then the text of the lines themselves, if we want it out of the code.
 3. A level interface: the engine loads a level by name, and each level's models and audio load when it starts, not at the title screen. Valencia is built against this.
 4. Real modules with imports, and a bundler (Vite), once stages 2 and 3 have removed the shared-scope dependencies.
 5. The desktop shell (Electron) and Steam.

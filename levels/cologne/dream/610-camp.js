@@ -29,34 +29,34 @@ build(places.poenari, pl => {
 const raduFP = new THREE.Group(); { const sh = new THREE.Mesh(new THREE.CylinderGeometry(.018,.02,1.9,6), L(0x6b5238)); sh.position.y = .3; raduFP.add(sh); const hd = new THREE.Mesh(new THREE.ConeGeometry(.04,.26,4), L(0x8a8a90)); hd.position.y = 1.36; raduFP.add(hd); const mt = new THREE.Mesh(new THREE.SphereGeometry(.07,8,6), L(0x8a7a62)); mt.scale.set(1,1.3,1.1); mt.position.y = -.12; raduFP.add(mt); const cf = new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.2,8), L(0x2a221a)); cf.position.y = -.3; raduFP.add(cf); }
 raduFP.position.set(.36,-.34,-.62); raduFP.rotation.set(-.32,0,-.1); raduFP.visible = false; fpCam.add(raduFP);
 const pn = (x, z, r, label, act, on) => interactables.push({ place:'poenari', pos:new THREE.Vector3(DX+x,0,z), r, on, label:() => label, act });
-pn(1.9, 1.5, 1.7, 'Look at the dog', () => { if(dream.met){ const go = false; return say([[MONS, go ? 'He has sent word down for you, and he will send again. Not tonight. Lie down. I will see you are fetched.' : dream.lessons && dream.s_fire2 ? 'Lie down on your sheepskin. Tomorrow he will want you on the road, and I should like you to have slept.' : dream.lessons ? 'Sit with them a while before you sleep. They are saying things you will not find printed.' : 'The captain is waiting for you. Go and be taught something. I will not always be able to do it for you.']], () => { if(go && !dream.out){ dream.out = true; dream.ph = 3; dream.t = 0; } }); }
-  say([['The fire','A black dog lies across the fire from you, long in the leg, with its chin on its paws. The men step round it without looking down, the way one steps round a stone.'],
+pn(1.9, 1.5, 1.7, 'Look at the dog', () => { if(dream.met){ const go = false; return say('camp-01', [[MONS, go ? 'He has sent word down for you, and he will send again. Not tonight. Lie down. I will see you are fetched.' : dream.lessons && dream.s_fire2 ? 'Lie down on your sheepskin. Tomorrow he will want you on the road, and I should like you to have slept.' : dream.lessons ? 'Sit with them a while before you sleep. They are saying things you will not find printed.' : 'The captain is waiting for you. Go and be taught something. I will not always be able to do it for you.']], () => { if(go && !dream.out){ dream.out = true; dream.ph = 3; dream.t = 0; } }); }
+  say('camp-02', [['The fire','A black dog lies across the fire from you, long in the leg, with its chin on its paws. The men step round it without looking down, the way one steps round a stone.'],
     ['The dog','You may stare. They cannot see you do it.'], [AG,'The voice in the dark.'], ['The dog','The same. I have a better view from here.'], [AG,'What are you?'],
     ['The dog','Tonight, a dog. You may call me Monsieur. It is not my name, but it is the one you will give me, so we may as well begin.'], [AG,'I will give you? When?'],
     [MONS,'Later. It is a long story and you have come in at the wrong end of it. Look about you first. You have read what Nuremberg says of this place. See what it is.'],
     [AG,'And how do I get back into my own skin?'], [MONS,'You do not get back. You are fetched. Go and look at the mountain.']], () => { dream.met = true; refreshQuest(); }); }, () => !(dream.raids && dream.dogUp));
 const seenIt = k => { if(!dream['s_'+k]){ dream['s_'+k] = true; dream.seen = (dream.seen || 0) + 1; } };
-pn(-1.6, -1.7, 1.9, 'Listen to the men at the fire', () => dream.lessons && !dream.s_fire2 ? say([
+pn(-1.6, -1.7, 1.9, 'Listen to the men at the fire', () => dream.lessons && !dream.s_fire2 ? say('camp-03', [
   ['Stoica','You know why he does not sleep? He was the Sultan\'s guest from a boy. Six years, he and the little brother. They taught him Turkish, and the Koran, and where to put a stake.'],
   ['Neagu','And sent him home to find his father in a marsh, and Mircea in the ground with his eyes out.'],
   ['Stoica','The little brother stayed. Radu the Handsome. He is there yet, in silk.'],
   ['Neagu','Not you, Radu. Nobody ever called you handsome.'],
   ['Stoica','So when the Saxons write to the King that our lord is a wolf, I say: and who raised him?'],
-  [AG,'A hostage at twelve. At twelve I was learning my Latin verbs.']], () => { seenIt('fire2'); refreshQuest(); lore('The Dragon','Who Raised Him','The men at Poenari say their voivode was six years a hostage of the Sultan as a boy, with his younger brother, who is there still. He came home to a father murdered and an elder brother blinded and buried alive.',40); }) : say([
+  [AG,'A hostage at twelve. At twelve I was learning my Latin verbs.']], () => { seenIt('fire2'); refreshQuest(); lore('The Dragon','Who Raised Him','The men at Poenari say their voivode was six years a hostage of the Sultan as a boy, with his younger brother, who is there still. He came home to a father murdered and an elder brother blinded and buried alive.',40); }) : say('camp-04', [
   ['Stoica','My grandfather paid the Turk in sheep. My father paid in silver. This one sent the tax-gatherers home with their turbans nailed on, and now we pay in winters like this.'],
   ['Neagu','I would rather pay in winters.'], ['Stoica','Say so again in March.']], () => seenIt('fire')));
-pn(8, -2.2, 1.9, 'Speak with the captain', () => say([
+pn(8, -2.2, 1.9, 'Speak with the captain', () => say('camp-05', [
   ['Captain Dragomir','Radu. You are with me tomorrow, above the pass road. Dan\'s people are bringing a train through. Saxon wagons, Saxon money.'],
   ['Captain Dragomir','We do not stand in front of wagons. We are forty and they are four hundred. We take the last three, and we are gone before the first three know of it.'],
   [AG,'Forty against four hundred, and he says it like a man ordering bread.'],
   ...(dream.met && !dream.lessons ? [['Captain Dragomir','Come. There is light enough left to teach you the three things before we eat.']] : dream.lessons ? [['Captain Dragomir','Eat, and sleep. Tomorrow it is iron.']] : [])], () => { seenIt('cap'); if(dream.met && !dream.lessons) travel('pass', PSX-3, -8.2, 0); }));
-pn(11.6, 2.6, 2.6, 'Watch the people carrying stone', () => say([
+pn(11.6, 2.6, 2.6, 'Watch the people carrying stone', () => say('camp-06', [
   ['The stone road','A line of men and women carrying dressed stone up from the river, two to a block. One wears what was a court gown of red velvet, gone to rags at the knee. Nobody has given them other clothes since Easter.'],
   ['The overseer','The great families of Târgoviște. They put his brother in the ground alive, and his father they left in a marsh. He had them all to dinner at Easter, and they have been building his house ever since.'],
   [AG,'The pamphlet has the dinner. It leaves out the brother.']], () => { seenIt('boy'); lore('The Dragon','The Builders of Poenari','The boyars of Târgoviște, who killed the voivode\'s father and buried his elder brother alive, were taken at an Easter feast and set to rebuild Poenari in the clothes they stood in.',35); }));
-pn(5.6, -10.4, 2.1, 'Go to the stair in the rock', () => say([
+pn(5.6, -10.4, 2.1, 'Go to the stair in the rock', () => say('camp-07', [
   ['The sentry','Nobody goes up but stone, and those he sends for. He has not sent for you.'], [AG,'Not yet.']], () => seenIt('stair')), () => !dream.raids);
-pn(-3, -10.6, 2.6, 'Look up at the castle', () => say([
+pn(-3, -10.6, 2.6, 'Look up at the castle', () => say('camp-08', [
   ['The crag','The rock goes up four hundred feet, and on the top of it a wall is growing in the snow. One tower is roofed. The other is still a ring of scaffolding. There is a light in the roofed one.'],
   [AG,'He is up there. Doing his accounts, I daresay.']], () => seenIt('crag')));
 function updatePoenari(dt, time, fx, bk){ const pl = places.poenari;
@@ -64,7 +64,7 @@ function updatePoenari(dt, time, fx, bk){ const pl = places.poenari;
     if(!dream.arr){ dream.arr = true; dream.slow = 0; dream.drop = 1.3; pitch = .5; dream.roll = .3; swordFP.visible = false; raduFP.visible = true; document.body.classList.remove('dreaming'); document.body.classList.add('radu');
       dream.name0 = document.querySelector('#vitals .name').textContent; dream.rank0 = $('rank').textContent; document.querySelector('#vitals .name').textContent = 'Radu'; $('rank').textContent = 'Foot soldier of the voivode'; $('cross').style.opacity = ''; refreshQuest(); }
     const k = Math.min(1, dream.t/5.5), e = k*k*(3-2*k); bk.style.opacity = Math.max(0, 1 - e*1.6); dream.drop = 1.3*(1-e); pitch = .5*(1-e); dream.roll = .3*(1-e);
-    if(k >= 1){ dream.ph = 2; dream.drop = 0; dream.roll = 0; say([
+    if(k >= 1){ dream.ph = 2; dream.drop = 0; dream.roll = 0; say('camp-09', [
       ['The camp','Snow. A fire. A sheepskin stiff with frost under your cheek, and beyond the fire a wall of rock going up into cloud. The hands you push yourself up on are broad and scarred across the knuckles. They are not your hands.'],
       ['A soldier','Radu. Up. You sleep like a boyar.'],
       [AG,'He spoke no tongue I ever learned, and I had every word. Radu. I am to answer to Radu.']], () => { dream.ph = 1; dream.slow = 1; }); } }
@@ -77,7 +77,7 @@ function updatePoenari(dt, time, fx, bk){ const pl = places.poenari;
   if(!place.castle){ cstl.cur = null; if(view === 'iso' && dream.ph >= 1) toggleView(); }
   if(place.key === 'poenari' && pl.dog2){ const nt = !!dream.raids, cn = campNight(), up = nt && !!dream.dogUp; pl.hemi.intensity = nt ? .4 : .95; if(pl.skyDome){ pl.skyDome.material.color.setScalar(nt ? .16 : 1); pl.keepL.intensity = nt ? 34 : 16; } pl.chG.visible = cn; pl.chL.intensity = cn ? 34*(.8 + Math.sin(time*9)*.12 + Math.sin(time*23)*.08) : 0; pl.dog.visible = !up; pl.dog2.g.visible = up; pl.sentry.visible = !nt;
     if(up) dogFace(pl.dog2, player.pos.x, player.pos.z, dt);
-    if(cn && !dream.night && !trans.on && !dlg.lines && dream.ph === 1){ dream.night = true; say([
+    if(cn && !dream.night && !trans.on && !dlg.lines && dream.ph === 1){ dream.night = true; say('camp-10', [
       ['The camp','It is dark again when the band comes in. The men at the fire have stopped talking. Every face in the camp is turned up to the crag. Up there, where the chapel wall stands, a light is burning that is the wrong colour for fire.'],
       ['Stoica','The chapel. The three of them have been at it every night since Saint Andrew\'s.'],
       ['Neagu','The masons will not go up after dark. And look at the stair. The sentry has left it.'],

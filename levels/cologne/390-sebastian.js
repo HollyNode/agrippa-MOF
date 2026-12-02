@@ -17,7 +17,7 @@ function updateSeb(dt, time){
 }
 
 /* ================= St Christopher; the alley, the Unicorn key and the still-room ================= */
-interactables.push({ place:'cathedral', pos:new THREE.Vector3(CX+8.3,0,16.9), r:2.2, on:() => !!window.STATUE_CHRISTOPHER, label:() => 'Study the statue', act(){ say([
+interactables.push({ place:'cathedral', pos:new THREE.Vector3(CX+8.3,0,16.9), r:2.2, on:() => !!window.STATUE_CHRISTOPHER, label:() => 'Study the statue', act(){ say('sebastian-01', [
   ['The statue','St Christopher: the giant who carried a child across a river and found he had the weight of the world on his shoulder. Travellers look on him at daybreak. It is said that no one who has seen him dies that day unshriven.'],
   [AG,'A patron for men on the road. I had better look at him well. I march at dawn.']],
   () => { if(lore('Art','St Christopher','The giant who bore the Christ child across the river. Patron of travellers; to see him in the morning is to be safe until night.')) toast('Journal: St Christopher', 2000); }); } });

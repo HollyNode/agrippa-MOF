@@ -101,19 +101,19 @@ function clue(key, title, text){ if(wolf[key]) return; wolf[key] = true; if(lore
   root = r0;
 })();
 interactables.push({ pos:new THREE.Vector3(2.6,0,76.4), r:2.6, on:() => stage >= 6, label:() => 'Speak with the watchman', act(){
-  if(wolf.q) return say([['The watchman','Go quietly, if you must go. And if it comes over the wall at you, do not look for me.']], null, { src:'v-watch.mp3', cues:[35.4] });
-  say([['The watchman','No further, soldier. The Rheingasse is shut. Two dead in three nights, and the second had no throat.'],
+  if(wolf.q) return say('wolf-01', [['The watchman','Go quietly, if you must go. And if it comes over the wall at you, do not look for me.']], null);
+  say('wolf-02', [['The watchman','No further, soldier. The Rheingasse is shut. Two dead in three nights, and the second had no throat.'],
        [AG,'Footpads.'],
        ['The watchman','Footpads take purses. Old Mewes on the night watch saw it go over the Tempelhaus wall on two legs, with a wolf\'s head on its shoulders. He has not spoken sense since.'],
        ['Sebastian','A werewolf. In Cologne. Heinrich, we are going.'],
        [AG,'We are going to look. That is a different thing.'],
        ['The watchman','Then go quietly. Herr Overstolz has put his servants on the stairs with lanterns, and they are not gentle with trespassers.']],
-    () => { wolf.q = 1; places.tavern.over.visible = false; rg.t = 0; rg.ev = 0; rg.col.off = true; refreshWolf(); lore('The Wolf','Two Dead in the Rheingasse','Two killed in three nights near the Overstolz house, which people call the Tempelhaus. A night watchman swears he saw a wolf on two legs go over its wall.',20); }, { src:'v-watch.mp3', cues:[0, 8.54, 9.95, 20.39, 24.35, 27.71, 34.9] }); } });
-interactables.push({ pos:new THREE.Vector3(3.4,0,93.3), r:2.2, on:() => wolf.q, label:() => 'Look at where the second one died', act(){ say([
+    () => { wolf.q = 1; places.tavern.over.visible = false; rg.t = 0; rg.ev = 0; rg.col.off = true; refreshWolf(); lore('The Wolf','Two Dead in the Rheingasse','Two killed in three nights near the Overstolz house, which people call the Tempelhaus. A night watchman swears he saw a wolf on two legs go over its wall.',20); }); } });
+interactables.push({ pos:new THREE.Vector3(3.4,0,93.3), r:2.2, on:() => wolf.q, label:() => 'Look at where the second one died', act(){ say('wolf-03', [
   ['The lane','Blood on the cobbles, a great deal of it. In the oak of the garden gate beside it are four gouges, deep, as long as a hand, and evenly spaced.'],
   [AG,'A wolf has five claws and does not space them with a rule. And a hungry animal eats what it kills. This one killed and left.']],
-  () => clue('gouge','Four Gouges, Evenly Spaced','Four deep gouges in a gate by the second body, spaced as if ruled. The body was not eaten. Not hunger, and not an old wolf taking easy prey.'), { src:'v-gouges.mp3', cues:[0, 10.83] }); } });
-interactables.push({ pos:new THREE.Vector3(-3.4,0,98.5), r:2, on:() => wolf.q, label:() => 'Try the great door', act(){ say([['The Tempelhaus','Barred from inside, and there is lantern light moving behind the shutters. Three storeys of pale stone and a gable that climbs in steps, like a stair for something to come down. There is a yard gate round the south side.']], null, { src:'v-tempel.mp3', cues:[0, 14.85] }); } });
+  () => clue('gouge','Four Gouges, Evenly Spaced','Four deep gouges in a gate by the second body, spaced as if ruled. The body was not eaten. Not hunger, and not an old wolf taking easy prey.')); } });
+interactables.push({ pos:new THREE.Vector3(-3.4,0,98.5), r:2, on:() => wolf.q, label:() => 'Try the great door', act(){ say('wolf-04', [['The Tempelhaus','Barred from inside, and there is lantern light moving behind the shutters. Three storeys of pale stone and a gable that climbs in steps, like a stair for something to come down. There is a yard gate round the south side.']], null); } });
 door('town', -9, 106.9, 'Slip in through the kitchen', 'ohall', OH-7.4, 4.5, Math.PI, () => wolf.q, 2.2).visible = false;
 interactables.push({ pos:new THREE.Vector3(-11.6,0,108.9), r:1.6, on:() => wolf.q, label:() => 'Try the cellar hatch', act(){ toast('Bolted from below. Something down there smells of old blood and wet fur.', 3200); } });
 

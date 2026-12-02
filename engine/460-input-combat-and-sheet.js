@@ -91,9 +91,9 @@ function rankFx(n){ const el = $('lvl'); $('lvlN').textContent = n; $('lvlG').te
   [[293.66,0],[440,.13],[587.33,.26],[880,.4]].forEach(([f,d]) => { tone(f, d, .9, .16); tone(f*2, d, .5, .05, 'sine'); tone(f*3.01, d, .25, .02, 'sine'); });
   for(const f of [293.66,440,587.33,739.99,880]){ tone(f, .58, 2.4, .09); tone(f*1.004, .58, 2.4, .05, 'sine'); } tone(1760, .6, 1.6, .03, 'sine'); tone(2637, .66, 1.2, .018, 'sine'); }
 function summonBoss(){
-  say([['A voice in the smoke','Who troubles the Lord\'s work at this hour? A lawyer. How fitting.'],
+  say('sheet-01', [['A voice in the smoke','Who troubles the Lord\'s work at this hour? A lawyer. How fitting.'],
        ['Brother Konrad','Then plead your case, advocate. My Familiar will hear it.']],
-      () => { boss = spawnShade(28,-21,true); boss.state = 'chase'; setStage(4); }, { src:'konrad.mp3', cues:[0, 6.69] });
+      () => { boss = spawnShade(28,-21,true); boss.state = 'chase'; setStage(4); });
 }
 function hurtPlayer(d){
   if(player.hp <= 0) return; if(player.guard) d *= .3; player.hp -= d*(player.ward || 1); player.hurtT = player.guard ? .35 : 1;

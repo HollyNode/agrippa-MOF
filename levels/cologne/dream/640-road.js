@@ -8,7 +8,7 @@ build(places.row, pl => {
 });
 interactables.push({ place:'row', pos:new THREE.Vector3(RWX,0,6.4), r:3.4, on:() => row.st === 2, label:() => 'Walk on with the others', act(){ dream.raids = true; refreshQuest(); travel('poenari', DX-1.6, 2.4, Math.PI*.75); } });
 function updateRow(dt, time){ const pl = places.row; if(pl.smk) pl.smk.forEach((sm, k) => { const t = (time*.05 + k/7) % 1; sm.position.set(RWX+34 + t*t*16 + Math.sin(time*.3 + k)*.8, -6 + t*34, -56 - t*6); sm.scale.setScalar(1 + t*3.4); sm.material.opacity = .5*(1 - t)*Math.min(1, t*6); }); for(const c of pl.crows){ const a = time*c.sp + c.ph; c.g.position.set(c.cx + Math.cos(a)*c.r, c.h + Math.sin(a*1.7)*.6, c.cz + Math.sin(a)*c.r); c.g.rotation.y = -a + (c.sp > 0 ? 0 : Math.PI); const f = Math.sin(time*8 + c.ph)*.7; c.w[0].rotation.x = f; c.w[1].rotation.x = -f; }
-  if(row.st === 0 && !trans.on && !dlg.lines){ row.st = 1; say([
+  if(row.st === 0 && !trans.on && !dlg.lines){ row.st = 1; say('road-01', [
     ['The road','On the rise above the ford, against the first light, a row of stakes. Nine. From here they are thin as pen-strokes, and each has a thing on it that was a man yesterday.'],
     ['Stoica','The ones who came for the boys last month. He had them up before we were back.'],
     ['The road','Nobody in the band looks away. Nobody says anything clever. Neagu crosses himself the Greek way, right to left.'],
@@ -34,18 +34,18 @@ build(places.poenari, pl => { pl.hemi = pl.group.children.find(c => c.isHemisphe
   pl.chG = box(3.4,1.5,.1,glow(0xb8ffd8),DX+1,21.4,-19.9,root,false); noHatch.push(pl.chG); pl.chG.visible = false; pl.chL = new THREE.PointLight(0x9fe8c8, 0, 0, 2); pl.chL.position.set(DX+1,22,-17.5); root.add(pl.chL);
   pl.dog2 = standDog(); pl.dog2.g.position.set(DX+4.4,0,-8.8); pl.dog2.g.rotation.y = -1.2; pl.dog2.g.visible = false; });
 const campNight = () => dream.raids && !dream.chapel;
-pn(4.4, -8.8, 1.6, 'Look at the dog', () => say(dream.chapel ? [
+pn(4.4, -8.8, 1.6, 'Look at the dog', () => say('road-02', dream.chapel ? [
   [MONS,'You were told to wait inside the walls. I should go back up, if I were you.']] : [[MONS,'I did not arrange this part. It happened, and you are here for it. Come up.'], [AG,'You know the way.'], [MONS,'I know the stair.']]), () => dream.raids && dream.dogUp);
 pn(5.9, -10.6, 2, 'Climb the stair in the rock', () => travel('rock', RKX-6.4, .8, Math.PI/2), () => dream.raids && dream.dogUp);
 const cp = (x, z, r, label, act, on) => interactables.push({ place:'chapel', pos:new THREE.Vector3(CHX+x,0,z), r, on, label:() => label, act });
-cp(3, -7.3, 1.9, 'Look at the book on the lectern', () => say([
+cp(3, -7.3, 1.9, 'Look at the book on the lectern', () => say('road-03', [
   ['The lectern','A quarto in limp vellum, written in three hands and two alphabets. It lies open at the working. One leaf, both sides, with the ring drawn small in the margin and the north point left open.'],
   [AG,'It is all here. The whole of it is on one leaf.'],
   [MONS,'It is. Take it or leave it. I know which you will do, and I shall not say.']],
   () => ask('The lectern', 'The reader is bent over the boy by the wall. Nobody is watching the book.', ['Tear out the leaf','Leave the book as it lies'], i => { chap.book = true;
-    if(i === 0){ dream.leaf = true; say([[AG,'To know how it was done. Only to know.'], [MONS,'Of course.']]); }
-    else say([[AG,'No. I have seen what it makes.'], [MONS,'Hm. That is not how I remembered it. Well.']]); })), () => chap.st === 4 && !chap.book);
-cp(1.4, 8.4, 1.6, 'Look at the dog', () => say([[MONS, dream.leaf ? 'Fold it small. You will want it flat, later.' : 'He is counting what this cost him, and then he will see you. Go and look at his house while you wait. One is not often let in.']]), () => chap.st === 4);
+    if(i === 0){ dream.leaf = true; say('road-04', [[AG,'To know how it was done. Only to know.'], [MONS,'Of course.']]); }
+    else say('road-05', [[AG,'No. I have seen what it makes.'], [MONS,'Hm. That is not how I remembered it. Well.']]); })), () => chap.st === 4 && !chap.book);
+cp(1.4, 8.4, 1.6, 'Look at the dog', () => say('road-06', [[MONS, dream.leaf ? 'Fold it small. You will want it flat, later.' : 'He is counting what this cost him, and then he will see you. Go and look at his house while you wait. One is not often let in.']]), () => chap.st === 4);
 cp(0, 9.4, 1.7, 'Go out into the ward', () => travel('ward', WDX, -4, 0), () => chap.st === 4);
 /* ================= Son of the Dragon: Poenari castle, pass 1 (the spine) ================= */
 const RKX = 6600, WDX = 6900, GRX = 7200, HLX = 7500, LDX = 7800, cstl = { seen:{}, cur:null };

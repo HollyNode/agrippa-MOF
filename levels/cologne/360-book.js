@@ -29,12 +29,12 @@ function pagePickup(pk, x, z, i){
 pagePickup('town', 30.4, 58.4, 5); pagePickup('cathedral', CX+8.6, -8, 6); pagePickup('lodging', LX+2.6, -3.3, 7); pagePickup('crypt', KX-4, .9, 8); pagePickup('town', 36.4, 16.6, 9);
 
 function discussBook(){
-  const A = 'Abbot Trithemius', fail = () => say([[A,'No. You have carried the pages without reading them, which makes you Brant\'s first fool. Read them again and come back.']]);
-  say([[A,'Brant\'s Narrenschiff. All ten leaves, and in order. I knew the man at Basel. Sit. Let me see whether you have read it or merely collected it.','shipcut']], () =>
+  const A = 'Abbot Trithemius', fail = () => say('book-01', [[A,'No. You have carried the pages without reading them, which makes you Brant\'s first fool. Read them again and come back.']]);
+  say('book-02', [[A,'Brant\'s Narrenschiff. All ten leaves, and in order. I knew the man at Basel. Sit. Let me see whether you have read it or merely collected it.','shipcut']], () =>
     ask(A, 'Which fool does Brant put first aboard his ship?', ['The gambler who blames his dice','The man with many books who reads none','The whisperer who carries tales'], a => a !== 1 ? fail() :
     ask(A, 'And what is the star-fool\'s offence?', ['He claims to know what belongs to God alone','He charges too much for a horoscope','He sleeps through the day'], b => b !== 0 ? fail() :
     ask(A, 'Last. What was Brant himself, before he was a poet?', ['A printer\'s apprentice','A Dominican friar','A doctor of both laws'], c => c !== 2 ? fail() :
-      say([[A,'A lawyer who wrote down every folly he saw and put his own name to it. There are worse models for you, Heinrich.'],
+      say('book-03', [[A,'A lawyer who wrote down every folly he saw and put his own name to it. There are worse models for you, Heinrich.'],
            [AG,'He put the scholar first in the ship.'],
            [A,'So that none of us could laugh from the shore. Take it. Bind it. Keep it where you work. And read it again when you are my age.']],
         () => { bookDone = true; shelfBook.visible = true; player.maxHp += 15; player.hp = player.maxHp; gainXp(120);

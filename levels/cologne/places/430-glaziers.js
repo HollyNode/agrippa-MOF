@@ -58,22 +58,22 @@ door('cathedral', CX-10.1, -16.5, 'Enter the glaziers\' lodge', 'glass', WX+5.4,
 door('glass', WX+6.1, 1, 'Return to the choir', 'cathedral', CX-9.4, -16.5, Math.PI/2, null, 2.6);
 let metLambert = false;
 interactables.push({ place:'glass', pos:new THREE.Vector3(WX+.4,0,2.6), r:1.8, label:() => 'Speak with the master glazier', act(){
-  if(metLambert) return say([['Master Lambert','Three lights to go. Do not lean on anything.']]);
-  say([['Master Lambert','Mind the lead, soldier. That is eleven months of my life on those trestles.'],
+  if(metLambert) return say('glaziers-01', [['Master Lambert','Three lights to go. Do not lean on anything.']]);
+  say('glaziers-02', [['Master Lambert','Mind the lead, soldier. That is eleven months of my life on those trestles.'],
        [AG,'It is very fine. Whose is it?'],
        ['Master Lambert','The chapter\'s, when it is paid for. Saint Peter on the left hand, for the church is his. On the right the Root of Jesse: the old man asleep, and the kings of Judah growing out of him like pears.'],
        ['Master Lambert','It goes up in the north aisle when the last three lights are fired. If the black friars leave my painters alone long enough to fire them.'],
        [AG,'What have the Dominicans to do with glass?'],
        ['Master Lambert','One of them asked my journeyman why a tree should grow out of a man\'s body, and whether we had the notion from a witch. I told him we had it from Isaiah.']],
     () => { metLambert = true; }); } });
-interactables.push({ place:'glass', pos:new THREE.Vector3(WX+1,0,-2.9), r:2.2, label:() => 'Study the window on the frame', act(){ say([
+interactables.push({ place:'glass', pos:new THREE.Vector3(WX+1,0,-2.9), r:2.2, label:() => 'Study the window on the frame', act(){ say('glaziers-03', [
   ['The window','Two tall lights on a timber frame, lit from behind. On the left Saint Peter with his key, and a donor kneeling at his feet. On the right Jesse asleep, and from his side a tree bearing the kings of Judah, with the Virgin at its crown. Three panels are still only charcoal on paper.'],
   [AG,'A family tree with God at the top of it. Every prince in Europe would like one of these.']],
-  () => { if(lore('Art','The Peter and Jesse Window','A new window for the cathedral\'s north aisle: Saint Peter beside the Tree of Jesse. Seen in the glaziers\' lodge with three panels unfinished.')) toast('Journal: The Peter and Jesse Window', 2200); }, { src:'v-glass.mp3', cues:[0, 20.49, 26.5] }); } });
-interactables.push({ place:'glass', pos:new THREE.Vector3(WX+4.4,0,-.9), r:1.8, label:() => 'Look over the painters\' table', act(){ say([
+  () => { if(lore('Art','The Peter and Jesse Window','A new window for the cathedral\'s north aisle: Saint Peter beside the Tree of Jesse. Seen in the glaziers\' lodge with three panels unfinished.')) toast('Journal: The Peter and Jesse Window', 2200); }); } });
+interactables.push({ place:'glass', pos:new THREE.Vector3(WX+4.4,0,-.9), r:1.8, label:() => 'Look over the painters\' table', act(){ say('glaziers-04', [
   ['The painters\' table','The full-size drawing, pricked along its lines. Pots of ground glass and iron for the black. And a small jar marked only with a moon: silver, which goes on clear and comes out of the kiln the yellow of ripe barley.'],
   [AG,'They call it a secret of the craft. It is a metal and a fire. Another art that is only knowledge wearing a hood.']],
-  () => { if(lore('Natural Philosophy','Silver Stain','Glass painters brush a silver compound on clear glass; the kiln turns it yellow. A craft secret that is plain chemistry.')) toast('Journal: Silver Stain', 2000); }, { src:'v-glass.mp3', cues:[26.63, 41.76] }); } });
+  () => { if(lore('Natural Philosophy','Silver Stain','Glass painters brush a silver compound on clear glass; the kiln turns it yellow. A craft secret that is plain chemistry.')) toast('Journal: Silver Stain', 2000); }); } });
 
 /* ================= the Deutz ferry stair, Jakob, and talk on the road with Sebastian ================= */
 /* ================= the river side and the south: huts on the quay, ships, mills, the far bank, the Rhine wall, and the town going on beyond the walls ================= */
@@ -176,7 +176,7 @@ function refreshJakob(){
   side2.style.display = t ? 'block' : 'none'; if(t) side2.lastChild.textContent = t;
 }
 const JK = 'Jakob ben Asher';
-function jakob1(){ say([
+function jakob1(){ say('glaziers-05', [
   [JK,'Heinrich. You are back from Paris, and in a soldier\'s coat. I leave you alone for one year.'],
   [AG,'Jakob. You are on the wrong bank after dark. If the watch finds you without a pass—'],
   [JK,'Then I am a Deutz Jew in Cologne at night, which has been a crime since my grandfather\'s day. I know. The ferryman owes my cousin money. I have an hour.'],
@@ -188,15 +188,15 @@ function jakob1(){ say([
   [JK,'I mean to be a rabbi, Heinrich. Those books are the whole of what I am studying to become. I cannot read this calmly. You can. You are the only Christian I would hand it to.'],
   [AG,'You want a lawyer\'s reading.'],
   [JK,'I want an honest one. Take it somewhere quiet. Then find me at The Ship. Mother Griet does not ask, and nobody there looks at anyone twice.']],
-  () => { jq = 1; benchPam.visible = true; refreshJakob(); toast('Taken: Der Judenspiegel, a pamphlet', 2600); }, { src:'jakob-1.mp3', cues:[0, 7.3, 13.3, 23.8, 27.7, 41.3, 48.8, 51.55, 61.8, 72.2, 74.1] }); }
+  () => { jq = 1; benchPam.visible = true; refreshJakob(); toast('Taken: Der Judenspiegel, a pamphlet', 2600); }); }
 interactables.push({ pos:new THREE.Vector3(34.4,0,20.4), r:2.4, on:() => jq === 0 && !(stair > 0 && stair < 3), label:() => 'Speak with the man at the ferry stair', act:jakob1 });
-interactables.push({ place:'study', pos:new THREE.Vector3(SX+1.6,0,-1.6), r:1.6, on:() => jq === 1, label:() => 'Read the pamphlet by candle', act(){ say([
+interactables.push({ place:'study', pos:new THREE.Vector3(SX+1.6,0,-1.6), r:1.6, on:() => jq === 1, label:() => 'Read the pamphlet by candle', act(){ say('glaziers-06', [
   ['Der Judenspiegel','Read through twice by one candle. It is short, and it is not stupid. He urges his former people to baptism. He asks the princes to forbid their lending, to make them hear sermons, and to take away the Talmud. And in one place he says plainly that the tale of murdered Christian children is a lie, and begs Christians not to believe it.','spiegel'],
   [AG,'He is not a monster. That is the difficulty. He thinks he is saving them.'],
   [AG,'But look at the remedy. Not argument. Confiscation. He would end a disputation by removing the other side\'s library.'],
   [AG,'And he hands the keys to the friars. I am beginning to know what friars do with keys.']],
-  () => { jq = 2; refreshJakob(); if(lore('Letters','Der Judenspiegel','Johannes Pfefferkorn\'s pamphlet of 1507: a convert urging conversion, and the seizure of Jewish books. It rejects the blood libel. The Cologne Dominicans stand behind it.',40)) toast('Journal: Der Judenspiegel', 2400); }, { src:'read.mp3', cues:[0, 22.0, 28.7, 37.9] }); } });
-interactables.push({ place:'tavern', pos:new THREE.Vector3(TX-2.4,0,-1.3), r:1.8, on:() => jq === 2, label:() => 'Speak with Jakob', act(){ say([
+  () => { jq = 2; refreshJakob(); if(lore('Letters','Der Judenspiegel','Johannes Pfefferkorn\'s pamphlet of 1507: a convert urging conversion, and the seizure of Jewish books. It rejects the blood libel. The Cologne Dominicans stand behind it.',40)) toast('Journal: Der Judenspiegel', 2400); }); } });
+interactables.push({ place:'tavern', pos:new THREE.Vector3(TX-2.4,0,-1.3), r:1.8, on:() => jq === 2, label:() => 'Speak with Jakob', act(){ say('glaziers-07', [
   [JK,'Well?'],
   [AG,'He means it kindly. That is the worst of it. He defends you against the blood lie, and I believe he is sincere.'],
   [JK,'He was sincere at the butcher\'s block as well.'],
@@ -207,8 +207,8 @@ interactables.push({ place:'tavern', pos:new THREE.Vector3(TX-2.4,0,-1.3), r:1.8
   [AG,'It is a start.'],
   [JK,'It is. Be careful where you say it. They have a name for Christians who are too fond of us, and it does not help a man\'s career.'],
   [AG,'I have just enlisted as a common soldier, Jakob. My career can bear it.']],
-  () => { jq = 3; refreshJakob(); gainXp(40); lore('Letters','A Lawyer\'s Reading','You told Jakob what you made of Pfefferkorn: a sincere man who would settle an argument by seizing the other side\'s books.',0); }, { src:'jakob-2.mp3', cues:[0, 1.1, 9.2, 11.95, 22.4, 23.95, 38.15, 47.0, 48.25, 55.7] }); } });
-interactables.push({ pos:new THREE.Vector3(30.4,0,-2.6), r:2.4, on:() => jq === 3 && stage >= 5, label:() => 'Speak with Jakob', act(){ say([
+  () => { jq = 3; refreshJakob(); gainXp(40); lore('Letters','A Lawyer\'s Reading','You told Jakob what you made of Pfefferkorn: a sincere man who would settle an argument by seizing the other side\'s books.',0); }); } });
+interactables.push({ pos:new THREE.Vector3(30.4,0,-2.6), r:2.4, on:() => jq === 3 && stage >= 5, label:() => 'Speak with Jakob', act(){ say('glaziers-08', [
   [JK,'They are saying in Deutz that a friar\'s gate fell down and a woman walked out of the fire. And here is my friend, smelling of smoke.'],
   [AG,'You should not be this side of the river. Tonight of all nights.'],
   [JK,'I know. I came to ask for something, and you march at dawn. You go to Spain. This is the life I spoke of.'],
@@ -224,5 +224,5 @@ interactables.push({ pos:new THREE.Vector3(30.4,0,-2.6), r:2.4, on:() => jq === 
   [JK,'Go safely, Heinrich. And when you are a great doctor, remember that you learned your aleph on a ferry stair.'],
   [AG,'Jakob. Shabbat shalom.'],
   [JK,'Shabbat shalom, Heinrich.']],
-  () => { jq = 4; player.letter = true; refreshJakob(); gainXp(60); toast('Taken: a letter for Tuviah, in Valencia', 3000); lore('Statecraft','Tuviah of Valencia','Jakob\'s uncle, a ship\'s pilot laid up with a broken leg. In Spain he lives as Tomás, a convert; in private he is still a Jew. You carry Jakob\'s letter to him.',0); }, { src:'jakob-3.mp3', cues:[0, 8.7, 13.1, 21.6, 33.85, 35.15, 48.0, 63.3, 68.05, 69.6, 73.8, 82.25, 83.35, 89.8, 92.0] }); } });
+  () => { jq = 4; player.letter = true; refreshJakob(); gainXp(60); toast('Taken: a letter for Tuviah, in Valencia', 3000); lore('Statecraft','Tuviah of Valencia','Jakob\'s uncle, a ship\'s pilot laid up with a broken leg. In Spain he lives as Tomás, a convert; in private he is still a Jew. You carry Jakob\'s letter to him.',0); }); } });
 

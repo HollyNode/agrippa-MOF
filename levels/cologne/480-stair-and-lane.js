@@ -1,13 +1,13 @@
 const stairPos = new THREE.Vector3(34.4,0,20.4);
 const stairMen = [spawnMan(32.4,19.0,{coat:0x4a3a2c, weapon:'cudgel', breaks:true, yaw:1.2, exit:new THREE.Vector3(8,0,36)}),
                   spawnMan(33.0,22.3,{coat:0x3a3f36, weapon:'knife', hat:false, vsSeb:true, yaw:1.9, hp:40, dmg:7, speed:3.9})];
-const stairBand = { men:stairMen, done(){ say([
+const stairBand = { men:stairMen, done(){ say('lane-01', [
     [JK,'You should not have. Now they will say a Jew set soldiers on Christians.'],
     [AG,'They will say it anyway. Let it at least be true that someone stood here.'],
     ['Sebastian','Who is he to you?'],
     [AG,'A friend.'],
     ['Sebastian','Then I am glad of it. Though I would have done as much for a stranger\'s dog. It was a good stair.']],
-  () => { stair = 3; earn(5, 'a purse dropped on the stair'); refreshQuest(); refreshJakob(); lore('Statecraft','The Friar\'s Hired Men','Two men with a cudgel and a knife were keeping the ferry stair on a friar\'s orders. Someone is paying for muscle in Cologne tonight.',25); if(jq === 0) setTimeout(jakob1, 700); }, { src:'v-stair.mp3', cues:[27.06, 32.17, 37.03, 38.22, 39.9] }); } };
+  () => { stair = 3; earn(5, 'a purse dropped on the stair'); refreshQuest(); refreshJakob(); lore('Statecraft','The Friar\'s Hired Men','Two men with a cudgel and a knife were keeping the ferry stair on a friar\'s orders. Someone is paying for muscle in Cologne tonight.',25); if(jq === 0) setTimeout(jakob1, 700); }); } };
 stairMen.forEach(m => m.band = stairBand);
 function startStair(){ if(stair) return; stair = 1; stairMen.forEach(m => m.g.visible = true); refreshQuest(); refreshJakob(); }
 const konrad = (() => { const r0 = root; root = town; const g = robed({robe:M.linen, tall:1.06}); root = r0;
@@ -16,7 +16,7 @@ const konrad = (() => { const r0 = root; root = town; const g = robed({robe:M.li
   const em = new THREE.Mesh(new THREE.SphereGeometry(.045,6,4), glow(0xff5a20)); em.position.set(-.42,.9,.36); g.add(em);
   g.position.set(20.6,0,-31.5); g.rotation.y = 1.2; g.scale.y = .74*1.06; g.visible = false; return { g, em, leave:0 }; })();
 function startFallout(){ fall = 1.5; const k = konrad.g.position; seb.hold = new THREE.Vector3(k.x+.2,0,k.z+1.25); seb.holdYaw = Math.PI;
-  say([
+  say('lane-02', [
     ['The edge of the wood','A man is on his knees in the leaves. The white of his habit is the only clean thing in the churchyard. His right hand is black to the wrist, and it smokes.'],
     ['Brother Konrad','It was bound to the hand. They did not tell me it was bound to the hand.'],
     [AG,'Who did not tell you?'],
@@ -111,20 +111,20 @@ const laneMen = [rup, spawnMan(-26.6,-70.4,{coat:0x4a3a2c, weapon:'cudgel', brea
   spawnMan(-25.4,-74,{coat:0x54483a, weapon:'cudgel', hp:50, exit:new THREE.Vector3(-24.3,0,-83)})];
 const laneExtra = spawnMan(-23,-74.2,{coat:0x2f2a26, weapon:'knife', hp:40, dmg:7, speed:3.9, breaks:true, exit:new THREE.Vector3(-24.3,0,-83)});
 laneMen.forEach(m => { m.exit = m.exit.z > -80 ? new THREE.Vector3(-24.3,0,-83) : m.exit; m.g.visible = true; });
-const laneBand = { men:laneMen, done(){ say([
+const laneBand = { men:laneMen, done(){ say('lane-03', [
     ['Ruprecht','Enough. Enough! I yield. Kill a yielded man and it is murder, lawyer. You know that better than I do.'],
     [AG,'I do. Who pays you?'],
     ['Ruprecht','The notary counts it out. The friar never touches coin. Eight albus a night to keep the lane, and a florin for any man who comes asking after the herb-woman.']],
   () => ask(AG, 'Ruprecht is on one knee with his sword in the gutter.', ['Let him run','Hold him for the watch'], a => { player.ruprecht = a === 0 ? 'ran' : 'held';
-    say(a === 0 ? [['Ruprecht','You will regret the mercy. He will ask me who it was, and I will tell him.']]
+    say('lane-04', a === 0 ? [['Ruprecht','You will regret the mercy. He will ask me who it was, and I will tell him.']]
                 : [['Sebastian','The watch will have him back on the street by Sunday. But it will be written down, and you like things written down.']],
       () => { ambush = 3; earn(24, 'the florin Ruprecht was promised, left in the gutter'); refreshQuest(); if(a === 0){ rup.g.scale.y = 1; rup.state = 'flee'; rup.t = 0; rup.exit = new THREE.Vector3(-24.3,0,-41); }
         if(lore('Statecraft','The Paymaster','Ruprecht Eisenbeiss, struck off the Emperor\'s roll, keeps Preachers\' Lane for Brother Konrad. The notary at the gate counts out the pay. The friar never touches coin.',70)) toast('Journal: The Paymaster', 2600); }); })); } };
 laneMen.forEach(m => m.band = laneBand);
 let notaryMet = false;
 interactables.push({ pos:new THREE.Vector3(-21.9,0,-80.6), r:2.4, label:() => 'Speak with the notary', act(){
-  if(notaryMet) return say([['Meister Hilger','Name of the party denounced, name of the party denouncing, and four albus. Or stand aside.']]);
-  say([['Meister Hilger','Name of the party denounced, name of the party denouncing, and four albus for the writing. The second name is kept close. Brother Konrad\'s word on it.'],
+  if(notaryMet) return say('lane-05', [['Meister Hilger','Name of the party denounced, name of the party denouncing, and four albus. Or stand aside.']]);
+  say('lane-06', [['Meister Hilger','Name of the party denounced, name of the party denouncing, and four albus for the writing. The second name is kept close. Brother Konrad\'s word on it.'],
        [AG,'Four albus. And if the denunciation fails, what does the accuser forfeit?'],
        ['Meister Hilger','Fails?'],
        [AG,'In the Emperor\'s courts a man who accuses and cannot prove it bears the penalty he asked for. It keeps accusers thoughtful.'],
@@ -143,11 +143,11 @@ const sight = { st:0, t:0, men:[], seen:false }, SIGHTP = [[1,-19.4],[-17.6,-19.
 function updateSight(dt, time){ if(sight.st === 2) return;
   if(sight.st === 0){ if(!(player.sword && metSeb && stage < 5 && fall < 1 && !dlg.lines && !modal && !trans.on && !cine.on && !seq.length && !bq && Math.hypot(player.pos.x+3, player.pos.z+9) < 9.5) || enemies.some(e => !e.dead && e.state !== 'idle' && e.state !== 'wait' && e.state !== 'gone' && e.state !== 'down' && (e.place || 'town') === 'town' && Math.hypot(e.g.position.x-player.pos.x, e.g.position.z-player.pos.z) < 30)) return;
     sight.st = 1; sight.t = 0; sight.men.forEach(m => m.g.visible = true); cineStart(-4, -19.4, 9.5);
-    say([['The square','Torches cross the square. A tall friar in black over white, a younger one behind him carrying a book, and three men who walk like soldiers and are dressed like nobody.'],
+    say('lane-07', [['The square','Torches cross the square. A tall friar in black over white, a younger one behind him carrying a book, and three men who walk like soldiers and are dressed like nobody.'],
          ['Sebastian','That is him. Konrad. Do not stare. He likes to be looked at, and he remembers who did.'],
          [AG,'You know his face.'],
          ['Sebastian','Everyone\'s father knows somebody\'s confessor, Heinrich. Walk.']],
-      () => { cineEnd(); sight.seen = true; lore('Statecraft','The Friar in the Square','Brother Konrad of the Preachers, seen crossing the cathedral square by torchlight with a younger friar and three hired men, toward Preachers\' Lane. Sebastian knew him on sight.',15); }, { src:'v-sight.mp3', cues:[0, 11.23, 18.2, 20.3] }); }
+      () => { cineEnd(); sight.seen = true; lore('Statecraft','The Friar in the Square','Brother Konrad of the Preachers, seen crossing the cathedral square by torchlight with a younger friar and three hired men, toward Preachers\' Lane. Sebastian knew him on sight.',15); }); }
   sight.t += dt; let d = sight.t*1.45, x = 0, z = 0, ux = 0, uz = 1, i = 0;
   for(; i < SIGHTP.length-1; i++){ const a = SIGHTP[i], b = SIGHTP[i+1], L2 = Math.hypot(b[0]-a[0], b[1]-a[1]); ux = (b[0]-a[0])/L2; uz = (b[1]-a[1])/L2; if(d <= L2 || i === SIGHTP.length-2){ x = a[0]+ux*d; z = a[1]+uz*d; break; } d -= L2; }
   if(i === SIGHTP.length-2 && d > Math.hypot(SIGHTP[i+1][0]-SIGHTP[i][0], SIGHTP[i+1][1]-SIGHTP[i][1])){ sight.st = 2; sight.men.forEach(m => m.g.visible = false); return; }
@@ -156,7 +156,7 @@ function updateSight(dt, time){ if(sight.st === 2) return;
 function updateLane(){
   if(ambush === 0 && stage >= 2 && !dlg.lines && !modal && !trans.on && player.pos.z < -64.5 && player.pos.x < -19){ ambush = 1;
     if(player.spoke){ laneExtra.band = laneBand; laneBand.men.push(laneExtra); laneExtra.g.visible = true; }
-    say([['Ruprecht','That is far enough, scholars. The friar\'s yard is closed tonight, and I am paid to say so.'],
+    say('lane-08', [['Ruprecht','That is far enough, scholars. The friar\'s yard is closed tonight, and I am paid to say so.'],
          ['Sebastian','Eisenbeiss. Yesterday the Emperor\'s coat, tonight a Dominican\'s purse. You change masters faster than shirts.'],
          ['Ruprecht','The Dominican pays on the day. Put down the sergeant\'s toy, lawyer, and go back to your books.'],
          [AG,'I was told tonight that the edge goes toward the enemy. I had been wondering who that was.']],

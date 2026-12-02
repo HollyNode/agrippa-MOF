@@ -38,8 +38,8 @@ build(places.apothecary, pl => {
 });
 door('apothecary', AX+3.2, 2.2, 'Slip back into the alley', 'town', -37, -18.4, Math.PI/2, null, 2.5);
 interactables.push({ place:'apothecary', pos:new THREE.Vector3(AX+2.1,0,-1.4), r:1.7, label:() => player.readHohenheim ? 'The notebook, left as it lay' : 'Read the notebook on the desk', act(){
-  if(player.readHohenheim) return say([[AG,'Hohenheim. I shall remember the name.']]);
-  say([
+  if(player.readHohenheim) return say('apothecary-01', [[AG,'Hohenheim. I shall remember the name.']]);
+  say('apothecary-02', [
     ['The notebook','Not a printed book. A quire of notes in a cramped Swiss hand, sent north from Villach "to the herb-wife of Cologne, who knows more than the faculty." Signed: Theophrastus von Hohenheim.'],
     ['The notebook','"The physician is not made by Galen, nor by Avicenna, but by the sick. All things are poison, and nothing is without poison; the dose alone decides. What the miner breathes, he becomes."'],
     ['The notebook','"Three things are in every body: that which burns, that which smokes, and that which is left as ash. Call them sulphur, mercury and salt. Sickness is their quarrel."'],
@@ -47,11 +47,11 @@ interactables.push({ place:'apothecary', pos:new THREE.Vector3(AX+2.1,0,-1.4), r
     [AG,'A physician who is also a magus. I had not thought the two could be one trade.'],
     [AG,'This is hers, and she will want it when she comes home. I leave it where it lies. But I shall remember the name.']
   ], () => { player.readHohenheim = true; lore('Medicine','The Hohenheim Notebook','Notes by one Theophrastus von Hohenheim: the dose makes the poison; the body is sulphur, mercury and salt; the sick teach more than the books. You read it and left it.',60); toast('Journal: The Hohenheim Notebook', 2600); }); } });
-interactables.push({ place:'apothecary', pos:new THREE.Vector3(AX-.4,0,-2.3), r:1.7, label:() => 'Look along the shelves', act(){ say([
+interactables.push({ place:'apothecary', pos:new THREE.Vector3(AX-.4,0,-2.3), r:1.7, label:() => 'Look along the shelves', act(){ say('apothecary-03', [
   ['The shelves','Theriac. Oil of scorpions. Powdered pearl. And under them, in plain crocks with a woman\'s neat labels: willow bark, foxglove, feverfew, poppy. The cheap row is the one that has been used.'],
   [AG,'The faculty sells the top shelf. She healed with the bottom one. I begin to see why a physician named her.']],
   () => { if(lore('Medicine','Margarethe\'s Shelves','An apothecary\'s costly compounds above, a herb-wife\'s simples below. The simples are the ones that work.')) toast('Journal: Margarethe\'s Shelves', 2000); }); } });
-interactables.push({ place:'apothecary', pos:new THREE.Vector3(AX-2.2,0,1.5), r:1.6, label:() => 'Examine the still', act(){ say([
+interactables.push({ place:'apothecary', pos:new THREE.Vector3(AX-2.2,0,1.5), r:1.6, label:() => 'Examine the still', act(){ say('apothecary-04', [
   ['The still','A copper alembic over a banked fire, still warm. Someone has been drawing spirit of lavender, and stopped in the middle of the work when they came for her.']]); } });
 
 /* ================= the wood by the churchyard, the life of the town, the glaziers' workshop ================= */

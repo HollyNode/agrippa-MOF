@@ -69,28 +69,28 @@ const sewerBand = { men:sewerMen, done(){ earn(6, 'the watch-fire\'s dice money'
 sewerMen.forEach(m => m.band = sewerBand);
 const sw = (x, z, r, label, act, on) => interactables.push({ place:'sewer', pos:new THREE.Vector3(SWX+x,0,z), r, on, label:() => label, act });
 const seen = { circle:false, hebrew:false, mark:false };
-sw(-7, -1.6, 2, 'Look into the side drain', () => say([['The side drain','Choked with fallen brick a few yards in. A draught comes down it, and on the draught a smell of cold stone and old incense. It runs north, toward the cathedral.']]));
-sw(-36.6, 2.4, 1.9, 'Examine the circle', () => say([
+sw(-7, -1.6, 2, 'Look into the side drain', () => say('drain-01', [['The side drain','Choked with fallen brick a few yards in. A draught comes down it, and on the draught a smell of cold stone and old incense. It runs north, toward the cathedral.']]));
+sw(-36.6, 2.4, 1.9, 'Examine the circle', () => say('drain-02', [
   ['The circle','Chalk, and something darker than chalk, on the lowest step. The letters round it are sure and quick. Whoever drew this has drawn it many times.'],
   [AG,'Konrad\'s hand shook tonight when he had only his own name to sign. This is not his hand. He was given a word, and here is where it was spoken: over the one water in Cologne that no priest watches.']],
   () => { seen.circle = true; lore('Arcana','The Circle at the Pool','The Familiar was bound at the foot of the old bath, over living water, by a practised hand that was not Brother Konrad\'s.',40); }));
 sw(-42, -3.6, 1.9, 'Read the letters by the water', () => { seen.hebrew = true; player.hebrew
-  ? say([['The inscription','Cut in the stone beside the water and worn soft. With Reuchlin in your head and a finger under each letter, you have it at last. Mekor mayim chayim. A spring of living water.'],
+  ? say('drain-03', [['The inscription','Cut in the stone beside the water and worn soft. With Reuchlin in your head and a finger under each letter, you have it at last. Mekor mayim chayim. A spring of living water.'],
          [AG,'Jeremiah. They have forsaken me, the fountain of living waters. Whoever cleared this shaft could read that as well as I can. They knew exactly what they were fouling.']],
       () => lore('Letters','A Spring of Living Water','The Hebrew cut beside the pool, read with Reuchlin\'s grammar: mekor mayim chayim, a spring of living water. The words are Jeremiah\'s.',45))
-  : say([['The inscription','Letters cut in the stone beside the water, square and worn soft. Hebrew. You know the shapes and nothing more.'],
+  : say('drain-04', [['The inscription','Letters cut in the stone beside the water, square and worn soft. Hebrew. You know the shapes and nothing more.'],
          [AG,'I can plead in two laws and read three tongues, and I am blind here. Jakob will know.'],
          ['The inscription','You take a rubbing on the back of your enlistment paper.']],
       () => { player.rubbing = true; lore('Letters','A Rubbing from the Pool','Hebrew letters from the stone beside the pool, rubbed onto the back of an enlistment paper. Unread. Jakob will know.',20); }); });
-sw(-43, .4, 2.1, 'Look at the mark over the arch', () => say([
+sw(-43, .4, 2.1, 'Look at the mark over the arch', () => say('drain-05', [
   ['The mark','Above the arch, cut deep and long ago: a small cross with splayed arms inside a ring. No mason signs his work so. Its edges are soft with age. Two hundred years, perhaps more.'],
   ['Sebastian','The Temple held land at Deutz, across the ferry. My grandfather still called the farm by their name.'],
   [AG,'The Temple was burned out of the world before this bath was filled. What would its knights have wanted with a Jews\' well?'],
   ['Sebastian','Ask who wants it now. Whoever dug this out did not make that mark. They came looking for it.']],
   () => { seen.mark = true; lore('Statecraft','The Splayed Cross','An old mark over the arch at the pool: a splayed cross in a ring. The Order of the Temple held land at Deutz before it was suppressed. Whoever cleared the shaft came looking for the mark.',45); }));
 sw(-37.2, -3.9, 2.3, 'Examine the seven niches', () => {
-  if(!(seen.circle && seen.hebrew && seen.mark)) return say([['The niches','Seven small niches in the wall, each with a tablet of lead. Look at the rest of this place first. You will want to understand what you are reading.']]);
-  say([['The niches','Seven niches, seven tablets of lead. On each a planet\'s sign and a name. Six are sealed with red wax. The seventh is split and scorched: the sign of Mars, and under it COLONIA.'],
+  if(!(seen.circle && seen.hebrew && seen.mark)) return say('drain-06', [['The niches','Seven small niches in the wall, each with a tablet of lead. Look at the rest of this place first. You will want to understand what you are reading.']]);
+  say('drain-07', [['The niches','Seven niches, seven tablets of lead. On each a planet\'s sign and a name. Six are sealed with red wax. The seventh is split and scorched: the sign of Mars, and under it COLONIA.'],
        [AG,'Mars. Cologne. That was the thing in the churchyard. One of seven.'],
        ['The niches','You read the others by torchlight. Saturn. Jupiter. The Sun. Venus. Mercury. The Moon. Under the next sign along, a name: VALENTIA.'],
        ['Sebastian','Valencia. That is where the company is marching.'],
@@ -100,13 +100,13 @@ sw(-37.2, -3.9, 2.3, 'Examine the seven niches', () => {
       sebBark('Up. I have had enough of the underside of this town.'); }); });
 function updateSewer(dt, time){
   const px = player.pos.x - SWX; if(bath < 1) bath = 1;
-  if(bath === 1 && !dlg.lines && !trans.on){ bath = 2; refreshQuest(); say([
+  if(bath === 1 && !dlg.lines && !trans.on){ bath = 2; refreshQuest(); say('drain-08', [
     ['The drain','A barrel vault of grey blocks, each as long as a man, running west under the city into the dark. Water to the ankle. Nothing has drained here for a thousand years.'],
     ['Sebastian','Rome built this to carry filth to the river. Tonight it carried a friar the other way.'],
     [AG,'Nine yards of earth over our heads, and Cologne asleep on top of it. Nobody has walked here since the legions.'],
     ['Sebastian','Somebody has. Look at the torches.']]); }
   if(!sewerBand.on && px < 11 && !dlg.lines){ sewerBand.on = true; toast('Hired man: “Nobody comes up the drain. Friar\'s orders. Put them in the water!”', 3600); rouse(sewerBand); }
-  if(bath === 2 && px < -32.5 && !dlg.lines){ bath = 3; refreshQuest(); say([
+  if(bath === 2 && px < -32.5 && !dlg.lines){ bath = 3; refreshQuest(); say('drain-09', [
     ['The foot of the shaft','The drain opens into the bottom of a square shaft. A stair winds up its walls, past round-arched niches, into rubble and dark. At the bottom is a pool, perfectly still. The water is clean.'],
     [AG,'Living water. It rises and falls with the Rhine. This is the Jews\' bath, the one the council filled with rubble when it drove them out. Eighty years ago.'],
     ['Sebastian','Then somebody has spent a great many nights with a shovel.']]); }
@@ -122,7 +122,7 @@ const OX = 3000, oldWall = {};
   oldWall.bricks = []; for(let r=0;r<5;r++) for(let c=0;c<3;c++){ const m = box(.6,.5,.2,L(r%2 ? 0x9a9488 : 0x8e887c),KX+4.7+c*.62+(r%2 ? .1 : -.1),.27+r*.54,-8.92,root,false); m.visible = false; oldWall.bricks.push({ m, k:r >= 3 ? 0 : r >= 1 ? 1 : 2, v:null, w:0 }); }
   oldWall.dust = []; for(let i=0;i<15;i++){ const m = box(.16,.16,.16,L(0xcfc8b8),0,0,0,root,false); m.visible = false; oldWall.dust.push({ m, t:9, v:new THREE.Vector3() }); }
   root = r0; colliders = c0; }
-interactables.push({ place:'crypt', pos:new THREE.Vector3(KX+5.3,0,-7.7), r:1.8, on:() => !oldWall.open, label:() => 'Examine the pale stretch of wall', act(){ say([
+interactables.push({ place:'crypt', pos:new THREE.Vector3(KX+5.3,0,-7.7), r:1.8, on:() => !oldWall.open, label:() => 'Examine the pale stretch of wall', act(){ say('drain-10', [
   ['The north wall','The mortar here is pale and soft, a lifetime newer than the rest. Somebody walled this up and wanted it forgotten. Old Brun said every grave in the yard was his but one.'],
   [AG,'Then this is the one.']], () => { oldWall.open = true; oldWall.patch.visible = false; oldWall.bricks.forEach(b => b.m.visible = true);
     const blow = k => () => { player.pos.set(KX+5.3,0,-7.5); player.yaw = Math.PI; player.digT = .85; setTimeout(() => { cine.shake = .22 + k*.08; if(k === 2) oldWall.hole.visible = true;

@@ -73,7 +73,7 @@ function chapReset(first){ const pl = places.chapel, C = chap; C.w = 0; C.ls = '
   pl.torch.forEach(t => t.on = 1);
   pl.lik.visible = true; pl.lik.scale.setScalar(1.38); pl.lik.position.set(C.lx,0,C.lz); pl.lik.rotation.set(0,0,0); pl.likArm.rotation.x = 0; pl.likHd.rotation.x = 0; pl.stk.forEach(s => { s.m.visible = s.d.visible = false; });
   pl.dog.g.position.set(CHX+1.4,0,8.4); player.pos.set(CHX,0,8.3); player.yaw = Math.PI; player.hp = player.maxHp; }
-function chapRetry(){ chap.st = 9; say(RETRY(), () => { dream.retried = true; chapReset(); chap.ls = 'hunt'; chap.st = 1; bossUI.set(0, ''); }); }
+function chapRetry(){ chap.st = 9; say('chapel-01', RETRY(), () => { dream.retried = true; chapReset(); chap.ls = 'hunt'; chap.st = 1; bossUI.set(0, ''); }); }
 function chapInk(x, y, z, n){ let k = 0; for(const p of chap.ink){ if(k >= n) break; if(p.t < 1.2) continue; k++; p.t = 0; p.m.visible = true; p.m.position.set(x,y,z); p.v.set((Math.random()-.5)*5, 2+Math.random()*3.5, (Math.random()-.5)*5); } }
 function chapHurt(d){ player.hp = Math.max(1, player.hp - d*(player.ward || 1)); player.hurtT = 1; cine.shake = .3; thump(.5); }
 const chapCol = new THREE.Color(), chapC2 = new THREE.Color();
@@ -102,7 +102,7 @@ function updateChapel(dt, time){ const pl = places.chapel, C = chap, Lk = pl.lik
   if(C.rite) C.rt += dt; chapSky(pl, C, dt, time); chapFx(pl, C, dt, time);
   for(const p of C.ink){ if(p.t > 1.2) continue; p.t += dt; p.v.y -= 9*dt; p.m.position.addScaledVector(p.v, dt); if(p.m.position.y < .05){ p.m.position.y = .05; p.v.set(0,0,0); } if(p.t > 1.2) p.m.visible = false; }
   if(trans.on) return;
-  if(C.st === 0){ if(dlg.lines) return; C.st = 9; C.hp0 = player.hp; chapReset(true); dream.arm = true; say([
+  if(C.st === 0){ if(dlg.lines) return; C.st = 9; C.hp0 = player.hp; chapReset(true); dream.arm = true; say('chapel-02', [
       ['The chapel','Four walls of new stone and no roof. The snow comes straight down into the nave. A ring is chalked on the flags, and in the ring a brazier, and in the brazier, standing in the coals to the shin, is a lord in a red hat sewn with pearls.'],
       [AG,'That is the man on the title page. The hat, the hair, the moustache. And the block for that page will not be cut for thirty years.'],
       ['The chapel','It has the face of a woodcut. Somebody has drawn it in lines, and behind the lines there is nothing at all.'],
@@ -115,7 +115,7 @@ function updateChapel(dt, time){ const pl = places.chapel, C = chap, Lk = pl.lik
       () => { C.st = 8; C.rite = true; C.rt = 0; thump(.8); cine.shake = .2; }); return; }
   if(C.st === 8){ if(C.rt > 2.1 && !C.howled){ C.howled = true; howl(); } if(C.rt > 3 && !C.bossIn){ C.bossIn = true; bossUI.show(); } Lk.position.y = Math.sin(time*40)*.012*(C.rt < 3 ? 1 : 0); if(C.rt > 5.4){ C.st = 1; C.ls = 'hunt'; C.dogT = 3; refreshQuest(); } dogFace(dg, C.lx, C.lz, dt); return; }
   if(C.st === 3){ if(C.fold < 1){ C.fold = Math.min(1, C.fold + dt/1.8); const k = C.fold; Lk.scale.set(1.38*Math.max(.02, 1 - k*1.6), 1.38*(k < .6 ? 1 : Math.max(.01, 1 - (k-.6)/.4)), 1.38); Lk.position.y = 0; if(C.fold >= 1){ Lk.visible = false; pl.bzM.color.setHex(0xffb050); pl.bzL.color.setHex(0xffb060); pl.cand.forEach(f => f.material.color.setHex(0xffc870)); pl.guard.visible = true; chapThree('back'); } }
-    else if(!dlg.lines && !C.said && C.moonR < .25){ C.said = true; say([
+    else if(!dlg.lines && !C.said && C.moonR < .25){ C.said = true; say('chapel-03', [
       ['The chapel','It does not fall. It folds, along lines that were already in it, like a sheet going back into a book. The stake goes last. For a moment there is a red hat on the flags, and then there is not.'],
       ['The chapel','The torches come back one at a time, and the moon is white again. At the door the three come in from the yard, the old one last.'],
       ['The grey one','Something held it. Four times I saw it stop and look at the floor. What held it?'],

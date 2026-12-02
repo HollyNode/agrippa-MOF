@@ -20,6 +20,10 @@
     "levels/cologne/170-cast.js",
     "shared/200-agrippa.js",
     "engine/210-enemies-and-toasts.js",
+    {
+      "data": "levels/cologne/data/voice.json",
+      "as": "VOICE_COLOGNE"
+    },
     "engine/220-dialogue-and-voice.js",
     "engine/230-cutscenes.js",
     "levels/cologne/240-quests-and-interactions.js",

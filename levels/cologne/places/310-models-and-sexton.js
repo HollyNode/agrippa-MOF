@@ -17,7 +17,7 @@ if(window.STATUE_CHRISTOPHER) build(places.cathedral, () => {
 door('town', 0, -23.3, 'Enter the cathedral', 'cathedral', CX, 19.4, Math.PI, null, 3.3);
 door('cathedral', CX, 21, 'Leave by the south portal', 'town', 0, -22.4, 0, null, 2.6);
 const study = (key, x, z, r, title, lines, note) => interactables.push({ place:'cathedral', pos:new THREE.Vector3(x,0,z), r, label:() => 'Study the window — ' + title,
-  act(){ showPlate(key); say(lines, () => { hidePlate(); if(lore('Art', title, note)) toast('Journal: ' + title, 2000); }); } });
+  act(){ showPlate(key); say('sexton-01', lines, () => { hidePlate(); if(lore('Art', title, note)) toast('Journal: ' + title, 2000); }); } });
 study('horsemen', CX, -16.2, 2.6, 'The Four Horsemen', [
   ['The great window','Four riders in one stride: the bow, the sword, the scales, and Death on a starved nag. From the Apocalypse that Albrecht Dürer cut in pearwood at Nuremberg, nine years ago.'],
   [AG,'Look low on the left. The mouth of Hell takes a bishop first. The canons paid for this glass, and no one has told them.']],
@@ -41,14 +41,14 @@ const brun = (() => { const r = root; root = places.cathedral.group; const b = r
   const mk = doorMark(CX+6.9,2.5,7.5); root = r; return {sp, mk}; })();
 const spade3 = new THREE.Group(); box(.06,1.3,.06,M.wood,0,.5,0,spade3); box(.28,.4,.04,M.iron,0,1.3,0,spade3); spade3.position.set(0,-.62,0); spade3.rotation.x = Math.PI/2; spade3.visible = false; P['arm-1'].add(spade3); if(AGR){ AGR.hold.add(spade3); spade3.position.set(-.04,0,.02); }
 interactables.push({ place:'cathedral', pos:new THREE.Vector3(CX+8.6,0,10.2), r:2.6, label:() => 'Speak with the sexton', act(){
-  if(stage >= 2 && !brun.k){ brun.k = true; return say([['Old Brun','The churchyard key? Brother Konrad had it off my belt at compline, and two men with him who were no friars. I did not argue. One of them wore a soldier\'s boots.'],['Old Brun','Forty years I have locked that gate against dogs and drunkards. Tonight it is locked against me.']]); }
-  if(sq < 2) say([
+  if(stage >= 2 && !brun.k){ brun.k = true; return say('sexton-02', [['Old Brun','The churchyard key? Brother Konrad had it off my belt at compline, and two men with him who were no friars. I did not argue. One of them wore a soldier\'s boots.'],['Old Brun','Forty years I have locked that gate against dogs and drunkards. Tonight it is locked against me.']]); }
+  if(sq < 2) say('sexton-03', [
     ['Old Brun, sexton','Forty years I have dug for this chapter. Every grave in that yard is mine. All but one.'],
     ['Old Brun','Under the dead elm. Dug before my time, and I am paid a groschen a month never to put a spade near it. The ground there rings hollow, lawyer.'],
     [AG,'Who pays you?'],
     ['Old Brun','The black friars. Who else has coin for holes they do not want dug? My spade is against the pillar. I am far too drunk to see who takes it.']
   ], () => setSq(player.spade ? 2 : 1));
-  else say([['Old Brun, sexton', sq < 5 ? 'I saw nothing. I am asleep. Under the elm, mind. Where it rings.' : 'You have the look of a man who read something. Fill the hole in after you. I shall not.']]);
+  else say('sexton-04', [['Old Brun, sexton', sq < 5 ? 'I saw nothing. I am asleep. Under the elm, mind. Where it rings.' : 'You have the look of a man who read something. Fill the hole in after you. I shall not.']]);
 }});
 interactables.push({ place:'cathedral', pos:new THREE.Vector3(CX+6.9,0,7.5), r:2.2, on:() => !player.spade, label:() => 'Take the sexton\'s spade', act(){
   player.spade = true; brun.sp.visible = false; brun.mk.visible = false; toast('Taken: the sexton\'s spade'); setSq(2); }});

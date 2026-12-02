@@ -65,49 +65,49 @@ build(places.tavern, pl => {
 door('town', tavernDoor.x, tavernDoor.z, 'Enter The Ship', 'tavern', TX+5, 1, -Math.PI/2, null, 2.7);
 door('tavern', TX+6, 1, 'Step out into the Fish Market', 'town', -32, 54.6, Math.PI/2, null, 2.5);
 const tv = (x, z, label, act, on) => interactables.push({ place:'tavern', pos:new THREE.Vector3(TX+x,0,z), r:1.7, on, label:() => label, act });
-tv(1.1, .6, 'Speak with the student', () => say([
+tv(1.1, .6, 'Speak with the student', () => say('tavern-01', [
   ['A student','You are reading at a tavern table. So you are either a spy or a scholar, and spies drink more.'],
   [AG,'Law. Until yesterday. Tomorrow I belong to the Emperor.'],
   ['The student','Theology. Until my purse gave out. Sebastian von Staupitz. My uncle is an Augustinian of some standing, which is why I am here and not at home.'],
   [AG,'Heinrich Cornelius Agrippa. They sign recruits in pairs, I am told.'],
   ['Sebastian','Then God has a sense of economy. A lawyer and a theologian. Between us we can condemn a man and absolve him in the same breath.']
-], () => { metSeb = true; sebT.visible = false; seb.g.visible = true; seb.away = true; refreshQuest(); toast('Sebastian von Staupitz will stand with you', 3000); }, { src:'meeting.mp3', cues:[0, 7.45, 13.2, 23.4, 28.9] }), () => !metSeb);
-tv(1, -2.4, 'Speak with Mother Griet', () => say([['Mother Griet', pageCount() < 10
+], () => { metSeb = true; sebT.visible = false; seb.g.visible = true; seb.away = true; refreshQuest(); toast('Sebastian von Staupitz will stand with you', 3000); }), () => !metSeb);
+tv(1, -2.4, 'Speak with Mother Griet', () => say('tavern-02', [['Mother Griet', pageCount() < 10
   ? 'Wendel\'s book? He bought it unbound and the wind off the Rhine took the sheets. One went up the crane, I saw that. The sexton pocketed one for the cathedral. The Abbot\'s boy carried one home. The rest is in this room, in the hands of fools who will want something for it.'
   : 'All ten? Then take them to someone who reads. Not Wendel.']], null, pageCount() < 10 ? { src:'mothergriet-1.mp3', cues:[0] } : { src:'mothergriet-2.mp3', cues:[0] }));
-tv(-4.5, -2.6, 'Speak with Magister Wendel', () => { if(sq1.wendel) return say([['Magister Wendel','I have four hundred volumes, young man. I intend to open one at Michaelmas.']]);
-  say([['Magister Wendel','A new book from Basel, they said, so naturally I bought it. Unbound. Then the door opened and the Rhine wind had nine parts of it.'],
+tv(-4.5, -2.6, 'Speak with Magister Wendel', () => { if(sq1.wendel) return say('tavern-03', [['Magister Wendel','I have four hundred volumes, young man. I intend to open one at Michaelmas.']]);
+  say('tavern-04', [['Magister Wendel','A new book from Basel, they said, so naturally I bought it. Unbound. Then the door opened and the Rhine wind had nine parts of it.'],
        [AG,'You did not go after them?'],
        ['Magister Wendel','Go after them? I had not read the one that stayed. Here. Keep it, and any other you find. A book is a thing to own, not a thing to chase.']],
     () => { sq1.wendel = 1; addPage(0); }); });
 tv(-4.3, 2.7, 'Speak with Jost the gambler', () => {
-  if(sq1.jost === 0) say([['Jost','Eleven throws. Eleven. A Frisian with a patch took my wages and my boots and left me his dice out of pity. Look at them. Tell me that is luck.']], () => sq1.jost = 1);
-  else if(sq1.jost === 1) say([['Jost','The dice are on the table, lawyer. Look for yourself.']]);
-  else if(sq1.jost === 2) say([[AG,'One face shaved, and lead under the six. You were robbed, and by a craftsman.'],
+  if(sq1.jost === 0) say('tavern-05', [['Jost','Eleven throws. Eleven. A Frisian with a patch took my wages and my boots and left me his dice out of pity. Look at them. Tell me that is luck.']], () => sq1.jost = 1);
+  else if(sq1.jost === 1) say('tavern-06', [['Jost','The dice are on the table, lawyer. Look for yourself.']]);
+  else if(sq1.jost === 2) say('tavern-07', [[AG,'One face shaved, and lead under the six. You were robbed, and by a craftsman.'],
        ['Jost','Ha! Then I am not a fool. Only a victim. That is much better. Here: he wrapped them in this. It is no use to me, I cannot read.']], () => { sq1.jost = 3; addPage(1); gainXp(30); });
-  else say([['Jost','I shall win it back tomorrow. I have a feeling.']]); });
-tv(-3.2, 2.2, 'Examine the dice', () => say([['The dice','Bone, well made. One rolls a little long. Under the thumbnail one face is flatter than its opposite, and it is heavier on the six than it should be.']], () => sq1.jost = 2), () => sq1.jost === 1);
+  else say('tavern-08', [['Jost','I shall win it back tomorrow. I have a feeling.']]); });
+tv(-3.2, 2.2, 'Examine the dice', () => say('tavern-09', [['The dice','Bone, well made. One rolls a little long. Under the thumbnail one face is flatter than its opposite, and it is heavier on the six than it should be.']], () => sq1.jost = 2), () => sq1.jost === 1);
 tv(4.7, 2.9, 'Speak with Meister Crispin', () => {
-  if(sq1.crispin) return say([['Meister Crispin','Thirty-four. I have told three clients it is my own discovery.']]);
-  say([['Meister Crispin','Crispin, astrologer. A client wants a talisman of Jupiter and I have the square by heart, all but the sum. Each row adds to the same figure. Which?']], () => {
-    if(!hasLore('The Table of Jupiter')) return say([[AG,'I would be guessing, and you would sell my guess. Give me a night. I think I know where such a table is cut.']]);
+  if(sq1.crispin) return say('tavern-10', [['Meister Crispin','Thirty-four. I have told three clients it is my own discovery.']]);
+  say('tavern-11', [['Meister Crispin','Crispin, astrologer. A client wants a talisman of Jupiter and I have the square by heart, all but the sum. Each row adds to the same figure. Which?']], () => {
+    if(!hasLore('The Table of Jupiter')) return say('tavern-12', [[AG,'I would be guessing, and you would sell my guess. Give me a night. I think I know where such a table is cut.']]);
     ask('Meister Crispin','What does every row of Jupiter\'s table add to?', ['Twenty-eight','Thirty-four','Forty'], a => a !== 1
-      ? say([['Meister Crispin','No, no. That I would have remembered.']])
-      : say([['Meister Crispin','Thirty-four! Rows, columns, corners. You have seen one. Take this for your trouble; it came wrapped round my ephemeris and it is rude about my profession.']], () => { sq1.crispin = 1; addPage(2); gainXp(30); earn(6, 'Crispin\'s fee for the square'); })); }); });
+      ? say('tavern-13', [['Meister Crispin','No, no. That I would have remembered.']])
+      : say('tavern-14', [['Meister Crispin','Thirty-four! Rows, columns, corners. You have seen one. Take this for your trouble; it came wrapped round my ephemeris and it is rude about my profession.']], () => { sq1.crispin = 1; addPage(2); gainXp(30); earn(6, 'Crispin\'s fee for the square'); })); }); });
 tv(.6, 4.4, 'Look at the empty bench', () => toast('Herr Overstolz has gone home. His cup is still half full.', 2800), () => wolf.q);
 tv(.6, 4.4, 'Speak with Herr Overstolz', () => {
-  if(sq1.over) return say([['Herr Overstolz','Peace. At nine in the hundred. I am a reasonable man.']], null, { src:'overstolz.mp3', cues:[56.55] });
-  say([['Herr Overstolz','You are the lawyer. A debtor of mine sends this in place of payment. Three letters: P, B, Z. Is it an insult? I should like to know before I take his house.']], () => {
+  if(sq1.over) return say('tavern-15', [['Herr Overstolz','Peace. At nine in the hundred. I am a reasonable man.']], null);
+  say('tavern-16', [['Herr Overstolz','You are the lawyer. A debtor of mine sends this in place of payment. Three letters: P, B, Z. Is it an insult? I should like to know before I take his house.']], () => {
     const OV = 'overstolz.mp3';
-    if(!hasLore('The Abbot\'s Cipher')) return say([[AG,'A cipher. I know a man who makes them, and he lodges on the cathedral square. Let me ask how his are read.']], null, { src:OV, cues:[11.75, 19.9] });
+    if(!hasLore('The Abbot\'s Cipher')) return say('tavern-17', [[AG,'A cipher. I know a man who makes them, and he lodges on the cathedral square. Let me ask how his are read.']], null, { src:OV, cues:[11.75, 19.9] });
     playClip(OV, [[20, 23.7],[25.2, 35.45]]);
     ask('Herr Overstolz','P · B · Z. What does my debtor say?', ['PAX. He sues for peace and asks for terms.','PBZ. It is only his initials.','REX. He appeals over your head to the king.'], a => a !== 0
-      ? say([['Herr Overstolz','That does not sound like him. Think again.']], null, { src:OV, cues:[35.6, 38.5] })
-      : say([[AG,'The Abbot\'s method. The first letter stands, the second has stepped one forward, the third two. Walk them back: PAX.'],
-             ['Herr Overstolz','Peace. Hm. Cheaper than a lawsuit. This was folded in with it; I have no use for verses.']], () => { sq1.over = 1; addPage(3); gainXp(30); earn(18, 'Overstolz pays for his peace'); }, { src:OV, cues:[38.7, 49.4, 56.5] })); }, { src:'overstolz.mp3', cues:[0, 11.65] }); }, () => !wolf.q);
+      ? say('tavern-18', [['Herr Overstolz','That does not sound like him. Think again.']], null, { src:OV, cues:[35.6, 38.5] })
+      : say('tavern-19', [[AG,'The Abbot\'s method. The first letter stands, the second has stepped one forward, the third two. Walk them back: PAX.'],
+             ['Herr Overstolz','Peace. Hm. Cheaper than a lawsuit. This was folded in with it; I have no use for verses.']], () => { sq1.over = 1; addPage(3); gainXp(30); earn(18, 'Overstolz pays for his peace'); }, { src:OV, cues:[38.7, 49.4, 56.5] })); }); }, () => !wolf.q);
 tv(-5, 2.2, 'Speak with Doktor Balthasar', () => {
-  if(!hasLore('The Ledger of the Condemned')) return say([['Doktor Balthasar','Balthasar, physician. One salve, nine ailments. Trade has been excellent since the herb-woman was taken up. A public service, that. Someone had to say what she was.']]);
-  say([[AG,'I have read a ledger tonight, Doctor. A third to the court, a third to the treasury, a third to the one who names her. Margarethe had a garden and a house on it. Who named her?'],
+  if(!hasLore('The Ledger of the Condemned')) return say('tavern-20', [['Doktor Balthasar','Balthasar, physician. One salve, nine ailments. Trade has been excellent since the herb-woman was taken up. A public service, that. Someone had to say what she was.']]);
+  say('tavern-21', [[AG,'I have read a ledger tonight, Doctor. A third to the court, a third to the treasury, a third to the one who names her. Margarethe had a garden and a house on it. Who named her?'],
        ['Doktor Balthasar','You cannot prove a word.'],
        [AG,'I am a lawyer. Proving words is the whole of the trade. Shall we begin with yours?'],
        ['Doktor Balthasar','I spoke to Brother Konrad, as any Christian might. At the notary\'s table by the Preachers\' gate, with my name kept out of it. He was most civil. He asked whether she had property.'],

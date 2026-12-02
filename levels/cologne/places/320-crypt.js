@@ -25,23 +25,23 @@ dig.mark = door('town', dig.x, dig.z, 'Descend into the crypt', 'crypt', KX, 5.6
 door('crypt', KX, 7.4, 'Climb back to the churchyard', 'town', dig.x-1.6, dig.z+1.8, 0, null, 2.6);
 function cryptFind(){ found++; setSq(4); refreshSide();
   if(found >= 3){ sq = 5; refreshSide(); gainXp(80); setTimeout(() => toast('Side quest complete — What the Sexton Buried', 3400), 2300); } }
-interactables.push({ place:'crypt', pos:new THREE.Vector3(KX+4.4,0,-2), r:2, label:() => 'Read the ledger on the lectern', act(){ say([
+interactables.push({ place:'crypt', pos:new THREE.Vector3(KX+4.4,0,-2), r:2, label:() => 'Read the ledger on the lectern', act(){ say('crypt-01', [
   ['The ledger','A Dominican account book in a clerk\'s careful hand. Down the left margin, the names of the condemned. Beside each: a mill at Deutz. A brewhouse. A widow\'s house on the Hohe Straße. Forty morgen of vineyard.'],
   ['The ledger','A third to the court. A third to the treasury. A third to the one who named her.'],
   [AG,'Not one name in this book is poor. Not one has a husband living. This is not a hunt for witches. It is a conveyance of title.']
-], () => { if(lore('Statecraft','The Ledger of the Condemned','Every woman burned in Cologne owned something. Her property was split three ways: court, treasury, informant. The trials pay for themselves.',40)){ toast('Journal: The Ledger of the Condemned', 2200); cryptFind(); } }, { src:'v-crypt.mp3', cues:[0, 16.28, 21.74, 31.5] }); }});
-interactables.push({ place:'crypt', pos:new THREE.Vector3(KX-1.6,0,-7.2), r:2, label:() => 'Open the iron-bound chest', act(){ say([
+], () => { if(lore('Statecraft','The Ledger of the Condemned','Every woman burned in Cologne owned something. Her property was split three ways: court, treasury, informant. The trials pay for themselves.',40)){ toast('Journal: The Ledger of the Condemned', 2200); cryptFind(); } }); }});
+interactables.push({ place:'crypt', pos:new THREE.Vector3(KX-1.6,0,-7.2), r:2, label:() => 'Open the iron-bound chest', act(){ say('crypt-02', [
   ['The chest','Wrapped in oilcloth: the Pimander of Hermes in Ficino\'s Latin. Reuchlin\'s De Verbo Mirifico. A Picatrix, copied by a hand that shook. And unsigned sheets of cipher you know at once — the Abbot\'s own Steganographia.'],
   [AG,'They did not burn these. They kept them. They read them.'],
   [AG,'The natural world, the celestial, the divine. Three worlds, and no one has yet set them in one order. Three books would do it.']
-], () => { if(lore('Arcana','The Forbidden Shelf','Hermes, Reuchlin, the Picatrix, Trithemius — confiscated by the Inquisition and studied in secret. The seed of three books of occult philosophy.',40)){ toast('Journal: The Forbidden Shelf', 2200); cryptFind(); } }, { src:'v-crypt.mp3', cues:[31.61, 47.67, 52.18, 62.4] }); }});
-interactables.push({ place:'crypt', pos:new THREE.Vector3(KX+2.2,0,-7.4), r:2, label:() => 'Study the carved table', act(){ say([
+], () => { if(lore('Arcana','The Forbidden Shelf','Hermes, Reuchlin, the Picatrix, Trithemius — confiscated by the Inquisition and studied in secret. The seed of three books of occult philosophy.',40)){ toast('Journal: The Forbidden Shelf', 2200); cryptFind(); } }); }});
+interactables.push({ place:'crypt', pos:new THREE.Vector3(KX+2.2,0,-7.4), r:2, label:() => 'Study the carved table', act(){ say('crypt-03', [
   ['The carved table','4 · 14 · 15 · 1\n9 · 7 · 6 · 12\n5 · 11 · 10 · 8\n16 · 2 · 3 · 13'],
   [AG,'Every row, every column, both diagonals: thirty-four. The Table of Jupiter.'],
   [AG,'Number is not a description of the world. It is the frame the world hangs on.']
 ], () => { if(lore('Arcana','The Table of Jupiter','A four-by-four square in which every line sums to 34. Planetary tables like this one bind number to the heavens.',30)){
     if(player.maxMp){ player.maxMp += 25; player.mp = player.maxMp; toast('Learned: Table of Jupiter — your will deepens', 2600); } else { player.jupiter = true; toast('Journal: The Table of Jupiter', 2200); }
-    cryptFind(); } }, { src:'v-crypt.mp3', cues:[62.5, 65.88, 73.4] }); }});
+    cryptFind(); } }); }});
 
 /* ================= Dürer's plates: toggle the glass, show the print ================= */
 const PRINT = {}; let showPrints = false;

@@ -16,8 +16,8 @@ build(places.study, pl => {
 });
 door('tavern', TX+6.34, -4.3, 'Go through to your garret', 'study', SX+2.4, 1.6, Math.PI, () => (player.hy || 0) > 1.9, 3.95);
 door('study', SX+3, 2.3, 'Go down to the taproom', 'tavern', TX+6.34, -4.1, 0, null, 2.4);
-interactables.push({ place:'study', pos:new THREE.Vector3(SX-1.6,0,-2.3), r:1.7, label:() => 'Look over your shelf', act(){ say([['The shelf', bookDone
+interactables.push({ place:'study', pos:new THREE.Vector3(SX-1.6,0,-2.3), r:1.7, label:() => 'Look over your shelf', act(){ say('garret-01', [['The shelf', bookDone
   ? 'One book, bound in red: The Ship of Fools. There is room for a great many more.' : 'Bare boards. A scholar is measured by his shelf, and yours has nothing on it yet.', bookDone ? 'narr' : null]]); } });
-interactables.push({ place:'study', pos:new THREE.Vector3(SX+1.6,0,-1.6), r:1.6, on:() => jq !== 1, label:() => 'Stand at the workbench', act(){ say([['The workbench','A table, a candle, and nothing else. In time: a furnace, glass, and the lesser work.']]); } });
+interactables.push({ place:'study', pos:new THREE.Vector3(SX+1.6,0,-1.6), r:1.6, on:() => jq !== 1, label:() => 'Stand at the workbench', act(){ say('garret-02', [['The workbench','A table, a candle, and nothing else. In time: a furnace, glass, and the lesser work.']]); } });
 interactables.push({ place:'study', pos:new THREE.Vector3(SX-2.4,0,1.4), r:1.7, label:() => 'Rest', act(){ player.hp = player.maxHp; player.mp = player.maxMp; toast('You sleep an hour. It is still dark over the Rhine.', 2200); } });
 

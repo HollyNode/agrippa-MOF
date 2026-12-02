@@ -42,20 +42,20 @@ build(places.ohall, pl => {
 });
 door('ohall', OH-7.4, 5.2, 'Slip back out to the yard', 'town', -9, 108.4, 0, null, 2.3);
 const oh = (x, z, r, label, act, on) => interactables.push({ place:'ohall', pos:new THREE.Vector3(OH+x,0,z), r, on, label:() => label, act });
-oh(-5.2, 2.3, 1.7, 'Look at the tray on the kitchen table', () => say([
+oh(-5.2, 2.3, 1.7, 'Look at the tray on the kitchen table', () => say('tempelhaus-01', [
   ['The kitchen','A tray set ready: a wooden bowl, no knife, no spoon, and meat cut small as for a child. Chalked on the slate above it: ATTIC. TWICE DAILY. NO LIGHT.'],
   [AG,'Somebody is fed up there in the dark, by people who will not trust him with a knife.']],
-  () => clue('tray','A Tray for the Attic','A wooden bowl, no knife, meat cut small. The slate says ATTIC, TWICE DAILY, NO LIGHT. Someone is kept at the top of the house.'), { src:'v-tray.mp3', cues:[0, 13.3] }));
-oh(-6.4, -3.2, 1.7, 'Read the house ledger', () => say([
+  () => clue('tray','A Tray for the Attic','A wooden bowl, no knife, meat cut small. The slate says ATTIC, TWICE DAILY, NO LIGHT. Someone is kept at the top of the house.')));
+oh(-6.4, -3.2, 1.7, 'Read the house ledger', () => say('tempelhaus-02', [
   ['The counting room','The house ledger. Herr Overstolz is owed a fortune and owes a larger one, in Antwerp, at twelve in the hundred. Three times this year he has tried to pledge the house. Three times the lender\'s notary has written the same four words in the margin: not his to pledge.'],
   [AG,'Not his. A man does not try to borrow on his brother\'s roof unless the brother cannot object. And cannot be shown to the lender.']],
-  () => clue('ledger','Not His to Pledge','Overstolz is deep in debt and cannot pledge the Tempelhaus. It is held in another name. He lends at nine in the hundred and borrows at twelve.'), { src:'v-ledger.mp3', cues:[0, 17.99] }));
-oh(3.9, 1.5, 1.7, 'Look at the paper under the wine cup', () => say([
+  () => clue('ledger','Not His to Pledge','Overstolz is deep in debt and cannot pledge the Tempelhaus. It is held in another name. He lends at nine in the hundred and borrows at twelve.')));
+oh(3.9, 1.5, 1.7, 'Look at the paper under the wine cup', () => say('tempelhaus-03', [
   ['The hall','A receipt in a notary\'s hand. "Received of a person of this house, four albus, for the writing of a denunciation against one dwelling under the same roof, for the crime of changing his shape. Hilger, notary, at the Preachers\' gate." It is dated the feast of Saint Giles.'],
   [AG,'The first of September. The first body was found on the seventh. He was denounced as a wolf six days before the wolf killed anyone.'],
   [AG,'And the notary is Konrad\'s notary. The friar was promised a werewolf.']],
-  () => clue('letter','Denounced Before the Deed','A receipt from Hilger, Konrad\'s notary, for a denunciation of someone in the house for changing his shape. It is dated six days before the first killing.'), { src:'v-receipt.mp3', cues:[0, 18.21, 27.39, 33.75] }));
-oh(2.2, -4.6, 2.2, 'Look at the painted wall', () => say([['The hall','Painted knights the height of a man ride at each other across the whole north wall, in blue and gold and red, as bright as the day the first Overstolz paid for them. Nearly three hundred years of a family telling itself who it is.']], null, { src:'v-receipt.mp3', cues:[33.85] }));
+  () => clue('letter','Denounced Before the Deed','A receipt from Hilger, Konrad\'s notary, for a denunciation of someone in the house for changing his shape. It is dated six days before the first killing.')));
+oh(2.2, -4.6, 2.2, 'Look at the painted wall', () => say('tempelhaus-04', [['The hall','Painted knights the height of a man ride at each other across the whole north wall, in blue and gold and red, as bright as the day the first Overstolz paid for them. Nearly three hundred years of a family telling itself who it is.']], null));
 oh(6.2, -2.6, 1.6, 'Step over the man asleep on the stair', () => { if(!player.crouch) return toast('He sleeps across the foot of the stair with a cudgel in his lap. Standing, your shadow falls across his face and he stirs. Get low first (C).', 4200); travel('oup', OU+6.6, -2.6, -Math.PI/2); });
 oh(7.2, 3.6, 1.5, 'Lift the bar on the trapdoor', () => { if(![wolf.gouge,wolf.ledger,wolf.letter,wolf.tray,wolf.pelt,wolf.book,wolf.chain].every(Boolean)) return toast('Iron-bound and barred. Cold comes up round its edges. You do not yet know what you would be looking for down there.', 3800); if(wolf.q < 3){ wolf.q = 3; refreshWolf(); } travel('ocell', OC-1.5, -3.2, Math.PI/2); });
 /*SENT*/function mkSentries(ox, paths){ return paths.map((path, k) => {
@@ -113,14 +113,14 @@ build(places.oup, pl => {
 door('oup', OU+7.6, -2.9, 'Creep back down the stair', 'ohall', OH+5.4, -2.4, -Math.PI/2, null, 2.2);
 door('oup', OU-7.4, 4.3, 'Climb the ladder to the attic', 'oattic', OA-5.2, 1.6, Math.PI/2, null, 2.2);
 const ou = (x, z, r, label, act, on) => interactables.push({ place:'oup', pos:new THREE.Vector3(OU+x,0,z), r, on, label:() => label, act });
-ou(-4.9, -4.4, 1.9, 'Look at the hooks over the bed', () => say([
+ou(-4.9, -4.4, 1.9, 'Look at the hooks over the bed', () => say('tempelhaus-05', [
   ['His chamber','Two iron hooks, and between them a pale shape on the plaster where something hung for years: wide at the top, with four trailing ends. A few stiff grey hairs are caught on the lower hook. The bed has not been slept in.'],
   [AG,'A wolfskin. A hunting trophy, by the size of it. It hung here until very lately, and it is not here now. Neither is he.']],
-  () => clue('pelt','The Pale Shape on the Wall','A wolfskin hung over Overstolz\'s bed for years and has lately been taken down. His bed is unslept in.'), { src:'hooks.mp3', cues:[0, 16.1] }));
-ou(-3.4, .3, 1.7, 'Read the family book', () => say([
+  () => clue('pelt','The Pale Shape on the Wall','A wolfskin hung over Overstolz\'s bed for years and has lately been taken down. His bed is unslept in.')));
+ou(-3.4, .3, 1.7, 'Read the family book', () => say('tempelhaus-06', [
   ['The family book','Three hundred years of births, marriages and offices, in a dozen hands. The last entry but one: "Til, first-born. To him the house in the Rheingasse and all within it." Under it, in another hand: "Afflicted, 1496." Under that, nothing. The younger brother has not written his own name in the book at all.'],
   [AG,'He cannot. While Til lives, and is not condemned, the book is true and the house is Til\'s. A madman cannot sign it away, and no lender will take a madman\'s roof.']],
-  () => clue('book','Til, First-Born','The Overstolz family book gives the Tempelhaus to Til, the elder brother, "afflicted" since 1496. The younger has no claim while Til lives uncondemned.'), { src:'family.mp3', cues:[0, 23.65] }));
+  () => clue('book','Til, First-Born','The Overstolz family book gives the Tempelhaus to Til, the elder brother, "afflicted" since 1496. The younger has no claim while Til lives uncondemned.')));
 mkPlace('oattic', { bounds:[OA-7.4,OA+7.4,-3,3], zoom:9, music:'crypt', label:'The Tempelhaus · Rheingasse', title:'The Attic', sub:'Under the stepped gable' });
 build(places.oattic, pl => {
   root.add(new THREE.HemisphereLight(0x55606c, 0x100d0a, .12));
@@ -142,7 +142,7 @@ build(places.oattic, pl => {
 });
 door('oattic', OA-5.2, 2.2, 'Climb back down', 'oup', OU-7.4, 3.6, Math.PI, null, 2);
 const oa = (x, z, r, label, act, on) => interactables.push({ place:'oattic', pos:new THREE.Vector3(OA+x,0,z), r, on, label:() => label, act });
-oa(4.6, .5, 2.2, 'Speak to the man in the straw', () => say(wolf.til ? [['Til','He said someone kind would come before the fire. He said not to believe it.']] : [
+oa(4.6, .5, 2.2, 'Speak to the man in the straw', () => say('tempelhaus-07', wolf.til ? [['Til','He said someone kind would come before the fire. He said not to believe it.']] : [
   ['Til','Do not come close. I bite. He says I bite.'],
   [AG,'Who says?'],
   ['Til','My brother. He comes in the morning with the meat and tells me where I went in the night. The Rheingasse, he says. A watchman, he says. I do not remember it. Wolves do not remember.'],
@@ -152,12 +152,12 @@ oa(4.6, .5, 2.2, 'Speak to the man in the straw', () => say(wolf.til ? [['Til','
   ['Til','Since the fever. Eleven winters. I felt the hair grow on the inside of my skin. It is on the inside, you understand. That is why nobody can see it.'],
   [AG,'And when you go out at night. How do you get out of that collar?'],
   ['Til','I do not know. He says the Devil lets me out and puts me back.']], () => { wolf.til = true; }, wolf.til ? null : { src:'til.mp3', cues:[0, 4.6, 5.65, 18.6, 20.15, 26.9, 30.4, 41.15, 45.7] }));
-oa(6, -.6, 1.7, 'Examine the chain', () => { if(!wolf.til) return toast('He flinches from you. Speak to him first.', 2200); say([
+oa(6, -.6, 1.7, 'Examine the chain', () => { if(!wolf.til) return toast('He flinches from you. Speak to him first.', 2200); say('tempelhaus-08', [
   ['The chain','An iron collar on a yard of chain, stapled into the king-post. The padlock is a ball of rust. No key has turned in it for years. Under the collar his neck is one old scar. His feet are soft and clean, and somebody keeps his nails pared short.'],
   [AG,'This man has not been down those stairs in eleven years. He could not have killed a mouse in the Rheingasse. And someone tells him every morning that he did.'],
   [AG,'Til. Listen to me. You went nowhere. Whatever is on the inside of your skin, you went nowhere.'],
   ['Til','That is kind. He said someone kind would come before the fire. He said not to believe it.']],
-  () => clue('chain','The Rusted Lock','Til Overstolz is chained by the neck in the attic and the lock has rusted shut. He has not left in eleven years. His brother tells him each morning that he killed in the night.'), { src:'chain.mp3', cues:[0, 18.9, 28.4, 35.45] }); });
+  () => clue('chain','The Rusted Lock','Til Overstolz is chained by the neck in the attic and the lock has rusted shut. He has not left in eleven years. His brother tells him each morning that he killed in the night.')); });
 
 /* ---- round three: the cellars, the case, the wolf, the wound ---- */
 const OC = 4200; let caseOpen = false;
@@ -211,10 +211,10 @@ const ovz = spawnMan(OC+6.6,.6,{ place:'ocell', leader:true, weapon:'none', coat
   for(const sx of [-1,1]){ const er = new THREE.Mesh(new THREE.ConeGeometry(.07,.2,5), fur); er.position.set(sx*.14,2.08,-.02); g.add(er); box(.05,.03,.03,glow(0xffc040),sx*.08,1.94,.3,g,false); }
   for(let i=0;i<4;i++){ const h = box(.03,.03,.34,M.iron,-.06+i*.04,-.72,.14,ovz.parts['arm-1'],false); h.rotation.x = .5; } box(.2,.12,.2,L(0x4a3222),0,-.58,0,ovz.parts['arm-1'],false);
   g.visible = true; }
-const ovBand = { men:[ovz], done(){ wolf.q = 6; refreshWolf(); say([
+const ovBand = { men:[ovz], done(){ wolf.q = 6; refreshWolf(); say('tempelhaus-09', [
     ['Herr Overstolz','It was mine. It was always going to be mine.'],
     [AG,'It was Til\'s. Now it will be the court\'s, and they will give the friar his third after all. You have changed nothing except which brother dies.']],
-  () => { if(!wolf.stab) return wolfEnd(); say([
+  () => { if(!wolf.stab) return wolfEnd(); say('tempelhaus-10', [
       ['Sebastian','Hold still. Hold still, damn you.'],
       ['The vault','Sebastian packs the wound with his own shirt. It slows. It does not stop.'],
       ['Sebastian','That wants a barber, and I am not one. Götz has sewn up half the company. Go. I will sit on this one until the watch comes.']],
@@ -222,37 +222,37 @@ const ovBand = { men:[ovz], done(){ wolf.q = 6; refreshWolf(); say([
 ovz.band = ovBand;
 function wolfEnd(){ wolf.q = 9; wolf.hatch = true; player.bleed = 0; refreshWolf(); gainXp(150); if(wolf.stab) earn(36, 'the purse he dropped');
   lore('The Wolf','None of the Seven','The wolf of the Rheingasse was Herr Overstolz in his own hunting trophy, with four trap-hooks on a cuff. He killed two strangers so that his brother Til would burn for it, by arrangement with Brother Konrad.',80);
-  say([['First light','By first light the watch has Herr Overstolz, the notary\'s receipt, the friar\'s letter and the claw. Two Alexian brothers come to the Rheingasse for Til with a hand-cart and a blanket.'],
+  say('tempelhaus-11', [['First light','By first light the watch has Herr Overstolz, the notary\'s receipt, the friar\'s letter and the claw. Two Alexian brothers come to the Rheingasse for Til with a hand-cart and a blanket.'],
        ['First light','He asks them whether wolves are permitted in a religious house. One of them says they have had worse.']]); }
 const oc2 = (x, z, r, label, act, on) => interactables.push({ place:'ocell', pos:new THREE.Vector3(OC+x,0,z), r, on, label:() => label, act });
-oc2(-5.6, 2.7, 1.8, 'Look at the cooper\'s bench', () => say([
+oc2(-5.6, 2.7, 1.8, 'Look at the cooper\'s bench', () => say('tempelhaus-12', [
   ['The bench','Under a lantern: a watchman\'s horn with the cord cut. A child\'s wooden shoe. A whetstone. And a second claw, not yet finished: four wolf-trap hooks riveted to a leather cuff. Beside them is a letter with a Dominican seal.'],
   ['The letter','"...the house to remain with your family undisturbed. One third of the movable goods, in coin, to the Holy Office upon sentence. And the matter to be made notorious in the city before Michaelmas, that the people may see what walks among them. K."'],
   [AG,'Made notorious. He needed the bodies. Konrad does not only hunt monsters. He takes orders for them.']],
   () => { wolf.bench = true; if(wolf.q < 4){ wolf.q = 4; refreshWolf(); } lore('The Wolf','Made Notorious','A letter signed K., with a Dominican seal: the house to stay with the family, a third of its goods to the Holy Office on sentence, and the matter to be made notorious before Michaelmas.',60); }));
 oc2(-7.6, 3.4, 1.7, 'Draw the bolts on the yard hatch', () => { wolf.hatch = true; places.ocell.follow = true; toast('Sebastian: “It smells like a kennel down here. Where is he?”', 3600); }, () => !wolf.hatch);
-oc2(2.2, -2.2, 1.6, 'Look at the mark by the arch', () => say([['The arch','The wall changes here. The stones beyond are bigger, darker, and laid by different hands, long before there was a house on top of them. Cut beside the arch is a splayed cross in a ring.' + (bath >= 3 ? ' You have seen it once already tonight, over a pool.' : ' You have not seen its like.')]]));
+oc2(2.2, -2.2, 1.6, 'Look at the mark by the arch', () => say('tempelhaus-13', [['The arch','The wall changes here. The stones beyond are bigger, darker, and laid by different hands, long before there was a house on top of them. Cut beside the arch is a splayed cross in a ring.' + (bath >= 3 ? ' You have seen it once already tonight, over a pool.' : ' You have not seen its like.')]]));
 function updateCell(dt, time){
   if(wolf.q >= 3 && wolf.q < 5 && !dlg.lines && !trans.on && player.pos.x > OC+3.7){ wolf.q = 5; refreshWolf(); if(!wolf.hatch){ wolf.hatch = true; places.ocell.follow = true; }
-    say([['The old vault','Round-arched, and far older than the house above it. In the middle of it stands a thing with a wolf\'s head and a man\'s hands. On the right hand are four iron hooks.'],
+    say('tempelhaus-14', [['The old vault','Round-arched, and far older than the house above it. In the middle of it stands a thing with a wolf\'s head and a man\'s hands. On the right hand are four iron hooks.'],
          ['Herr Overstolz','The lawyer. You read my debtor\'s letter so prettily. I should have known you would read mine.'],
          [AG,'Two strangers dead, a brother chained, and a friar promised a burning. For a house.'],
          ['Herr Overstolz','For three hundred years of a name! Til cannot hold it. Til cannot hold a spoon. And the law will not let me take what is already mine until he is dead or damned. So I chose damned. It is quicker, and the Church pays its own costs.'],
          ['Sebastian','He talks a great deal for a wolf.'],
          ['Herr Overstolz','Here. Forty florins, Antwerp weight. Walk up those steps, both of you. By Michaelmas there is no wolf in Cologne, and no one is the poorer but a madman.']],
       () => ask(AG, 'He holds out a purse in his left hand.', ['Take the purse','Draw'], a => { wolf.stab = a === 0;
-        if(a === 0) say([['The old vault','You reach for it. The purse is in his left hand, and you are watching the left hand.'],['The old vault','The hooks go in under your ribs.'],['Herr Overstolz','Lawyers. Always the purse.']],
+        if(a === 0) say('tempelhaus-15', [['The old vault','You reach for it. The purse is in his left hand, and you are watching the left hand.'],['The old vault','The hooks go in under your ribs.'],['Herr Overstolz','Lawyers. Always the purse.']],
           () => { player.hp = Math.max(1, player.hp - player.maxHp*.33); player.hurtT = 1; cine.shake = .5; ovBand.over = false; rouse(ovBand); toast('He drops to a crouch and comes at you like an animal.', 3000); });
-        else say([[AG,'I have been bought once tonight already, Herr Overstolz. By a sergeant, for twelve albus. He had the better bargain.']], () => { rouse(ovBand); toast('He drops to a crouch and comes at you like an animal.', 3000); }); })); }
+        else say('tempelhaus-16', [[AG,'I have been bought once tonight already, Herr Overstolz. By a sergeant, for twelve albus. He had the better bargain.']], () => { rouse(ovBand); toast('He drops to a crouch and comes at you like an animal.', 3000); }); })); }
   if(ovz.on && !ovz.dead && Math.random() < dt*.12) toast('He howls. It is a very good howl. He has practised.', 1800);
 }
 function updateBleed(dt, time){ const b = player.bleed > 0; $('bleed').style.display = b ? 'block' : 'none'; $('bleedV').style.opacity = b ? .45 + .3*Math.sin(time*5) : 0; if(!b) return;
   if(!dlg.lines && !modal && !trans.on && !cine.on){ player.bleed -= dt; player.hp = Math.max(1, player.hp - dt*.25); }
   const t = Math.max(0, Math.ceil(player.bleed)); $('bleed').textContent = 'Bleeding · reach Sergeant Götz · ' + Math.floor(t/60) + ':' + String(t%60).padStart(2,'0');
   if(player.bleed <= 0 && !trans.on){ player.bleed = 0; toast('The cobbles come up to meet you.', 3000); travel('town', -15.6, 23.6, -1.2);
-    setTimeout(() => say([['Sergeant Götz','Sebastian carried you the last of it. That is twice tonight you owe that boy. Lie still, I am not finished.']], () => { player.hp = Math.round(player.maxHp*.35); wolfEnd(); }), 1900); }
+    setTimeout(() => say('tempelhaus-17', [['Sergeant Götz','Sebastian carried you the last of it. That is twice tonight you owe that boy. Lie still, I am not finished.']], () => { player.hp = Math.round(player.maxHp*.35); wolfEnd(); }), 1900); }
 }
-interactables.unshift({ pos:sergeant.position, r:3.4, on:() => player.bleed > 0, label:() => 'Show Götz the wound', act(){ player.bleed = 0; say([
+interactables.unshift({ pos:sergeant.position, r:3.4, on:() => player.bleed > 0, label:() => 'Show Götz the wound', act(){ player.bleed = 0; say('tempelhaus-18', [
   ['Sergeant Götz','Hooks. Who fights with hooks? Bite on this.'],
   ['The muster yard','He sews you with sail-thread and washes it with wine, and says nothing gentle the whole time.'],
   ['Sergeant Götz','You will live. Next time take the money with your left hand and keep your right on your knife.']],
@@ -260,5 +260,5 @@ interactables.unshift({ pos:sergeant.position, r:3.4, on:() => player.bleed > 0,
 
 /* ================= Til's library: a hidden wing of the Tempelhaus ================= */
 const OL = 4500, lib = { ms:0 };
-interactables.push({ place:'oup', pos:new THREE.Vector3(OU+2.2,0,-4.6), r:1.6, on:() => !lib.found, label:() => 'Lean on the panelling between the chests', act(){ say([
+interactables.push({ place:'oup', pos:new THREE.Vector3(OU+2.2,0,-4.6), r:1.6, on:() => !lib.found, label:() => 'Lean on the panelling between the chests', act(){ say('tempelhaus-19', [
   ['The gallery','The panel between the two chests is warmer than the wall on either side of it. When you put your weight on it, it turns on a pin without a sound.']], () => { lib.found = true; lib.mark.visible = true; }); } });

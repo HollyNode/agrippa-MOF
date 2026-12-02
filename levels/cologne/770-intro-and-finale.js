@@ -39,20 +39,20 @@ function updateFinale(dt){
   if(fin.cam > 0 && view === 'fp'){ const d = fin.dog.g.position, want = Math.atan2(d.x - player.pos.x, d.z - player.pos.z); let dy = want - player.yaw; while(dy > Math.PI) dy -= 2*Math.PI; while(dy < -Math.PI) dy += 2*Math.PI; player.yaw += dy*Math.min(1, dt*1.6); pitch += (-.22 - pitch)*Math.min(1, dt*1.6); }
   if(!finOpen() || dlg.lines || modal || trans.on || cine.on || bq || place.key !== 'town') return;
   const dh = Math.hypot(player.pos.x - hatchPos.x, player.pos.z - hatchPos.z), dt2 = Math.hypot(player.pos.x - tavernDoor.x, player.pos.z - tavernDoor.z);
-  if(fin.st === 0){ fin.st = 1; say([
+  if(fin.st === 0){ fin.st = 1; say('finale-01', [
     ['Sebastian','Air. I had forgotten it could smell of anything but drains.'],
     [AG,'Fish, tar and the tanners. I will never complain of it again.'],
     ['Sebastian','You will complain of it by Sunday. Come. The Ship is still lit, and somebody owes me a drink.']]); }
-  else if(fin.st === 1 && dh > 22){ fin.st = 2; say([
+  else if(fin.st === 1 && dh > 22){ fin.st = 2; say('finale-02', [
     [AG,'Count it with me. One woman off a stake. One friar with a hand he will not be showing his prior.'],
     ['Sebastian','One thing in a churchyard that I am not going to name, and you are not going to name it either.'],
     [AG,'You said we tell no one.'],
     ['Sebastian','I say it again, now that I have had time to think. No one. A soldier who sees devils gets short rations and long watches.']]); }
-  else if(fin.st < 3 && dt2 < 7){ fin.st = 3; say([
+  else if(fin.st < 3 && dt2 < 7){ fin.st = 3; say('finale-03', [
     ['Sebastian','Our table is free. Sit down with me and we do not get up till the drum. If you have business left in this town, lawyer, do it first.']]); } }
 interactables.unshift({ place:'tavern', pos:new THREE.Vector3(TX+.2,0,.6), r:2.1, on:finOpen, label:() => 'Sit down with Sebastian (this ends the night)', act(){
   ask('The Ship', 'Sit down with Sebastian? The night ends at this table. Anything left undone in Cologne tonight should be done first.', ['Sit down','Not yet'], i => { if(i === 0) finTable(); }); } });
-interactables.push({ place:'tavern', pos:new THREE.Vector3(TX+1.1,0,.6), r:1.7, on:() => fin.done, label:() => 'Look at Sebastian', act(){ say([['The table','Sebastian is asleep with one arm for a pillow. His other hand is inside his coat.']]); } });
+interactables.push({ place:'tavern', pos:new THREE.Vector3(TX+1.1,0,.6), r:1.7, on:() => fin.done, label:() => 'Look at Sebastian', act(){ say('finale-04', [['The table','Sebastian is asleep with one arm for a pillow. His other hand is inside his coat.']]); } });
 function finTable(){ fin.st = 4; player.pos.set(TX-.75,0,.6); player.yaw = Math.PI/2; pitch = 0; refreshQuest();
   const SB = 'Sebastian', L1 = [
     ['Mother Griet','Two of you, and both still walking. I had money against it. That jug is not charity. It goes on the slate.'],
@@ -71,8 +71,8 @@ function finTable(){ fin.st = 4; player.pos.set(TX-.75,0,.6); player.yaw = Math.
     [AG,'Seven niches. Six sealed, and Mars split down the middle. I should have brought the pieces up. A broken seal tells you who broke it, if you know how to look.'],
     [SB,'You had a drain to climb and a friend hurrying you. Let it lie. Lead does not walk.'],
     ['The table','His hand rests flat on the breast of his coat. He does not seem to know it is there.']);
-  say(L1, () => ask('Agrippa', 'The broken tablet. He has not quite answered you.', ['Let it lie','Press him'], i => { fin.pressed = i === 1;
-    say(i === 0 ? [[AG,'No. It will keep.'], [SB,'Everything down there has kept a thousand years. Drink.']]
+  say('finale-05', L1, () => ask('Agrippa', 'The broken tablet. He has not quite answered you.', ['Let it lie','Press him'], i => { fin.pressed = i === 1;
+    say('finale-06', i === 0 ? [[AG,'No. It will keep.'], [SB,'Everything down there has kept a thousand years. Drink.']]
       : [[AG,'Did you see where the pieces fell? You were behind me at the niches.'],
          [SB,'I saw a wall, a pool and your back. I was watching the dark for a friar, which one of us had to.'],
          [AG,'That is not quite an answer.'],
@@ -85,9 +85,9 @@ function finHouse(){ const SB = 'Sebastian', open = [
   paper = [
     [AG,'So did the printers, for anyone with a penny. And beside the pamphlets, letters, one in his own hand, and it does not read like a monster\'s. Somebody made him one with a press. Tonight I watched a friar try the same on a herb-woman. It is one workshop, Sebastian. Different blocks.'],
     [SB,'You should like to argue with them. That is your whole sickness.']];
-  if(!dream.done){ if(lib.ms > 0 || lib.alc || lib.vow){ fin.told = 'paper'; return say(open.concat(paper), finToast); } return finToast(); }
-  say(open, () => ask('Agrippa', 'How much do you tell him?', ['Tell it as it was: a dream','Only what was on the shelves'], i => { fin.told = i === 0 ? 'dream' : 'paper';
-    say(i === 1 ? paper.slice(0,1).concat([[SB,'That is all? Old paper turned you that colour?'], [AG,'Old paper and no supper.'], paper[1]]) : [
+  if(!dream.done){ if(lib.ms > 0 || lib.alc || lib.vow){ fin.told = 'paper'; return say('finale-07', open.concat(paper), finToast); } return finToast(); }
+  say('finale-08', open, () => ask('Agrippa', 'How much do you tell him?', ['Tell it as it was: a dream','Only what was on the shelves'], i => { fin.told = i === 0 ? 'dream' : 'paper';
+    say('finale-09', i === 1 ? paper.slice(0,1).concat([[SB,'That is all? Old paper turned you that colour?'], [AG,'Old paper and no supper.'], paper[1]]) : [
       [AG,'So did the printers, for anyone with a penny. And beside the pamphlets, letters. One in his own hand. I sat down by the fire with it and I slept, I suppose. Or fainted. The room went.'],
       [SB,'And?'],
       [AG,'And I dreamed a winter. Months of it. A camp under a castle, a war against the Turk, and the man himself at the end, across a table, as near as you are. He was not what the woodcuts sell. He was a prince with too few men, doing what he judged would hold a border, and knowing what it would cost him in the telling.'],
@@ -101,7 +101,7 @@ function finHouse(){ const SB = 'Sebastian', open = [
       [AG,'He asked me a question. I woke before I could answer.'],
       [SB,'What question?'],
       [AG,'I have forgotten. It will come back.']], finToast); })); }
-function finToast(){ const SB = 'Sebastian'; fin.dog.g.visible = true; fin.dog.lt.intensity = 3.2; say([
+function finToast(){ const SB = 'Sebastian'; fin.dog.g.visible = true; fin.dog.lt.intensity = 3.2; say('finale-10', [
     [SB,'Enough. Stand up. No, sit, I am too tired to stand. Götz said he signs men in pairs so that each has someone to carry him home.'],
     [AG,'He did.'],
     [SB,'Then to that. I carry you, you carry me, and God help whoever has to carry your books.'],

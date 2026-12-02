@@ -73,44 +73,44 @@ function updatePress(time){
 }
 const pshop = (x, z, r, label, act, on) => interactables.push({ place:'print', pos:new THREE.Vector3(PX+x,0,z), r, on, label:() => label, act });
 pshop(3.4, 1.2, 1.8, 'Speak with the printer', () => {
-  if(!pr.met) return say([
+  if(!pr.met) return say('print-shop-01', [
     [PRN,'Mind the lines, the sheets are wet. If you want indulgences, they are a pfennig the dozen and the ink is dry on those.'],
     [AG,'What are you printing tonight?'],
     [PRN,'What sells. Brant\'s fools, for the scholars. A grammar, for the boys. And that one for the Dominicans, who pay in advance, God keep them.']], () => { pr.met = true; });
-  if(!pr.forme) return say([
+  if(!pr.forme) return say('print-shop-02', [
     [PRN,'You read, soldier? Latin? Then you are worth more than my compositor, who has gone home with a toothache and left a line pied on the stone.'],
     [PRN,'Type sits in the stick upside down and back to front. Tell me what I am holding and you may have your pick of the Nuremberg sheets.']], () =>
     ask(PRN, 'I need the word NARRENSCHIFF. Read from my left hand to my right, as the type lies in the stick, which line is it?', ['N A R R E N S C H I F F','F F I H C S N E R R A N','F F I H C S N A R R E N'], a => a !== 1
-      ? say([[PRN,'Then it prints as gibberish. The paper sees the type in a mirror, soldier. Try again.']])
+      ? say('print-shop-03', [[PRN,'Then it prints as gibberish. The paper sees the type in a mirror, soldier. Try again.']])
       : ask(PRN, 'Good. Now one sort. In my hand, face up, it looks like the letter d. What will it print?', ['d','p','b'], b => b !== 2
-        ? say([[PRN,'No. That is why we tell the apprentices to mind their sorts. Look again.']])
-        : say([[PRN,'A b. You have the eye. Left is right and right is left, and every word is set from its tail.'],
+        ? say('print-shop-04', [[PRN,'No. That is why we tell the apprentices to mind their sorts. Look again.']])
+        : say('print-shop-05', [[PRN,'A b. You have the eye. Left is right and right is left, and every word is set from its tail.'],
                [AG,'So every book in Christendom is written backwards by a man who cannot afford to read it.'],
                [PRN,'I can read. I have not the time. Take a sheet. The horsemen sell best.']],
             () => { pr.forme = true; gainXp(50); if(lore('Letters','The Forme','Type is set mirrored and upside down, locked in an iron chase, inked and pressed. A page takes a day to set and a minute to print three hundred times.')) toast('Earned: Dürer\'s Four Horsemen, a single sheet', 3000); }))));
-  say([[PRN,'Three hundred a day, soldier, when the paper comes. A scribe did two a year.']]);
+  say('print-shop-06', [[PRN,'Three hundred a day, soldier, when the paper comes. A scribe did two a year.']]);
 });
-pshop(2.8, 3.4, 1.5, 'Look at the Dominicans\' pamphlet', () => say([
+pshop(2.8, 3.4, 1.5, 'Look at the Dominicans\' pamphlet', () => say('print-shop-07', [
   ['The pamphlet','A small quarto in German: Der Judenspiegel, by Johannes Pfefferkorn, lately a Jew and now baptised. It urges his former people to Christ. It asks the princes to end their usury and take away their books. And on one leaf it says plainly that the tale of murdered Christian children is a lie.','spiegel'],
   [AG,'He defends them from one slander and hands them over to the next. Take away their books. He does not say who is to read them first.'],
   [PRN,'The friars say the books are the root of it.']], () => {
     if(player.spoke !== undefined) return;
     ask(AG, 'The compositor has stopped to listen. So has the pressman.', ['Say what you think, aloud','Hold your tongue'], a => { player.spoke = a === 0;
-      if(a === 0) say([[AG,'The friars cannot read them. I have begun to, and what is in them is older than anything in this shop. You do not burn a library because you lack the grammar.'],
+      if(a === 0) say('print-shop-08', [[AG,'The friars cannot read them. I have begun to, and what is in them is older than anything in this shop. You do not burn a library because you lack the grammar.'],
                        [PRN,'Softly, soldier. I have a journeyman who carries tales to the Blackfriars for his supper.']], () => lore('Statecraft','Spoken in the Print Shop','You said aloud, before witnesses, that the Hebrew books should not be taken. Someone will remember.',20));
-      else say([[AG,'Not here. Not yet.']]); }); }));
-pshop(4, 3.4, 1.5, 'Look at the tall stack', () => say([
+      else say('print-shop-09', [[AG,'Not here. Not yet.']]); }); }));
+pshop(4, 3.4, 1.5, 'Look at the tall stack', () => say('print-shop-10', [
   ['The tall stack','Malleus Maleficarum. The sixth printing, or the seventh. The printer has lost count.'],
   [AG,'The same press. The same customers. One book names the witch and the other names the Jew, and both end with someone\'s goods in a friar\'s cellar.'],
   [PRN,'I print, soldier. I do not read.'],
   [AG,'Then you are the most powerful man in Cologne, and you do not know it.']],
   () => { if(lore('Statecraft','The Press Prints Anything','The Malleus and Pfefferkorn\'s pamphlet come off the same press as Brant\'s satire. A book spreads because it can be printed, whatever it says.',30)) toast('Journal: The Press Prints Anything', 2400); }));
-pshop(-5.6, -.6, 2, 'Look at the sheets on the wall', () => say([
+pshop(-5.6, -.6, 2, 'Look at the sheets on the wall', () => say('print-shop-11', [
   ['The single sheets','Four prints, a few pfennigs each. In the corner of every one, the same device: a large A with a small D standing inside it.'],
   [AG,'He signs them. A craftsman, and he puts his mark on the work as a notary puts his on a deed. So that from Antwerp to Venice a man may say: that is a Dürer.'],
   [AG,'These are the windows in the cathedral. The canons have had his sheets copied in glass.']],
   () => { if(lore('Art','The Monogram','Albrecht Dürer signs every print with his AD. An artist\'s name now travels on paper, and can be owned for a few pfennigs.')) toast('Journal: The Monogram', 2000); }));
-pshop(-2.2, .9, 1.8, 'Watch the press', () => say([
+pshop(-2.2, .9, 1.8, 'Watch the press', () => say('print-shop-12', [
   ['The press','The pressman inks the forme with two leather balls, lays the damp sheet, runs the bed under the platen and hauls the bar. A groan of oak, and a page that took a day to set exists three hundred times by morning.'],
   [AG,'A wine press, turned to another vintage. Whoever first thought of it has changed more than any emperor.']]));
 

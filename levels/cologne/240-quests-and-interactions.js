@@ -24,28 +24,28 @@ function setStage(s){ stage = s; refreshQuest(); if(typeof refreshJakob === 'fun
 const AG = 'Agrippa';
 const interactables = [
   { pos:sergeant.position, r:3, label:() => 'Speak with Sergeant Götz', act(){
-      if(stage === 0 && !metSeb){ say([['Sergeant Götz','One man? I sign them in pairs, so that each has someone to carry him home. Find yourself a file-mate and come back. Try The Ship, on the Fish Market. Half my company is under its tables.']], null, { src:'muster-sg-1.mp3', cues:[0] }); return; }
-      if(stage === 0) say([
+      if(stage === 0 && !metSeb){ say('town-01', [['Sergeant Götz','One man? I sign them in pairs, so that each has someone to carry him home. Find yourself a file-mate and come back. Try The Ship, on the Fish Market. Half my company is under its tables.']], null); return; }
+      if(stage === 0) say('town-02', [
         ['Sergeant Götz','Another scholar. Cologne breeds them like rats. Name?'],
         [AG,'Heinrich Cornelius Agrippa, of Nettesheim. Licentiate in both laws.'],
         ['Sergeant Götz','Then you can read the oath you swore. The Emperor owns you until the campaign ends, and you get nothing from me you have not earned.'],
         ['Sergeant Götz','But no man of mine walks these streets unarmed tonight. The Dominicans are burning again. Take this. It is ugly and it is honest.']
-      ], () => { player.sword = true; sword3.visible = true; $('gArm').textContent = 'Dussack'; setStage(1); startStair(); setTimeout(() => earn(12, 'enlistment money'), 9000); showReward({ src:'dussack-card.mp4', poster:'dussack-card.jpg', label:'Earned · a soldier\'s sidearm', done:() => toast('Earned: a soldier\'s dussack. Hold Q to guard.', 3600) }); }, { src:'sergeantgotz-1.mp3', cues:[0, 5.1, 11.1, 19.4] });
-      else say([['Sergeant Götz', stage < 6 ? 'Edge toward the enemy, lawyer. The rest is footwork.' : 'They say a churchyard gate broke itself last night. I saw nothing. Neither did you.']], null, { src: stage >= 6 ? 'sergeantgotz-2.mp3' : 'muster-sg-6.mp3', cues:[0] });
+      ], () => { player.sword = true; sword3.visible = true; $('gArm').textContent = 'Dussack'; setStage(1); startStair(); setTimeout(() => earn(12, 'enlistment money'), 9000); showReward({ src:'dussack-card.mp4', poster:'dussack-card.jpg', label:'Earned · a soldier\'s sidearm', done:() => toast('Earned: a soldier\'s dussack. Hold Q to guard.', 3600) }); });
+      else say('town-03', [['Sergeant Götz', stage < 6 ? 'Edge toward the enemy, lawyer. The rest is footwork.' : 'They say a churchyard gate broke itself last night. I saw nothing. Neither did you.']], null, { src: stage >= 6 ? 'sergeantgotz-2.mp3' : 'muster-sg-6.mp3', cues:[0] });
   }},
   { pos:abbot.position, r:3, label:() => 'Speak with Abbot Trithemius', act(){
       if(bookReady()){ discussBook(); return; }
-      if(stage === 0) say([['Abbot Trithemius','Your sergeant is waiting, Heinrich. Go and be counted. Then come back to me — armed.']], null, { src:'abbot-at-1.mp3', cues:[0] });
+      if(stage === 0) say('town-04', [['Abbot Trithemius','Your sergeant is waiting, Heinrich. Go and be counted. Then come back to me — armed.']], null);
       else if(stage === 1 && stair < 3) toast('Shouting carries up from the river. See to that first.', 2800);
-      else if(stage === 1) say([
+      else if(stage === 1) say('town-05', [
         ['Abbot Trithemius','So you enlisted. I had hoped the law would keep you from the sword, and the sword from my library.'],
         ['Abbot Trithemius','Listen. Brother Konrad has taken the herbalist Margarethe. No advocate, no trial. He has set things to guard her that no court ever licensed.'],
         ['Abbot Trithemius','He condemns sorcery by day and practises it by night.'],
         [AG,'Then the law has failed her. What remains?'],
         ['Abbot Trithemius','What I have forbidden you until now. Hold out your hand. This is the Sigil of Mars: the first of seven, and the least. It will break his ward.'],
         ['Abbot Trithemius','Do not come to love it.']
-      ], () => { player.sigil = true; player.maxMp = player.jupiter ? 85 : 60; player.mp = player.maxMp; $('gArt').textContent = 'Sigil of Mars'; toast('Learned: Sigil of Mars — press F'); setStage(2); }, { src:'trithemius-1.mp3', cues:[0, 7.05, 16.75, 20.25, 23.85, 34.0] });
-      else say([['Abbot Trithemius', stage < 6 ? 'The gate, Heinrich. Dawn is not your friend tonight.' : 'You opened a door tonight that does not close. Write down what you saw. All of it. Then hide the book.']], null, { src: stage >= 6 ? 'trithemius-2.mp3' : 'abbot-at-8.mp3', cues:[0] });
+      ], () => { player.sigil = true; player.maxMp = player.jupiter ? 85 : 60; player.mp = player.maxMp; $('gArt').textContent = 'Sigil of Mars'; toast('Learned: Sigil of Mars — press F'); setStage(2); });
+      else say('town-06', [['Abbot Trithemius', stage < 6 ? 'The gate, Heinrich. Dawn is not your friend tonight.' : 'You opened a door tonight that does not close. Write down what you saw. All of it. Then hide the book.']], null, { src: stage >= 6 ? 'trithemius-2.mp3' : 'abbot-at-8.mp3', cues:[0] });
   }},
   { pos:new THREE.Vector3(0,0,4), r:3.1, label:() => 'Drink from the well', act(){
       player.hp = player.maxHp; player.mp = player.maxMp; toast('The water is cold and clean. You are restored.', 1800); }},
@@ -55,7 +55,7 @@ const interactables = [
       gate.open = true; gate.k = 0; gate.col.off = true; gate.parts.forEach(p => p.visible = false); gate.light.intensity = 0;
       toast('The ward shatters. Something in the churchyard turns to look.'); setStage(3); refreshSide(); sebBark('Heinrich. What did you just do with your hand?'); }},
   { pos:marg.position, r:3.6, on:() => stage === 5 && fall === 2, label:() => 'Cut her free', act(){
-      say([
+      say('town-07', [
         ['Margarethe','You are no priest. And no soldier, with those hands.'],
         [AG,'An advocate, madam. I am told you were denied one.'],
         ['Margarethe','They will say you consorted with a witch.'],
@@ -65,7 +65,7 @@ const interactables = [
         ['Margarethe','There are friars who do nothing else. They are not the Inquisition you know. They are a thing inside it, and someone feeds them. Find out who, lawyer.'],
         ['Margarethe','I have nothing to pay an advocate with. Take this. Rue, cut this morning, before they came. The herb of grace. Old women say it turns a witch\'s eye. I say it reminds a man what he did once, when it would have been easier not to.'],
         [AG,'Then I shall keep it where I can find it.']
-      ], () => { player.token = true; $('gKeep').textContent = 'A sprig of rue'; lore('Statecraft','The Witch-Hunters','Margarethe says a faction within the Inquisition does nothing but hunt witches, by the book called the Malleus Maleficarum.',30); setStage(6); marg.position.set(30.5,0,-23); hatch.forEach(m => m.visible = true); setTimeout(() => toast('Sebastian: “He ran for the river, Heinrich. Friars do not swim.”', 4200), 3800); }, { src:'free.mp3', cues:[0, 4.35, 8.9, 11.4, 16.2, 22.7, 27.95, 38.1, 53.2] });
+      ], () => { player.token = true; $('gKeep').textContent = 'A sprig of rue'; lore('Statecraft','The Witch-Hunters','Margarethe says a faction within the Inquisition does nothing but hunt witches, by the book called the Malleus Maleficarum.',30); setStage(6); marg.position.set(30.5,0,-23); hatch.forEach(m => m.visible = true); setTimeout(() => toast('Sebastian: “He ran for the river, Heinrich. Friars do not swim.”', 4200), 3800); });
   }}
 ];
 

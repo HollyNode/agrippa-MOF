@@ -101,23 +101,23 @@ build(places.olib, pl => {
 lib.mark = door('oup', OU+2.2, -4.5, 'Go through the panel', 'olib', OL+10.2, 8.2, Math.PI/2, () => lib.found, 2.3); lib.mark.visible = false;
 door('olib', OL+12, 8.4, 'Back through the panel', 'oup', OU+2.2, -3.6, 0, null, 2.2);
 const ol = (x, z, r, label, act, on) => interactables.push({ place:'olib', pos:new THREE.Vector3(OL+x,0,z), r, on, label:() => label, act });
-ol(0, -7.9, 2, 'Look at the hearth', () => say([
+ol(0, -7.9, 2, 'Look at the hearth', () => say('library-01', [
   ['The hearth','A fire is burning, banked and fed. Somebody lays it every evening, for a man who has not come down in eleven years. Over it, on an oak shield, is a wolf\'s head, grey and enormous, with glass eyes. A brass plate: "Taken in the Ardennes, 1481. T.O."'],
   [AG,'His own trophy. He hunted wolves before he was one. And I have seen the rest of this animal, or the shape it left on a wall.']],
   () => lore('The Wolf','Taken in the Ardennes','The wolf\'s head over the library fire was Til\'s own kill, in 1481. The skin that hung over his brother\'s bed came off the same animal.',25)));
-ol(0, -5.6, 1.4, 'Look at the chessboard', () => say([['The board','A game left in the middle. White has a won game and has not played the move. The dust on the pieces is eleven years deep.']]));
-ol(-11, -5.6, 2.2, 'Look at the harnesses', () => say([
+ol(0, -5.6, 1.4, 'Look at the chessboard', () => say('library-02', [['The board','A game left in the middle. White has a won game and has not played the move. The dust on the pieces is eleven years deep.']]));
+ol(-11, -5.6, 2.2, 'Look at the harnesses', () => say('library-03', [
   ['The gallery of arms','Three harnesses on stands. Two are Nuremberg plate, plain and good. The third was never made in Germany: a shirt of mail with plates laced into it, a pointed helm with a sliding nose-bar, and on the wall beside it a curved sabre and a mace with a flanged head.'],
   [AG,'Hungarian work, or from further east. The arms of the Turkish march. What is a Cologne wool merchant doing with these?']]));
-ol(-11.4, -3.2, 1.6, 'Look at the painted shield', () => say([
+ol(-11.4, -3.2, 1.6, 'Look at the painted shield', () => say('library-04', [
   ['The shield','Red, with a golden dragon curled into a ring, its tail wound round its own neck and a cross laid along its back.'],
   [AG,'The Society of the Dragon. The Emperor Sigismund\'s order, sworn against the Turk. A man who wore that badge was called Dracul, the Dragon, and his sons after him.']],
   () => lore('The Dragon','The Society of the Dragon','A shield in Til\'s library bears the badge of the Emperor Sigismund\'s order, founded against the Turk: a dragon curled in a ring with a cross on its back.',30)));
-ol(-6.9, 8.2, 1.6, 'Read the pamphlet in the cabinet', () => say([
+ol(-6.9, 8.2, 1.6, 'Read the pamphlet in the cabinet', () => say('library-05', [
   ['The pamphlet','A thin quarto, much handled. On its cover a lord sits at dinner in a forest of impaled bodies, while a man at his feet chops the dead into a cauldron. "Here begins a very cruel and frightening story of the wild tyrant Dracole Wayda." Strasbourg, 1500.','dracole'],
   [AG,'I had this read to me as a boy, to make me behave. He boiled beggars and nailed men\'s hats to their heads. Every child in Germany knows it.']],
   () => { lib.pam = true; lore('The Dragon','Dracole Wayda','The pamphlet every German child knows: the voivode of Wallachia dining among the impaled. First printed at Nuremberg in 1488 and many times since.',25); }));
-ol(-6.1, 8.2, 1.6, 'Read the pages lying beside it', () => { if(!lib.pam) return toast('Read the pamphlet first. These pages are somebody\'s answer to it.', 2600); say([
+ol(-6.1, 8.2, 1.6, 'Read the pages lying beside it', () => { if(!lib.pam) return toast('Read the pamphlet first. These pages are somebody\'s answer to it.', 2600); say('library-06', [
   ['Til\'s hand','"I was at Buda in the year seventy-five with my uncle\'s wool, and I saw him. A man of middle height and very broad, with a great moustache. Twelve years the King\'s prisoner, and kept like a guest."'],
   ['Til\'s hand','"They call him Dracula, which is no more than son of Dracul, his father having worn the Emperor\'s Dragon. He was the Turk\'s hostage as a boy. In the year sixty-two he rode into the Sultan\'s own camp by night to kill him in his tent, and all but did it."'],
   ['Til\'s hand','"The pamphlets are the work of the Saxon merchants he taxed and killed, and of the King\'s own court, which needed a reason for having arrested the one prince who fought. I do not say he was a good man. I say he was a man."'],
@@ -167,29 +167,29 @@ const globe = { open:false, l0:-40, p0:20, vl:0, found:[0,0,0,0,0], sel:-1, hove
 })();
 ol(6, -5.6, 1.7, 'Turn the globe', () => globe.show());
 const readMs = () => { lib.ms++; if(lib.ms === 3) toast('Under the desk-top, a drawer with no handle.', 3000); };
-ol(-6.6, -5.6, 1.3, 'Read the bestiary', () => say([
+ol(-6.6, -5.6, 1.3, 'Read the bestiary', () => say('library-07', [
   ['The bestiary','Open at the wolf. In a gold initial a grey wolf carries off a lamb. "The wolf, if it sees a man first, takes away his voice." In the margin, in a small clear hand: "And if the man sees the wolf first? T."']], () => { if(!lib.m1){ lib.m1 = true; readMs(); } }));
-ol(-5.6, -5.5, 1.1, 'Read the Ovid', () => say([
+ol(-5.6, -5.5, 1.1, 'Read the Ovid', () => say('library-08', [
   ['The Ovid','A French hand, the capitals in blue and red. King Lycaon serves the god a dish of human flesh and is made a wolf: the same grey hair, the same violence in the face. In the margin: "The poet says the gods do it. The preacher says the Devil cannot. The physician says black bile. Who is right? T."']], () => { if(!lib.m2){ lib.m2 = true; readMs(); } }));
-ol(-4.7, -5.6, 1.2, 'Read the sheet from Strasbourg', () => say([
+ol(-4.7, -5.6, 1.2, 'Read the sheet from Strasbourg', () => say('library-09', [
   ['The sheet','A letter from Strasbourg in a clerk\'s quick hand, with a slip pinned to it: the cathedral preacher\'s heads for a sermon. Seven causes why wolves do harm, and eat children and people.','wolfnotes'],
   [AG,'Hunger, savageness, old age, experience, madness, the Devil, God. He has put a mark against the fifth.'],
   [AG,'He examined himself and chose madness. That is the most reasonable thing anybody in this house has done.']],
   () => { if(!lib.m3){ lib.m3 = true; readMs(); lore('The Wolf','Seven Causes','The Strasbourg preacher\'s seven causes why wolves kill: hunger, savageness, old age, experience, madness, the Devil, God. Til marked the fifth against himself.',40); } }));
-ol(-5.6, -5.9, 1.5, 'Press the carved wolf\'s eye under the desk', () => say([
+ol(-5.6, -5.9, 1.5, 'Press the carved wolf\'s eye under the desk', () => say('library-10', [
   ['Til\'s day-book','"1496, after Martinmas. The fever again. My brother brings the draught himself now and will not let the apothecary\'s boy near me. I dream of the forest. I have begun to feel it under the skin."'],
   ['Til\'s day-book','It is the last entry. The rest of the book is blank.'],
   [AG,'His brother brought the draught himself. I cannot prove anything by that, not after eleven years. But I know a poisoner\'s kindness when I read it.']],
   () => { lib.day = true; lore('The Wolf','The Last Entry','Til\'s day-book ends in 1496: the fever, the forest in his dreams, and his brother bringing the draught with his own hands.',50); }), () => lib.ms >= 3 && !lib.day);
-ol(5.2, 4.4, 1.5, 'Look at the covered glass', () => say([['The glass','A tall mirror under a linen sheet. Somebody has nailed the sheet to the frame, with a great many more nails than it needed.'],[AG,'He did not want to meet what was looking back.']]));
+ol(5.2, 4.4, 1.5, 'Look at the covered glass', () => say('library-11', [['The glass','A tall mirror under a linen sheet. Somebody has nailed the sheet to the frame, with a great many more nails than it needed.'],[AG,'He did not want to meet what was looking back.']]));
 ol(10.2, -8.6, 1.5, 'Pull the one red book', () => { lib.alc = true; lib.door = .001; cineStart(OL+10.2, -9.2, 5.2); cine.pitch = .5; cine.shake = .2; }, () => !lib.alc);
-function faceScene(){ say([
+function faceScene(){ say('library-12', [
   ['The alcove','The case swings a hand\'s breadth and stops. Behind it, a portrait: a man in a tall red cap banded with gold and pinned with a star of pearls, hair to his shoulders, a long nose, a great moustache, eyes looking off to one side. The painter has set him under a Gothic arch, and in the corners two crowned skeletons hold back the curtain. No name. Under it on a nail hangs a dragon in tarnished silver.','vladface'],
   [AG,'So that is his face. He looks like a man doing sums.'],
   [AG,'I will leave the dragon on its nail. It is Til\'s, and Til is still alive.']],
   () => { cineEnd(); lore('The Dragon','The Face','Behind a case in Til\'s library: a portrait of the voivode in a red hat sewn with pearls, and a silver dragon of the Order. Left where it hangs.',40); }); }
 
-ol(10.2, -8.6, 1.5, 'Stand before the portrait a while', () => say([
+ol(10.2, -8.6, 1.5, 'Stand before the portrait a while', () => say('library-13', [
   [AG,'My nurse had a story about you for every winter. You dined among the dying. You walked the Kronstadt road at night with your head under your arm. If I left the shutter open, you would come in and count my fingers.','vladface'],
   [AG,'They say you fell in a winter fight near Bucharest thirty years ago, and that the Turks sent your head to the Sultan in a jar of honey. They say. I have never met a man who saw the body.'],
   [AG,'A head in a jar is very good proof that somebody died. It is rather worse proof of who.'],

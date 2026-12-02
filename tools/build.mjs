@@ -14,7 +14,9 @@ const read = p => readFileSync(join(root, p), 'utf8').replace(/\r\n/g, '\n');
 const strip = s => s.endsWith('\n') ? s.slice(0, -1) : s;
 const order = JSON.parse(read('src/build-order.json'));
 
-const script = order.parts.map(p => strip(read(p))).join('\n');
+// a part is a source file, or { data, as }: a JSON file made available to the script as a constant of that name
+const part = p => typeof p === 'string' ? strip(read(p)) : 'const ' + p.as + ' = ' + JSON.stringify(JSON.parse(read(p.data))) + ';';
+const script = order.parts.map(part).join('\n');
 const styles = strip(read(order.styles));
 const fill = (text, mark, body) => { const i = text.indexOf(mark); if(i < 0 || text.indexOf(mark, i + 1) >= 0) throw new Error('template must hold ' + mark + ' exactly once'); return text.slice(0, i) + body + text.slice(i + mark.length); };
 const html = fill(fill(read(order.template), '/*@@STYLES@@*/', styles), '/*@@GAME@@*/', script);

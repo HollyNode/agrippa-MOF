@@ -100,18 +100,18 @@ build(places.lord, pl => { root.add(new THREE.HemisphereLight(0x5a6680, 0x24262e
   pl.dog = standDog(); });
 // doors and stairs between the levels
 interactables.push({ place:'rock', pos:new THREE.Vector3(RKX-7.4,0,.8), r:1.8, label:() => 'Go down the stair to the camp', act(){ travel('poenari', DX+5, -8.6, -.5); } });
-interactables.push({ place:'rock', pos:new THREE.Vector3(RKX-1.4,0,-2.6), r:1.7, label:() => dream.chapel ? 'Go into the cave' : 'Look into the cave', act(){ if(dream.chapel) return travel('cave', CVX-7.4, 0, Math.PI/2); say([
+interactables.push({ place:'rock', pos:new THREE.Vector3(RKX-1.4,0,-2.6), r:1.7, label:() => dream.chapel ? 'Go into the cave' : 'Look into the cave', act(){ if(dream.chapel) return travel('cave', CVX-7.4, 0, Math.PI/2); say('castle-in-01', [
   ['The cave','A hole in the rock under the wall, shored with timber, with two casks standing outside it as if they had every right to be there. It goes back a long way, and it goes down.'],
   [AG,'A fortress with one gate, and a back door the garrison trades through.']], () => lore('The Dragon','The Cave under the Wall','Under the wall at Poenari, beside the bridge, a shored cave goes back into the rock and down. Somebody uses it.',20)); } });
 door('rock', RKX+8, 0, 'Cross the bridge and go in at the gate', 'ward', WDX-9.4, 0, Math.PI/2);
 door('ward', WDX-9.9, 0, 'Go out by the gate', 'rock', RKX+7.6, 0, -Math.PI/2);
 { const r0 = root; root = places.ward.group; doorMark(WDX,5.9,-5.1); places.ward.kMark = doorMark(WDX+6.1,3.4,-3.3); root = r0; }
 interactables.push({ place:'ward', pos:new THREE.Vector3(WDX,0,-5), r:2, label:() => 'Go into the chapel', act(){ if(!dream.chapel) chap.st = 0; travel('chapel', CHX, 8.3, Math.PI); } });
-interactables.push({ place:'ward', pos:new THREE.Vector3(WDX+6.1,0,-3), r:1.9, label:() => dream.chapel ? 'Go in at the garrison door' : 'Try the garrison door', act(){ if(dream.chapel) return travel('garr', GRX-6.6, .6, Math.PI/2); say([['The garrison','A long low house built against the foot of the old keep, with smoke going up from its chimney. Above it the keep is square and rough, older than everything round it. The door is oak, and it is barred on the inside.']]); } });
-interactables.push({ place:'ward', pos:new THREE.Vector3(WDX-9.9,0,4.5), r:1.6, label:() => cstl.bread ? 'Unlock the grate and go down' : 'Look through the grate', act(){ if(cstl.bread) return travel('prison', PRX-4.6, 1.2, Math.PI/2); say([
+interactables.push({ place:'ward', pos:new THREE.Vector3(WDX+6.1,0,-3), r:1.9, label:() => dream.chapel ? 'Go in at the garrison door' : 'Try the garrison door', act(){ if(dream.chapel) return travel('garr', GRX-6.6, .6, Math.PI/2); say('castle-in-02', [['The garrison','A long low house built against the foot of the old keep, with smoke going up from its chimney. Above it the keep is square and rough, older than everything round it. The door is oak, and it is barred on the inside.']]); } });
+interactables.push({ place:'ward', pos:new THREE.Vector3(WDX-9.9,0,4.5), r:1.6, label:() => cstl.bread ? 'Unlock the grate and go down' : 'Look through the grate', act(){ if(cstl.bread) return travel('prison', PRX-4.6, 1.2, Math.PI/2); say('castle-in-03', [
   ['The grate','An iron grate in the foot of the gate tower, and a stair behind it going down into the dark. It is locked. Somebody down there coughs, and stops when he hears you.'],
   [AG,'Dan\'s men, from the wagons. Or somebody who has been here longer.']]); } });
-interactables.push({ place:'ward', pos:new THREE.Vector3(WDX+2.8,0,1.2), r:1.8, label:() => 'Look at the wheel crane', act(){ say([
+interactables.push({ place:'ward', pos:new THREE.Vector3(WDX+2.8,0,1.2), r:1.8, label:() => 'Look at the wheel crane', act(){ say('castle-in-04', [
   ['The yard','A great wheel on a frame, big enough for two men to walk inside it, and a rope going up to the wall. Under the lean-to beside the lime pit two of the builders are asleep in what is left of their Easter clothes.'],
   [AG,'They walk in the wheel all day to raise the stone, and the stone is his house. I have seen dogs turn a spit that way.']], () => lore('The Dragon','The Wheel','The boyars of Târgoviște raise the stone at Poenari by walking in a wheel crane. They sleep in the yard beside it.',20)); } });
 door('garr', GRX-7.1, .6, 'Go out into the ward', 'ward', WDX+6.1, -2.3, 0);
@@ -119,11 +119,11 @@ door('garr', GRX+7.45, -3.3, 'Go through to the great hall', 'hall', HLX-8.4, 1.
 door('hall', HLX-9.1, 1.6, 'Go down to the garrison', 'garr', GRX+7.3, -3.3, -Math.PI/2);
 door('hall', HLX+9.25, -4.3, 'Go through to the upper floor', 'lord', LDX-6.8, 0, Math.PI/2, () => (player.hy || 0) > 2.7, 4.6);
 door('lord', LDX-7.2, 0, 'Go down to the great hall', 'hall', HLX+9.1, -4.3, -Math.PI/2);
-interactables.push({ place:'hall', pos:new THREE.Vector3(HLX-7.4,0,-4), r:1.7, label:() => 'Look at the chalk on the wall', act(){ say([
+interactables.push({ place:'hall', pos:new THREE.Vector3(HLX-7.4,0,-4), r:1.7, label:() => 'Look at the chalk on the wall', act(){ say('castle-in-05', [
   ['The wall','Round each window opening the mason has chalked the arch he means to cut: a plain round head, and beside it, in another hand, a pointed one, with a tick against the pointed.'],
   [AG,'Somebody has been up here correcting the mason. I can guess who.']]); } });
 function dreamDoor(){ if(view === 'iso') toggleView(); dream.out = true; raduFP.visible = false; vl.st = 0; travel('vroom', VRX, 1.25, Math.PI); }
-interactables.push({ place:'lord', pos:new THREE.Vector3(LDX+4.6,0,-2.2), r:1.8, on:() => !dream.out, label:() => 'Knock at the voivode\'s door', act(){ say([
+interactables.push({ place:'lord', pos:new THREE.Vector3(LDX+4.6,0,-2.2), r:1.8, on:() => !dream.out, label:() => 'Knock at the voivode\'s door', act(){ say('castle-in-06', [
   ['A man of the household','He will see you. Leave the spear.'],
   [MONS,'Go in. I shall come behind.'], [AG,'You have gone ahead of me everywhere else.'], [MONS,'Not here.']], dreamDoor); } });
 const CAST_IN = {
@@ -140,7 +140,7 @@ CAST_DOG = {
   garr:() => 'Thirty men can hold this rock against as many as care to climb to it. He chose the place before he chose the men.',
   hall:() => 'He will hang it with red, in time. For now he says a wall should be looked at bare first, to see whether it is honest.',
   lord:() => 'Do not ask me what to say to him. Say what is true. He can tell.' };
-for(const k of ['rock','ward','garr','hall','lord']) interactables.push({ place:k, pos:places[k].dog.g.position, r:1.5, on:() => !dlg.lines, label:() => 'Look at the dog', act(){ say([[MONS, CAST_DOG[k]()]]); } });
+for(const k of ['rock','ward','garr','hall','lord']) interactables.push({ place:k, pos:places[k].dog.g.position, r:1.5, on:() => !dlg.lines, label:() => 'Look at the dog', act(){ say('castle-in-07', [[MONS, CAST_DOG[k]()]]); } });
 function updateCastle(dt, time){ const pl = place, dg = pl.dog, px = player.pos.x, pz = player.pos.z;
   if(pl.snowL) snowFall(pl, dt, time, px, pz); if(pl.anim) pl.anim(dt, time);
   for(const sl of (window.sleepList || [])){ if(sl.g.parent !== pl.group) continue; const br = Math.sin(time*sl.rate + sl.ph); sl.g.scale.x = 1 + br*.045; sl.g.scale.z = 1 + br*.03; sl.g.position.y = .28 + br*.008;
@@ -156,7 +156,7 @@ function updateCastle(dt, time){ const pl = place, dg = pl.dog, px = player.pos.
   else { const sx = clamp(px + Math.cos(player.yaw)*1.2 - Math.sin(player.yaw)*1.5, pl.bounds[0]+.4, pl.bounds[1]-.4), sz = clamp(pz - Math.sin(player.yaw)*1.2 - Math.cos(player.yaw)*1.5, pl.bounds[2]+.4, pl.bounds[3]-.4), dd = Math.hypot(sx-dg.g.position.x, sz-dg.g.position.z);
     if(dd > 1.2 || (dg.mv && dd > .2)){ dg.mv = true; dogGo(dg, sx, sz, dd > 3.5 ? 9 : 4.6, dt, time); } else { dg.mv = false; dg.legs.forEach(l => l.rotation.z *= .8); dogFace(dg, px, pz, dt); } }
   dg.g.position.y = pl.heightAt ? pl.heightAt(dg.g.position.x, dg.g.position.z) : 0;
-  const k = pl.key + (pl.key === 'ward' && dream.chapel ? '2' : ''); if(!cstl.seen[k] && !dlg.lines && CAST_IN[k]){ cstl.seen[k] = true; say(CAST_IN[k], () => refreshQuest()); }
+  const k = pl.key + (pl.key === 'ward' && dream.chapel ? '2' : ''); if(!cstl.seen[k] && !dlg.lines && CAST_IN[k]){ cstl.seen[k] = true; say('castle-in-08', CAST_IN[k], () => refreshQuest()); }
 }
 /* ================= Poenari castle, pass 2: the rooms, the prison, the wall walk ================= */
 const KTX = 8100, PRX = 8400, RMX = 8700;

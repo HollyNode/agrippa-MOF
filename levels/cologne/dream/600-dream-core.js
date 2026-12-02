@@ -1,6 +1,6 @@
 const VOICE = 'A voice';
 { const r0 = root; root = places.olib.group; dream.marks = [doorMark(OL-1.7,2.5,-6.5), doorMark(OL+1.7,2.5,-6.5)]; root = r0; dream.marks.forEach(m => m.visible = false); }
-ol(-6.5, 8.2, 1.7, 'Take up the paper under Til\'s pages', () => say([
+ol(-6.5, 8.2, 1.7, 'Take up the paper under Til\'s pages', () => say('dream-01', [
   ['The cabinet','Under Til\'s pages, flat against the wood, a single sheet with a red wax seal. Nine lines of Latin in a chancery hand. "Nos Ladislaus Dragwlya, vaivoda partium Transalpinarum." We, Ladislaus Dragwlya, voivode of the lands beyond the mountains.','vladletter'],
   [AG,'His own name, from his own chancery. It is a receipt. The mayor of Hermannstadt has paid him two hundred florins, and he gives the town quittance for it. Fourteen seventy-five.'],
   [AG,'I am a lawyer\'s son. I know this paper. Monsters do not give receipts.'],
@@ -23,7 +23,7 @@ function updateDream(dt, time){ if(!dream.st) return; dream.t += dt; const fx = 
     const near = Math.min(Math.hypot(player.pos.x-(OL-1.7), player.pos.z+6.5), Math.hypot(player.pos.x-(OL+1.7), player.pos.z+6.5));
     if(near < 1.35){ dream.chair = true; dreamFall(); } else if(k >= 1){ dream.chair = false; dreamFall(); } }
   else if(dream.st === 2){ const k = Math.min(1, dream.t/2.2), e = k*k; dream.drop = (dream.chair ? .55 : 1.25)*e; pitch = dream.p0 + ((dream.chair ? -.5 : -1.05) - dream.p0)*e; dream.roll += ((dream.chair ? .12 : .5) - dream.roll)*Math.min(1, dt*2); bk.style.opacity = Math.min(1, k*1.25);
-    if(k >= 1){ dream.st = 3; fx.style.opacity = 0; say([
+    if(k >= 1){ dream.st = 3; fx.style.opacity = 0; say('dream-02', [
       [VOICE,'Be easy. You are not dying. I would have been told.'],
       [VOICE,'This is not sleep, either. Sleep is a room you have the key to.'],
       [VOICE,'You have spent an hour reading what other men said of him. Now you will stand where his men stood, in a body that is not yours. What it learns, you may keep. What it suffers will stay behind with it.'],
@@ -35,7 +35,7 @@ function updateDream(dt, time){ if(!dream.st) return; dream.t += dt; const fx = 
     if(dream.card < 2){ const dc = $('dcard'), v = $('dcardV'); if(!dream.card){ dream.card = 1; dream.cardAt = performance.now(); dc.classList.add('on'); try { v.currentTime = 0; v.volume = Math.min(1, SET.master*SET.music); const pr = v.play(); if(pr && pr.then) pr.then(() => { dream.cardAt = performance.now(); }, () => { dream.cardAt = -1e9; }); } catch(e){ dream.cardAt = -1e9; } }
       const el = (performance.now() - dream.cardAt)/1000, len = v.duration > 0 ? v.duration : 6; if(el > len - 1.2 || v.ended){ dream.card = 2; dc.classList.remove('on'); } else { dream.t = 0; bk.style.opacity = 1; return; } }
     const k = Math.min(1, dream.t/4.2), e = k*k*(3-2*k); dream.drop = .55*(1-e); pitch = -.5*(1-e); dream.roll = .12*(1-e); bk.style.opacity = 1 - e;
-    if(k >= 1 && !dlg.lines && !dream.woke){ dream.woke = true; say([
+    if(k >= 1 && !dlg.lines && !dream.woke){ dream.woke = true; say('dream-03', [
       ['The library','The same log is falling in the fire. On the board, white has still not played the move. The paper is in your hand, and the wax of the seal is not even warm.'],
       [AG,'I was weeks in those mountains. I can feel the cold in these hands. And the candle has not burned a finger\'s breadth.'],
       [AG,'He asked me something. I had the answer in my mouth.']],
@@ -43,12 +43,12 @@ function updateDream(dt, time){ if(!dream.st) return; dream.t += dt; const fx = 
         if(dream.leaf && !dream.leafGiven){ dream.leafGiven = true; player.leaf = true; lore('Arcana','The Chapel Leaf','One leaf from the book the three were using in the chapel at Poenari, written on both sides, with the ring drawn small in the margin and the north point left open. It was folded inside Til\'s receipt when Agrippa woke. It is the first page of real practice he owns.',50); setTimeout(() => toast('Folded inside the receipt there is a leaf that was not there before. A ring is drawn small in its margin.', 5600), 13400); }
         if(cstl.north) player.northPoint = true;
         if(dream.lessons && !player.ambush){ player.ambush = true; setTimeout(() => toast('Learned: the ambush strike. A blow from a crouch lands hard and staggers.', 5200), 1600); } refreshQuest(); lore('The Dragon','Son of the Dragon','In Til\'s library, with the voivode\'s receipt in his hand, Agrippa fell into something that was not sleep and woke in the same moment he left. He was asked a question there and did not answer it.',60); }); } } }
-function dreamOn(){ if(dream.st !== 4 || dream.ph !== 4) return; $('dreamCard').style.display = 'none'; dream.st = 5; say([
+function dreamOn(){ if(dream.st !== 4 || dream.ph !== 4) return; $('dreamCard').style.display = 'none'; dream.st = 5; say('dream-04', [
   ['The voivode','You may tell me or not, as you like. But there is one thing I will ask you, since you have come so far to stand in my room.'],
   ['The voivode','Do you know the dog?']],
   () => { dream.st = 6; dream.t = 0; dream.woke = false; dream.card = 0; }); }
 $('dreamCard').addEventListener('click', dreamOn); window.addEventListener('keydown', e => { if(dream.st === 4 && dream.ph === 4 && (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space')){ e.stopImmediatePropagation(); dreamOn(); } else if(dream.st && ['Tab','KeyI','KeyJ','KeyB','KeyG','KeyH','KeyF','KeyQ'].includes(e.code)){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-function updateDreamAfter(){ if(dream.done && !dream.seb && place.key === 'town' && metSeb && !dlg.lines && !modal && !trans.on && !cine.on && !(player.bleed > 0) && !bq){ dream.seb = true; say([
+function updateDreamAfter(){ if(dream.done && !dream.seb && place.key === 'town' && metSeb && !dlg.lines && !modal && !trans.on && !cine.on && !(player.bleed > 0) && !bq){ dream.seb = true; say('dream-05', [
   [AG,'Sebastian. What is the hour?'],
   ['Sebastian','The hour? The same it was when you went in, near enough. The bell has not rung since.'],
   [AG,'And it is still Friday.'],

@@ -11,19 +11,19 @@ build(places.pass, pl => {
 { const r0 = root; root = places.pass.group; pass.cover = [doorMark(PSX-9,2,1.2), doorMark(PSX-1,2,1.1), doorMark(PSX+7,2,1.3)]; pass.rally = doorMark(PSX-2,3,-8.6); root = r0; pass.cover.forEach(m => m.visible = false); pass.rally.visible = false; }
 for(let i=0;i<3;i++){ const e = spawnMan(PSX-17-i*2.6, 5, { place:'pass', coat:[0x5a4a38,0x4f4436,0x62503a][i], hat:false, hp:70, dmg:5, speed:4.1, block:0, xp:1, yaw:Math.PI/2 }); e.g.visible = true; const cap = new THREE.Mesh(new THREE.SphereGeometry(.23,8,6,0,6.283,0,1.6), L(0x2a221a)); cap.position.y = 1.78; e.g.add(cap); pass.men.push(e); }
 const ps = (x, z, r, label, act, on) => interactables.push({ place:'pass', pos:new THREE.Vector3(PSX+x,0,z), r, on, label:() => label, act });
-ps(-.2, -9.6, 1.9, 'Speak with the captain', () => say([[DRAG, pass.mode === 'raid' ? 'Lie up. The last man. The traces. Then here. Go.' : pass.L >= 4 ? 'Go down and eat. Tomorrow it is iron.' : pass.L === 1 ? 'Down behind a stone, near the track, and let them go by. That is all. It is harder than it sounds.' : pass.L === 2 ? 'The last man. Let two go by you, then step out behind the third.' : 'Strike the last man and run for this stone. Do not stay.']]), () => pass.L >= 1 && pass.run !== 'chase');
-ps(-4.3, -9.4, 1.6, 'Look at the dog', () => say(pass.mode === 'raid' ? [[MONS,'This one is not a drill. I can give you a wrong turn back. I cannot make it not hurt.']] : pass.L >= 4 ? [[MONS,'You run very well. Do not be ashamed of it. It is most of what he knows.'],[AG,'Who? The captain?'],[MONS,'The one in the tower.']] : [[MONS,'I am only watching. Go on. They are waiting to be ambushed.']]), () => pass.run !== 'chase');
+ps(-.2, -9.6, 1.9, 'Speak with the captain', () => say('pass-01', [[DRAG, pass.mode === 'raid' ? 'Lie up. The last man. The traces. Then here. Go.' : pass.L >= 4 ? 'Go down and eat. Tomorrow it is iron.' : pass.L === 1 ? 'Down behind a stone, near the track, and let them go by. That is all. It is harder than it sounds.' : pass.L === 2 ? 'The last man. Let two go by you, then step out behind the third.' : 'Strike the last man and run for this stone. Do not stay.']]), () => pass.L >= 1 && pass.run !== 'chase');
+ps(-4.3, -9.4, 1.6, 'Look at the dog', () => say('pass-02', pass.mode === 'raid' ? [[MONS,'This one is not a drill. I can give you a wrong turn back. I cannot make it not hurt.']] : pass.L >= 4 ? [[MONS,'You run very well. Do not be ashamed of it. It is most of what he knows.'],[AG,'Who? The captain?'],[MONS,'The one in the tower.']] : [[MONS,'I am only watching. Go on. They are waiting to be ambushed.']]), () => pass.run !== 'chase');
 ps(-2, -7.6, 2.4, 'Go back down to the fire', () => { $('seen').style.display = 'none'; travel('poenari', DX+6, -.6, Math.PI/2); }, () => pass.L >= 4 && pass.mode !== 'raid');
 function passReset(wait){ pass.run = 'pause'; pass.t = wait === undefined ? 1.6 : wait; pass.x = -17; pass.spot = 0; pass.passed = false; pass.near = false; pass.rally.visible = false;
   pass.men.forEach((e, i) => { e.dead = false; e.on = false; e.state = 'wait'; e.hp = e.maxHp; e.t = 0; e.kb.set(0,0,0); e.flash = 0; e.bar.style.display = 'none'; e.g.visible = true; e.g.rotation.set(0,Math.PI/2,0); e.g.scale.y = 1; e.pos.set(PSX-17-i*2.6, 0, 5); e.out = false; }); }
-function passFail(lines){ pass.men.forEach(e => { if(!e.dead) e.state = 'wait'; }); pass.run = 'talk'; if(pass.hp0) player.hp = pass.hp0; say(lines, () => passReset()); }
+function passFail(lines){ pass.men.forEach(e => { if(!e.dead) e.state = 'wait'; }); pass.run = 'talk'; if(pass.hp0) player.hp = pass.hp0; say('pass-03', lines, () => passReset()); }
 function passStrike(){ const f = fwd(); let tgt = -1, bd = 3;
   pass.men.forEach((e, i) => { if(e.out) return; const dx = e.pos.x-player.pos.x, dz = e.pos.z-player.pos.z, d = Math.hypot(dx,dz); if(d < bd && (d < .9 || (dx*f.x + dz*f.z)/d > .3)){ bd = d; tgt = i; } });
   if(tgt < 0) return;
   if(pass.L === 1) return passFail([[DRAG,'Not yet! First you learn to lie still. Go back and do nothing, and do it well.']]);
   if(tgt !== 2 || pass.spot > .65) return passFail(tgt !== 2 ? [[DRAG,'Not the front! Now you have two men behind you and both of them awake. The last man, Radu. The last.']] : [['Neagu','He heard you coming, Radu. So did I, and I am half deaf.']]);
   const e = pass.men[2]; e.out = true; e.g.rotation.x = -1.5; e.pos.y = .14; cine.shake = .25;
-  if(pass.L === 2){ pass.run = 'talk'; say([
+  if(pass.L === 2){ pass.run = 'talk'; say('pass-04', [
       ['Vlaicu','God\'s wounds, Radu. That was my kidney.'],
       [DRAG,'That is the blow. One, perhaps two, and then you are finished in that place, whatever is still standing.'],
       [DRAG,'Third thing, and it is the one that keeps you alive. When you have struck, you run. Up to the stone where I am standing. You do not look back and you do not stay to win.'],
@@ -35,7 +35,7 @@ function updatePass(dt, time){ const pl = places.pass;
     const th = player.atkT >= 0 ? Math.sin(Math.min(1,player.atkT)*Math.PI) : 0; raduFP.position.set(.36 - th*.16, -.34 + th*.1 + Math.abs(Math.sin(player.walk*.5))*.02 - .05*player.cr, -.62 - th*.5); raduFP.rotation.x = -.32 - th*1.05; raduFP.rotation.z = -.1 + th*.12; }
   if(trans.on) return;
   if(pass.mode === 'raid') return updateRaid1(dt, time);
-  if(pass.L === 0){ if(dlg.lines) return; pass.L = .5; dream.arm = true; say([
+  if(pass.L === 0){ if(dlg.lines) return; pass.L = .5; dream.arm = true; say('pass-05', [
       [DRAG,'This is the pass road, near enough. Neagu and two more will walk it. Today they are Dan\'s men, and God forgive them.'],
       [DRAG,'First thing. You do not fight. You lie where you can see the track and they cannot see you, and you let them go by. Get down behind a stone and stay down.']], () => { pass.L = 1; refreshQuest(); passReset(2.5); toast('C to crouch. The marks show good cover.', 4200); }); return; }
   if(pass.L < 1 || dlg.lines) return;
@@ -51,14 +51,14 @@ function updatePass(dt, time){ const pl = places.pass;
     $('seenB').style.width = Math.min(100, pass.spot*100) + '%'; $('seenT').textContent = pass.spot <= 0 ? (player.crouch ? 'Unseen · crouched' : 'Unseen · standing') : spotted ? 'A head is turning your way' : 'They are listening';
     const rearX = PSX + pass.x - 5.2; if(!pass.passed && rearX > player.pos.x + .6){ pass.passed = true; pass.near = player.crouch && Math.abs(player.pos.z - 5) <= 5.6 && Math.abs(player.pos.x-PSX) < 14; }
     if(pass.spot >= 1) passFail([['Neagu','I see you, Radu. So would a blind priest.']]);
-    else if(pass.x > 21){ if(pass.L === 1){ if(pass.near){ pass.run = 'talk'; say([
+    else if(pass.x > 21){ if(pass.L === 1){ if(pass.near){ pass.run = 'talk'; say('pass-06', [
             [DRAG,'Good. They went by you and never knew. That is nine parts of it.'],
             [DRAG,'Second thing. When they come again, let the first two go by. Step out behind the last man and put him down. The last man. Nobody is looking at him.']], () => { pass.L = 2; refreshQuest(); passReset(); }); }
           else passFail([[DRAG,'Nearer, and lower. A man who cannot reach the track is only a man lying in the snow.']]); }
         else passFail([[DRAG, pass.L === 2 ? 'They are gone, and you are still behind your stone. The last man, as he goes by.' : 'Again. Strike the last man, and then run.']]); } }
   else if(pass.run === 'chase'){ if(player.hp < pass.hpL - .5) pass.hits++; pass.hpL = player.hp;
     if(pass.hits >= 2 || player.hp < 14) passFail([[DRAG,'You stayed. Two of them and one of you, and you stayed. That is how I lose a man every week.']]);
-    else if(Math.hypot(player.pos.x-(PSX-2), player.pos.z+8.6) < 2.3){ pass.men.forEach(e => { if(!e.dead) e.state = 'wait'; e.bar.style.display = 'none'; }); pass.run = 'talk'; pass.rally.visible = false; player.hp = pass.hp0; say([
+    else if(Math.hypot(player.pos.x-(PSX-2), player.pos.z+8.6) < 2.3){ pass.men.forEach(e => { if(!e.dead) e.state = 'wait'; e.bar.style.display = 'none'; }); pass.run = 'talk'; pass.rally.visible = false; player.hp = pass.hp0; say('pass-07', [
         [DRAG,'There. They will follow thirty paces into the trees and stop, because the trees belong to us. Tomorrow we do it with iron.'],
         [AG,'It is not cowardice. It is arithmetic.']], () => { pass.L = 4; pass.run = 'done'; dream.lessons = true; refreshQuest(); lore('The Dragon','The Three Things','Lie up unseen. Strike the last man. Be gone before the rest have turned. So forty men fight four hundred in the passes above the Argeș.',50); }); } }
 }
@@ -87,9 +87,9 @@ interactables.push({ place:'pass', pos:raid.cutPos, r:2.6, on:() => pass.mode ==
 function raid1Reset(){ raid.cx = -24; raid.spot = 0; raid.alarm = false; raid.cut = false; raid.t = 0; raid.w3 = null; pass.rally.visible = false;
   raid.dan.forEach(e => revive(e, PSX-60, 5, Math.PI/2)); raid.van.forEach(e => revive(e, PSX-60, 5, Math.PI/2)); raid.wag.forEach(g => g.visible = true); raid.ox.forEach(o => o.position.set(0,0,0));
   revive(pass.men[0], PSX-5.2, 2.15, 0); revive(pass.men[1], PSX+3.1, 2.25, 0); pass.men[0].g.scale.y = pass.men[1].g.scale.y = .7; pass.men[2].g.visible = false; raid.st = 1; }
-function raid1Retry(){ [...raid.dan, ...raid.van].forEach(e => { if(!e.dead) e.state = 'wait'; }); raid.st = 9; if(raid.hp0) player.hp = raid.hp0; say(RETRY(), () => { dream.retried = true; raid1Reset(); }); }
+function raid1Retry(){ [...raid.dan, ...raid.van].forEach(e => { if(!e.dead) e.state = 'wait'; }); raid.st = 9; if(raid.hp0) player.hp = raid.hp0; say('pass-08', RETRY(), () => { dream.retried = true; raid1Reset(); }); }
 function updateRaid1(dt, time){ const pl = places.pass, T = Math.PI/2;
-  if(raid.st === 0){ if(dlg.lines) return; raid.st = 9; dream.arm = true; raid.hp0 = player.hp; say([
+  if(raid.st === 0){ if(dlg.lines) return; raid.st = 9; dream.arm = true; raid.hp0 = player.hp; say('pass-09', [
       [DRAG,'No staves today. That is Dan\'s train on the road. Saxon wagons, and the last of them carries the pay chest.'],
       [DRAG,'The same three things. Lie up. Take the last man of the rear guard; Stoica and Neagu will have the other two. Then cut the traces of the last wagon and be gone. The head of that column will come back, and there are a great many of them.']], () => { raid1Reset(); refreshQuest(); }); return; }
   if(raid.st === 9 || raid.st === 4 || dlg.lines) return;
@@ -111,7 +111,7 @@ function updateRaid1(dt, time){ const pl = places.pass, T = Math.PI/2;
     if(raid.t > 4.2 && !raid.alarm){ raid.alarm = true; pass.rally.visible = true; raid.van.forEach((e, j) => { revive(e, PSX+18.5+j*1.3, 4.4+(j%2)*1.2, -T); e.on = true; e.state = 'chase'; e.cd = .6 + j*.3; }); toast('The head of the column has turned back. ' + (raid.cut ? 'Run for the stone.' : 'Cut the traces and go.'), 4200); }
     if(player.hp < 14) return raid1Retry();
     if(Math.hypot(player.pos.x-(PSX-2), player.pos.z+8.6) < 2.3){ if(!raid.cut){ if(!raid.warn || time - raid.warn > 5){ raid.warn = time; toast('Captain Dragomir: “And the wagon? Go back and cut it loose.”', 3200); } }
-      else { raid.st = 4; raid.van.forEach(e => { if(!e.dead) e.state = 'wait'; e.bar.style.display = 'none'; }); pass.rally.visible = false; player.hp = raid.hp0; say([
+      else { raid.st = 4; raid.van.forEach(e => { if(!e.dead) e.state = 'wait'; e.bar.style.display = 'none'; }); pass.rally.visible = false; player.hp = raid.hp0; say('pass-10', [
         [DRAG,'There. One wagon of Saxon silver, and nobody of ours to bury. Hold out your hand.'],
         ['The pass','A wolf\'s tooth, drilled, on a greasy cord.'],
         [DRAG,'Every man of mine wears one after his first wagon. It does nothing. Wear it anyway.'],
