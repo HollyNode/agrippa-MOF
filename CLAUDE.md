@@ -29,6 +29,7 @@ tools/                  build.mjs, serve.mjs, voice-status.mjs, model converters
 game/                   the built page plus every model, sound, image and video it loads
 source-assets/          originals (see MANIFEST.md; mostly held by Matt, not committed)
 docs/                   STRUCTURE.md, RECORDING-STATUS.md
+docs/briefs/            build briefs written from the design bible; each is the contract for one piece of work
 ```
 
 ## Commands
