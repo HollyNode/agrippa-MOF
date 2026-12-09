@@ -6079,8 +6079,9 @@ const Intro = (() => {
     timer = setTimeout(step, c.dur*1000 + (i ? 1150 : 0)); };
   const finish = () => { if(!running) return; running = false; clearTimeout(timer); narStop(); el.classList.add('out'); try { localStorage.setItem('agrippaIntro', '1'); } catch(e){}
     try { Music.set('town'); } catch(e){} $('title').style.visibility = $('hud').style.visibility = ''; setTimeout(() => { el.className = ''; txt.classList.remove('show'); logo.classList.remove('show'); img.className = ''; if(done) done(); }, 1650); };
-  const begin = () => { $('inGate').style.display = 'none'; $('inSkip').textContent = TOUCH ? 'Tap to skip' : 'Click or Esc to skip'; running = true; i = -1; el.t0 = performance.now(); try { Music.start('cathedral'); Music.set('cathedral'); } catch(e){} step(); };
-  el.addEventListener('click', () => { if(!running) begin(); else if(performance.now() - el.t0 > 900) finish(); });
+  const begin = () => { clearTimeout(timer); $('inGate').style.display = 'none'; $('inSkip').textContent = TOUCH ? 'Tap to skip' : 'Click or Esc to skip'; running = true; i = -1; el.t0 = performance.now(); try { Music.start('cathedral'); Music.set('cathedral'); } catch(e){} step(); };
+  // a click while it fades out (the second of a double click to skip) must not start it again, unseen, with its narration to come
+  el.addEventListener('click', () => { if(el.classList.contains('out')) return; if(!running) begin(); else if(performance.now() - el.t0 > 900) finish(); });
   window.addEventListener('keydown', e => { if(el.classList.contains('on') && running && e.code === 'Escape') finish(); });
   return { open(gate, cb){ done = cb || null; el.className = 'on'; txt.innerHTML = ''; $('title').style.visibility = $('hud').style.visibility = 'hidden'; if(gate){ running = false; $('inGate').style.display = ''; $('inSkip').textContent = ''; } else begin(); },
     get seen(){ try { return localStorage.getItem('agrippaIntro') === '1'; } catch(e){ return false; } } };
