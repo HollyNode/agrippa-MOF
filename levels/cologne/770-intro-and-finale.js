@@ -26,7 +26,7 @@ const Intro = (() => {
   return { open(gate, cb){ done = cb || null; el.className = 'on'; txt.innerHTML = ''; $('title').style.visibility = $('hud').style.visibility = 'hidden'; if(gate){ running = false; $('inGate').style.display = ''; $('inSkip').textContent = ''; } else begin(); },
     get seen(){ try { return localStorage.getItem('agrippaIntro') === '1'; } catch(e){ return false; } } };
 })();
-if(!/[?&]nointro\b/.test(location.search) && !Intro.seen) Intro.open(true);
+if(LEVEL.key === 'cologne' && !/[?&]nointro\b/.test(location.search) && !Intro.seen) Intro.open(true);
 $('replay').addEventListener('click', () => Intro.open(false));
 $('begin').addEventListener('click', () => { $('title').style.display = 'none'; started = true; canvas.focus(); Music.start('town'); SAVE.soon();
   Object.assign(trans,{on:true,ph:1,t:0}); showCard(place.title, place.sub); });

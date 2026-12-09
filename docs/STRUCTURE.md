@@ -59,7 +59,8 @@ Not covered yet: the road talk between Agrippa and Sebastian, the opening narrat
 
 1. **Done.** Source in many files, with a build that reproduces the game exactly.
 2. **In progress.** Recordings as data: done for conversations (above). Still to do: road talk, narration and the preload lists; then the text of the lines themselves, if we want it out of the code.
-3. A level interface: the engine loads a level by name, and each level's models and audio load when it starts, not at the title screen. Valencia is built against this.
+3. **Started.** A level interface: the engine loads a level by name, and each level's models and audio load when it starts, not at the title screen. Valencia is built against this.
+   Done so far (brief L2-01, stage A): `?level=`, `&at=` and `&profile=` behind the `DEV` flag (`engine/005-level.js`); each level's own voice table (`VOICES[LEVEL.key]`); each level its own save. Not done: every level's parts still build at load, so Level 2 builds Cologne too and keeps it hidden, and the model `<script>` tags in the template are still all loaded for every level.
 4. Real modules with imports, and a bundler (Vite), once stages 2 and 3 have removed the shared-scope dependencies.
 5. The desktop shell (Electron) and Steam.
 

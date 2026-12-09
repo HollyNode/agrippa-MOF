@@ -61,15 +61,17 @@ class Game:
         if os.environ.get('AGRIPPA_CHROME'): opts['executable_path'] = os.environ['AGRIPPA_CHROME']
         self.browser = await self._pw.chromium.launch(**opts)
         self.ctx = await self.browser.new_context(viewport={'width': 1300, 'height': 800}); self.page = await self.ctx.new_page()
+        # in software rendering the page can take a minute to build its scene before the load event (52 s on a Windows laptop)
+        self.page.set_default_navigation_timeout(240000); self.page.set_default_timeout(240000)
         self.page.on('pageerror', lambda e: self.errors.append(str(e)[:400]))
         self.base = serve(); return self
 
     async def __aexit__(self, *a):
         await self.browser.close(); await self._pw.stop()
 
-    async def open(self, begin=True):
-        """Load the title screen (skipping the opening) and, unless begin is False, start a new night."""
-        await self.page.goto(self.base + 'index.html?nointro'); await self.page.wait_for_function('window.G && G.SAVE', timeout=90000); await self.wait(3000)
+    async def open(self, begin=True, query='nointro'):
+        """Load the title screen (skipping the opening) and, unless begin is False, start a new night. query is the address's ?-part, e.g. 'level=valencia&at=quarry'."""
+        await self.page.goto(self.base + 'index.html?' + query); await self.page.wait_for_function('window.G && G.SAVE', timeout=90000); await self.wait(3000)
         if begin: await self.page.click('#begin'); await self.wait(2500); await self.skip_talk()
 
     async def wait(self, ms): await self.page.wait_for_timeout(ms)

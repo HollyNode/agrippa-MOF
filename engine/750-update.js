@@ -15,7 +15,7 @@ function update(dt, time){
     const m = Math.hypot(mx,mz), ox = player.pos.x, oz = player.pos.z;
     const gd = !!keys.KeyQ && player.sword && player.atkT < 0; if(gd && !player.guard) player.guardT = 0; player.guard = gd; if(gd) player.guardT += dt;
     if(m > 0){ mx /= m; mz /= m; const shift = (keys.ShiftLeft || keys.ShiftRight) && !(player.bleed > 0); if(shift && player.crouch) player.crouch = false; player.run = !!shift && !gd && player.atkT < 0;
-      const sp = (player.run ? 8.6 : 5.2) * (player.atkT >= 0 ? .45 : 1) * (gd ? .5 : 1) * (1 - .55*player.cr) * (dream.st ? dream.slow : 1);
+      const sp = (player.run ? 8.6 : 5.2) * (player.atkT >= 0 ? .45 : 1) * (gd ? .5 : 1) * (1 - .55*player.cr) * (dream.st ? dream.slow : 1) * (LV.slow ? LV.slow() : 1);
       player.pos.x += mx*sp*dt; player.pos.z += mz*sp*dt; player.walk += dt*sp*1.9;
       if(view === 'iso' && player.atkT < 0){ let d = Math.atan2(mx,mz) - player.yaw; d = Math.atan2(Math.sin(d),Math.cos(d)); player.yaw += d*Math.min(1,dt*14); } }
     else { player.walk = 0; player.run = false; }
@@ -26,6 +26,7 @@ function update(dt, time){
     else if(player.pos.y || player.hy){ player.pos.y = 0; player.hy = 0; }
     // attack
     player.atkCd -= dt; player.castCd -= dt;
+    if(wantAtk && LV.atk && LV.atk()) wantAtk = false; if(wantCast && LV.cast && LV.cast()) wantCast = false;
     if(wantAtk && player.atkCd <= 0 && !player.guard){
       if(player.sword || dream.arm){ player.swing = time - player.swingAt < 1.1 ? (player.swing+1)%3 : 0; player.swingAt = time; player.atkT = 0; player.atkCd = .46; player.hit = false; } else toast('You have no weapon. Earn one.', 1500);
     }
@@ -108,7 +109,7 @@ function update(dt, time){
     e.g.rotation.x = e.state === 'windup' ? -.35 : (e.state === 'recover' ? .3*(1-e.t/.7) : 0);
   }
 
-  runSeq(dt); updateCathedral(dt); updateScenes(dt, time); updateSeb(dt, time); updateLife(dt, time); updateBanter(dt); Amb.update(dt); if(place.key === 'print') updatePress(time);
+  runSeq(dt); updateCathedral(dt); updateScenes(dt, time); updateSeb(dt, time); for(const f of LV.tick) f(dt, time); updateLife(dt, time); updateBanter(dt); Amb.update(dt); if(place.key === 'print') updatePress(time);
   // fires
   pitStep(time); riverStep(time, dt);
   for(const f of fires){ const n = .82 + .18*Math.sin(time*11 + f.ph) * Math.sin(time*6.3 + f.ph*2) + .08*Math.sin(time*23 + f.ph); f.l.intensity = f.base*n*(f === keyFire ? 1-.72*keyAmt : 1); if(f === keyFire) key.intensity = f.base*n*.72*keyAmt; f.f.scale.y = .8 + n*.4; f.f.rotation.y += dt*3; }

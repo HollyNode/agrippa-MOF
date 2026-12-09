@@ -4,6 +4,10 @@
   "out": "game/index.html",
   "parts": [
     "engine/000-open.js",
+    {
+      "flag": "DEV"
+    },
+    "engine/005-level.js",
     "engine/010-core.js",
     "engine/020-music.js",
     "engine/030-renderer.js",
@@ -23,6 +27,10 @@
     {
       "data": "levels/cologne/data/voice.json",
       "as": "VOICE_COLOGNE"
+    },
+    {
+      "data": "levels/valencia/data/voice.json",
+      "as": "VOICE_VALENCIA"
     },
     "engine/220-dialogue-and-voice.js",
     "engine/230-cutscenes.js",
@@ -76,8 +84,17 @@
     "levels/cologne/770-intro-and-finale.js",
     "engine/780-perf-and-stats.js",
     "engine/790-guide.js",
+    {
+      "data": "levels/valencia/data/profiles",
+      "as": "PROFILES_VALENCIA"
+    },
+    "levels/valencia/fort/795-fort-places.js",
+    "levels/valencia/fort/796-fort-state-and-water.js",
+    "levels/valencia/fort/797-fort-crossbow.js",
+    "levels/valencia/fort/798-fort-orders.js",
     "engine/800-death-pause-settings.js",
     "engine/810-save.js",
+    "levels/valencia/820-valencia-start.js",
     "engine/999-close.js"
   ]
 }

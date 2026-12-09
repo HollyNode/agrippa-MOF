@@ -17,6 +17,7 @@ window.addEventListener('keydown', e => {
   if(trans.on && trans.ph === 0) return;
   if(e.code === 'KeyE'){ if(dlg.lines) advance(); else if(nearest) nearest.act(); }
   if(dlg.lines) return;
+  for(const f of LV.key) if(f(e)) return;
   if(e.code === 'KeyV' && (!dream.st || (dream.st === 4 && dream.ph === 1 && place.castle && !trans.on && !dlg.lines))) toggleView();
   if(e.code === 'KeyC'){ player.crouch = !player.crouch; }
   if(e.code === 'KeyB' && wolf.q) toggleCase();

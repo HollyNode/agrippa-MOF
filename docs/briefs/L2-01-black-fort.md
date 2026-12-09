@@ -81,7 +81,7 @@ Report first (see ground rules). Then build the smallest version of each that ma
 - The windlass creeps back unless someone holds it. Sebastian must be ordered to hold it while Agrippa crosses the walkway. If he is not holding it the level rises and the walkway floods again in about 20 seconds.
 - In scene 7 the same rule runs against the player: when he closes the water the level rises and the walkway floods behind him, so the only way up is the long way through B4.
 
-**C5. Block with the buckler.** Level 1 has a guard. Check what it does. Act I needs: a timed block that turns a blow and opens the enemy for one answer. Teach it with two on-screen prompts in the yard fight, then stop prompting.
+**C5. Block with the buckler.** Level 1 has a guard. Check what it does. Act I needs the block exactly as Level 1 has it (see the addendum of 5 December; the earlier words "one answer" were a drafting error). Teach it with two on-screen prompts in the yard fight, then stop prompting.
 
 **C6. First light.** Scene 8 is the first daylight in the game. A second sky and light state for B5 only: low warm sun from the east, long shadows, the night lamps out. Smoke columns inland, three or four, thin. Check the hatch pass and the materials in daylight and tell Matt what looks wrong; he expects some of it to.
 
@@ -161,3 +161,89 @@ Say plainly in the hand-back which of these ran, on what, and what was not check
 ## 4. Out of scope
 
 Riding, the great sword, Vila-rodona, the tower, the chase, Valencia, any recording, any new model, any change to Cologne, the Electron shell, and the merge to `main`.
+
+## 5. Addendum, 5 December 2026: decisions after the stage C report
+
+Where this section differs from anything above, this section wins.
+
+**Decided by Matt**
+
+| Matter | Decision |
+|---|---|
+| Order of work | Stage B before stage C. Done. |
+| Keys | R spans and switches to the crossbow. T orders Sebastian. No controller support in this brief; it is logged as a separate job. |
+| Stun or kill | From behind an unaware guard, E stuns and a strike kills. |
+| Aiming | Raising the crossbow puts the game in first person. No aiming in the overhead view. |
+| The block | Unchanged from Level 1: the 0.32 s window, the 1.4 s stagger, the same damage. No Level 2-only rule. |
+| Agrippa's lantern | It shutters when he crouches, visibly, and a shuttered lantern does not give him away. The stealth spaces get enough moonlight to play by. |
+| Ambush strike | Carried in by any profile that has it, with a one-line reminder and no re-teaching. |
+| Sebastian | Both profiles mark him as met. |
+| The Sigil | Cannot be cast while the crossbow is raised. Intended. |
+
+**Who dies**
+
+Nobody dies in Level 1, and Act I is where that changes, so the rule is narrow on purpose.
+
+- In the yard fight (scene 6) the garrison go down and yield, exactly as beaten men do in Level 1. None of them is killed by the player. They must be alive to surrender in `fort-08`.
+- The only men Agrippa can kill in this act are the six guards inside the fort (space B4), and only by the player's deliberate strike from behind. `fort.kills` counts those and nothing else.
+
+**Checks: how often**
+
+The rule in section 0 was heavier than it needed to be. Use this instead.
+
+- After a visual change: one targeted load of the checkpoint concerned (for example `check_l2_load.py quarry:thorough`) and a still frame.
+- At the end of each system in stage C, and before every commit: `npm run check`, the four Cologne checks, and the full `check_l2_load.py`.
+- Run them with `AGRIPPA_GPU=1` on Matt's machine. Headless software rendering takes about half an hour for the full set.
+
+**Sebastian's barks (provisional)**
+
+On-screen text only, in the existing form. These are new lines. They are drafts from the design chat and wait for Matt's approval; build with them so the orders can be tested.
+
+| Order | Bark |
+|---|---|
+| Wait here | Sebastian: "I'll keep here." |
+| Follow | Sebastian: "With you." |
+| Hold that | Sebastian: "I have it." |
+| Cannot do it | Sebastian: "I can't reach that." |
+
+**Open, for Matt**
+
+1. Compass. The spaces were built as section 2 wrote them, which does not match Tarragona: the fort stands at the upper town's high northern corner, with the city and the sea to the south and east and the country inland to the north and west. The design chat recommends turning the spaces to the real map while they are still grey boxes. Do not turn them until Matt says.
+2. The contents of the two carry-over profiles. List the named state each draft holds, with values, for Matt to take to the design chat.
+3. The three placeholder names, the wall's lore text, and Monsieur, as in section 3.
+
+## 6. Addendum, 5 December 2026 (evening): Matt's confirmations
+
+- **Who dies: confirmed.** Agrippa can kill only the six guards inside the fort. Everyone else he beats is incapacitated or too hurt to go on, as in Level 1.
+- **Sebastian's four barks: approved** as written in section 5. They are no longer provisional.
+- **Compass: turn the spaces to the real map.** The fort is at the upper town's high northern corner. City and sea lie to the south and east; the country is inland to the north and west. So: the quarry sees the city's silhouette to the south-west, not the north; the strip under the wall runs along the wall's outer, northern face; the parapet looks south and east over the roofs to the sea, where the sun rises in scene 8, and the smoke of the rising is inland, behind him, to the north and west. Sizes and layouts do not change. The design chat read Matt's reply as agreement to this; if he tells you otherwise, he is right.
+- **Compaction.** Act I and Act II stay compact. Valencia itself (Act III) will be a larger map than anything so far; do not carry Act I's scale assumptions into it.
+
+## 7. Addendum, 5 December 2026 (night): Matt's first walk through the grey boxes
+
+Matt walked the five spaces on localhost. The quarry's first frame, the scale and both views are approved as a start. Load time is fine.
+
+**Blocker: the undercroft cannot be left.** Matt could not get past "three boxes and a barrel" to reach the stair, so the yard and parapet are unwalked. Reading `levels/valencia/fort/795-fort-places.js`, both doorways in the wall at x = X+6 look blocked by their own dressing:
+
+- The stores doorway (z -3.2 to -2): the crates at (X+7, -2.6) and (X+7, -1.6) stand 0.45 from the wall, directly across the opening.
+- The guardroom doorway (z 1.9 to 3.1): the barrels at (X+4.8, 3.3) and (X+5.2, 2.5) stand across it on the undercroft side.
+
+Confirm that by walking it, then clear both doorways with at least 1.2 of free width through each. Add a walk-through to the checks: from the hatch to the yard door on foot, by each doorway, with no teleport. A load check cannot catch this kind of fault.
+
+**More cover inside the fort.** Matt wants more places for Agrippa to hide under and behind. In B4 add, still in grey:
+
+- Two alcoves off the undercroft, deep enough to stand in out of a sight line.
+- Barrel and crate stacks placed as cover along both routes, not across them.
+- The space under the stair, open and enterable.
+- Something to get under in the guardroom (the cots) and something to get behind in the stores (the shelves, pulled off the wall).
+- Keep two complete routes from the hatch to the stair: through the stores and through the guardroom.
+
+Scale note from Matt: the spaces feel right empty and may feel small once people are in them. Do not enlarge anything yet; judge again when the six guards are in.
+
+**The cistern.** Its parts are hard to read in grey. Leave that to the art pass. See the open question below before building C4.
+
+**Not yet judged:** whether the bell rope and a sentry's lamp can be hit from the path (wait for the crossbow), and the yard's size (blocked by the fault above).
+
+**Open, for Matt, before C4**
+
+Wading. Matt likes the player trying to push through the water to the ladder. Proposal from the design chat: with the cistern full the water is over Agrippa's head and he is turned back; once it is partly lowered he can wade the walkway, slowly and loudly, which the guards above can hear; fully lowered, he walks it dry and silent. That gives an impatient player a risky shortcut. Not agreed. Build C4 as section 2 has it unless Matt says yes.

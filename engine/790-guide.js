@@ -2,7 +2,7 @@ const Guide = (() => { const way = $('way'), tipEl = $('tip'), v = new THREE.Vec
   let seen = {}; try { seen = JSON.parse(localStorage.getItem('agrippaTips') || '{}'); } catch(e){}
   const P = (place, x, z, label) => ({ place, x, z, label });
   // the same order of precedence as the task panel
-  function objective(){ if(SAVE.inDream() || dream.st === 4 || document.body.classList.contains('dreaming')) return null; let o = null; const q = Q[stage] && Q[stage][2] ? Q[stage][2]() : null;
+  function objective(){ if(LEVEL.key !== 'cologne') return null; if(SAVE.inDream() || dream.st === 4 || document.body.classList.contains('dreaming')) return null; let o = null; const q = Q[stage] && Q[stage][2] ? Q[stage][2]() : null;
     if(stage === 3){ let best = null, bd = 1e9; for(const e of enemies){ if(e.boss || e.kind || e.dead) continue; const d = e.pos.distanceTo(player.pos); if(d < bd){ bd = d; best = e; } } if(best) o = P('town', best.pos.x, best.pos.z, 'a shade'); }
     else if(q) o = P('town', q.x, q.z, Q[stage][0]);
     if(stair > 0 && stair < 3) o = P('town', 34.4, 20.4, 'The ferry stair');

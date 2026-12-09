@@ -23,6 +23,7 @@ levels/cologne/town/    the streets
 levels/cologne/places/  interiors
 levels/cologne/dream/   the Poenari dream
 levels/cologne/data/    voice.json: recordings and their timings
+levels/valencia/        Level 2: fort/ is Act I; data/ holds voice.json and the carry-over profiles
 shared/                 Agrippa himself; the interior kit
 src/                    index.template.html and build-order.json
 tools/                  build.mjs, serve.mjs, voice-status.mjs, model converters, tests/
@@ -38,6 +39,7 @@ docs/briefs/            build briefs written from the design bible; each is the 
 | --- | --- |
 | `npm run build` | Writes `game/index.html` from the parts in `src/build-order.json` |
 | `npm run check` | Builds in memory, syntax-checks, says whether it matches `game/index.html` |
+| `npm run release` | Writes `game/index.html` with the development switches off (`DEV = false`) |
 | `npm run serve` | Serves `game/` at http://localhost:8000 with byte ranges, which audio seeking needs |
 | `npm run voice` | Rewrites `docs/RECORDING-STATUS.md` |
 | `python tools/tests/check_*.py` | Load, save, death and voice checks. See `tools/tests/README.md` |
@@ -80,6 +82,8 @@ Agrippa's third-person poses are in `shared/740-agrippa-pose.js`. The first-pers
 ## Debugging
 
 `G.ev('<code>')` in the browser console runs code inside the game's scope: `G.ev('travel("prison", PRX, 1.2, 0)')`, `G.ev('player.hp = 5')`. Add `?nointro` to the address to skip the opening. `F3` shows the frame-rate readout.
+
+Development switches, honoured only while `DEV` is true (`engine/005-level.js`): `?level=valencia` plays Level 2 (absent or `cologne` is Level 1), `&at=<checkpoint>` starts at a checkpoint (Act I: `quarry arms wall water inside gate word light`), `&profile=<name>` carries in a player from `levels/valencia/data/profiles/<name>.json`. Example: `?level=valencia&at=quarry&profile=thorough`. Each level keeps its own save.
 
 ## Branches
 

@@ -116,6 +116,8 @@
   #dialog .more{text-align:right;font-size:13px;color:var(--parch-dim);font-style:italic;margin-top:6px}
   #bars div{position:absolute;width:54px;height:6px;border:1px solid var(--parch-dim);background:#1d1611;transform:translate(-50%,-50%)}
   #bars div i{display:block;height:100%;background:var(--parch)}
+  #xb{position:absolute;left:50%;bottom:136px;transform:translateX(-50%);display:none;text-align:center;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--parch);text-shadow:0 1px 3px #000;pointer-events:none}
+  #xb i{display:block;width:120px;height:3px;margin:5px auto 0;background:rgba(0,0,0,.4)} #xb i b{display:block;height:100%;width:0;background:var(--parch)}
   #cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border:1px solid var(--parch);border-radius:50%;display:none}
   /* ---- the opening ---- */
   #intro{position:fixed;inset:0;z-index:60;background:#050403;display:none;align-items:center;justify-content:center;overflow:hidden;color:var(--parch);cursor:pointer;transition:opacity 1.6s ease, background 2.4s ease}

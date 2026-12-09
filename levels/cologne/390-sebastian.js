@@ -3,7 +3,7 @@ const seb = { g:robed({robe:M.cloth, hat:M.red, hatR:.3, tall:1}), cd:0, away:tr
 seb.arm = new THREE.Group(); seb.arm.position.set(-.34,1.4,0); seb.g.add(seb.arm); box(.07,.8,.03,L(0xd8d4c8),0,-.55,.3,seb.arm).rotation.x = Math.PI/2.4;
 seb.g.visible = false; seb.g.position.set(-31,0,55.5);
 function updateSeb(dt, time){
-  if(!metSeb || fin.done) return; if(place.key !== 'town' && !place.follow){ seb.away = true; return; }
+  if(!metSeb || fin.done) return; if(LV.seb && LV.seb(dt, time)) return; if(place.key !== 'town' && !place.follow){ seb.away = true; return; }
   { const grp = place.key === 'town' ? town : place.group; if(seb.g.parent !== grp){ grp.add(seb.g); seb.away = true;
     // he was made inside whichever place was being built at the time, and Perf froze his matrix there; moved, he must be redrawn where he stands
     seb.g.traverse(o => { o.matrixAutoUpdate = true; }); } }

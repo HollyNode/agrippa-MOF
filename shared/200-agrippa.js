@@ -47,12 +47,14 @@ const FPA = window.RIG_ARMR && window.RIG_ARML ? (() => { const V3 = THREE.Vecto
     B[0].position.copy(E).multiplyScalar(1/s); B[0].quaternion.copy(Q0); B[1].position.copy(a.r1).multiplyScalar(k); B[a.hb].quaternion.copy(Q2).invert().multiply(Qh); };
   const CAST = new Q4().setFromRotationMatrix(new M4().makeBasis(new V3(.97,0,-.24), new V3(-.08,.94,-.33).normalize(), new V3().crossVectors(new V3(.97,0,-.24), new V3(-.08,.94,-.33)).normalize())).normalize().multiply(AL.frameI).multiply(AL.qH0);
   const G = new V3(), Qh = new Q4(), HR = new V3(.4,-.75,-.12), HL = new V3(-.4,-.75,-.12); let lk = 0, lg = 0;
-  const update = (dt, time) => { const fp = view === 'fp', sp = fp && raduFP.visible, sw = fp && !sp && swordFP.visible && (player.dk || 0) > .03, cast = fp && !sp && player.sigil && player.castCd > .16;
+  const update = (dt, time) => { const fp = view === 'fp', sp = fp && raduFP.visible, xb = fp && !sp && typeof XB !== 'undefined' && XB.up, sw = fp && !sp && !xb && swordFP.visible && (player.dk || 0) > .03, cast = fp && !sp && player.sigil && player.castCd > .16;
     lk += ((cast || sp ? 1 : 0) - lk)*Math.min(1, dt*(cast ? 20 : 8)); lg += ((sp ? 1 : 0) - lg)*Math.min(1, dt*10);
-    AR.R.root.visible = sw || sp; AL.R.root.visible = fp && lk > .02;
-    if(AR.R.root.visible){ const item = sp ? raduFP : swordFP; hand(AR, 1.3, .9, -.9); G.set(0, sp ? -.05 : 0, 0).applyQuaternion(item.quaternion).add(item.position); Qh.copy(item.quaternion).multiply(AR.grip); place(AR, G, Qh, HR); }
+    AR.R.root.visible = sw || sp || xb; AL.R.root.visible = fp && (lk > .02 || xb);      // the crossbow (Level 2) takes both hands
+    if(AR.R.root.visible && xb){ hand(AR, 1.25, .85, -.9); XB.hand('r', G, Qh); Qh.multiply(AR.grip); place(AR, G, Qh, HR); }
+    else if(AR.R.root.visible){ const item = sp ? raduFP : swordFP; hand(AR, 1.3, .9, -.9); G.set(0, sp ? -.05 : 0, 0).applyQuaternion(item.quaternion).add(item.position); Qh.copy(item.quaternion).multiply(AR.grip); place(AR, G, Qh, HR); }
     if(AL.R.root.visible){ const e = lk*lk*(3 - 2*lk);
-      if(sp || lg > .5){ hand(AL, 1.3, .9, .9); G.set(0,.3,0).applyQuaternion(raduFP.quaternion).add(raduFP.position); G.y -= (1 - e)*.9; Qh.copy(raduFP.quaternion).multiply(AL.grip); }
+      if(xb){ hand(AL, 1.25, .85, .9); XB.hand('l', G, Qh); Qh.multiply(AL.grip); }
+      else if(sp || lg > .5){ hand(AL, 1.3, .9, .9); G.set(0,.3,0).applyQuaternion(raduFP.quaternion).add(raduFP.position); G.y -= (1 - e)*.9; Qh.copy(raduFP.quaternion).multiply(AL.grip); }
       else { hand(AL, .1 + .5*(1 - e), .1, 0); G.set(-.15 + (cast ? Math.sin(time*31)*.004 : 0), -.1 - (1 - e)*.9, -.52 - e*.05); Qh.copy(CAST); }
       place(AL, G, Qh, HL); } };
   return { update, AR, AL }; })() : null;

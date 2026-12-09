@@ -9,7 +9,7 @@ const media = src => BLOB[src] || src;
 // fetched one at a time with a breath between, so the first minute is not spent fighting the downloads; the files for later in the night wait until play has settled
 (() => { const get = f => { LOADED.busy = true; return fetch(f).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { BLOB[f] = URL.createObjectURL(b); }).catch(() => {}).then(() => { LOADED.n++; LOADED.busy = false; }); };
   const idle = (fn, ms) => setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout:3000 }) : fn()), ms);
-  let i = 0, j = 0; const next = () => { if(i < MEDIA.length){ get(MEDIA[i++]).then(() => idle(next, 250)); } else if(j < MEDIA2.length){ if(!started || performance.now() < late0){ setTimeout(next, 2000); return; } get(MEDIA2[j++]).then(() => idle(next, 1200)); } }; let late0 = Infinity; const arm = setInterval(() => { if(started){ late0 = performance.now() + 75000; clearInterval(arm); } }, 500); setTimeout(next, 1500); })();
+  let i = 0, j = 0; const next = () => { if(i < MEDIA.length){ get(MEDIA[i++]).then(() => idle(next, 250)); } else if(j < MEDIA2.length){ if(!started || performance.now() < late0){ setTimeout(next, 2000); return; } get(MEDIA2[j++]).then(() => idle(next, 1200)); } }; let late0 = Infinity; if(LEVEL.key !== 'cologne') return; const arm = setInterval(() => { if(started){ late0 = performance.now() + 75000; clearInterval(arm); } }, 500); setTimeout(next, 1500); })();
 function setSrc(a, src){ if(a.dataset.src !== src){ a.src = media(src); a.dataset.src = src; } a.muted = false; return a; }
 function bless(){ for(const t of ['voice','clip','banter','nar']){ const a = aud(t); if(a.blessed || a.dataset.src) continue; a.blessed = true; try { a.muted = true; a.dataset.src = 'sil'; a.src = SIL; const p = a.play(); if(p && p.then) p.then(() => { if(a.dataset.src === 'sil'){ a.pause(); a.dataset.src = ''; a.muted = false; } }).catch(() => { if(a.dataset.src === 'sil'){ a.dataset.src = ''; a.muted = false; a.blessed = false; } }); } catch(e){} } }
 window.addEventListener('pointerdown', bless, true); window.addEventListener('keydown', bless, true); window.addEventListener('touchend', bless, true);
@@ -17,7 +17,8 @@ let voiceEl = null;
 function stopVoice(){ if(voiceEl){ voiceEl.pause(); } dlg.voice = null; Music.duck(false); }
 // Every conversation has an id. Its recording, if it has one, is looked up by that id in the level's voice data (levels/<level>/data/voice.json);
 // a recording passed in the call wins, which is how the few conversations whose audio depends on the state of the game still choose theirs.
-function say(id, lines, done, voice){ if(typeof id !== 'string'){ voice = done; done = lines; lines = id; id = null; } if(voice === undefined && id) voice = VOICE_COLOGNE[id];
+const VOICES = { cologne:VOICE_COLOGNE, valencia:VOICE_VALENCIA };
+function say(id, lines, done, voice){ if(typeof id !== 'string'){ voice = done; done = lines; lines = id; id = null; } if(voice === undefined && id) voice = VOICES[LEVEL.key][id];
   dlg.id = id; dlg.lines = lines; dlg.i = 0; dlg.done = done; dlg.voice = null;
   if(voice){ try { if(!voiceEl){ voiceEl = aud('voice');
         voiceEl.addEventListener('timeupdate', () => { const v = dlg.voice; if(!v || !dlg.lines) return; const nx = v.cues[dlg.i+1]; if(nx !== undefined && voiceEl.currentTime >= nx - .05) advance(true); });
