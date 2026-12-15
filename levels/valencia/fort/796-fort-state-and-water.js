@@ -3,7 +3,7 @@
    the rest is the act's own working state. Visuals are set from it every frame, so a save taken up again looks right without further work. */
 const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
   lv:1, p:0, route:null, sA:false, sB:false, pit:0, loud:false, gateUp:0,      // the water: level, penstock opening, the first sluice opened, each sluice, the counterweight pit, the ditch heard; the gate
-  xbow:false, buckler:false, brig:false, bolts:0, held:null };                 // the arms from Ruprecht's wagon (scene 2), and what Sebastian holds
+  xbow:false, buckler:false, brig:false, bolts:0, held:null, blockTips:0 };                 // the arms from Ruprecht's wagon (scene 2), and what Sebastian holds
 { const Cn = FORT.c, Y = FORT.y, L2 = LEVEL.key === 'valencia';
   const R = { drain:.067, rise:.0285, creep:.2, crank:.5 };                    // per second: level fall at full opening, level rise when shut, penstock creep back, cranking
   const flooded = () => Cn.yAt(fort.lv) > Cn.walkY - .05;                      // above the walkway (level .77 or more)

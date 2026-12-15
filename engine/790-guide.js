@@ -56,6 +56,8 @@ const Guide = (() => { const way = $('way'), tipEl = $('tip'), v = new THREE.Vec
     if(e.code === 'KeyV') tip('view', true); if(e.code === 'KeyE') tip('act', true); if(e.code === 'KeyQ') tip('guard', true); if(e.code === 'KeyF') tip('sigil', true); if(e.code === 'KeyC') tip('crouch', true); if(e.code === 'KeyJ' || e.code === 'Tab') tip('book', true); if(e.code === 'Space') tip('strike', true); if(e.code === 'Escape' || e.code === 'KeyP') tip('pause', true); }, true);
   window.addEventListener('pointerdown', () => { if(started && player.sword) tip('strike', true); }, true); tm.addEventListener('click', () => map(false));
   let ht = 0; function step(real){ if(!started || ended) return; stepWay(real); stepTips(real); if((ht -= real) <= 0){ ht = .5; hints(); if(mapOn) drawMap(); } }
-  return { step, show, map, objective, hop, get mapOn(){ return mapOn; }, reset(){ seen = {}; try { localStorage.removeItem('agrippaTips'); } catch(e){} } }; })();
+  // a prompt shown again on purpose, seen or not (Level 2's block lesson in the yard): the same words, for a few seconds
+  function prompt(k, secs){ tipK = k; tipT = secs || 4; tipEl.innerHTML = TIPS[k]; tipEl.classList.add('on'); }
+  return { step, show, map, objective, hop, prompt, get mapOn(){ return mapOn; }, reset(){ seen = {}; try { localStorage.removeItem('agrippaTips'); } catch(e){} } }; })();
 
 /* ================= death: he falls, the picture drains, and the night goes back to where it was last kept ================= */

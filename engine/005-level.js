@@ -12,4 +12,5 @@ const LEVEL = (() => { const LEVELS = ['cologne', 'valencia'], q = new URLSearch
 //   atk(), cast()   a strike or a cast is wanted; return true to take it (the crossbow, raised, takes both)
 //   slow()          a multiplier on Agrippa's walking speed (spanning the crossbow holds him still)
 //   seb(dt, time)   Sebastian under a level's orders; return true and Level 1's following is skipped that frame
-const LV = { tick:[], key:[], atk:null, cast:null, slow:null, seb:null };
+//   look()          a multiplier on turning with the mouse, first person (the crossbow's zoom slows it)
+const LV = { tick:[], key:[], atk:null, cast:null, slow:null, seb:null, look:null };

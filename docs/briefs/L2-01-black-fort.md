@@ -247,3 +247,52 @@ Scale note from Matt: the spaces feel right empty and may feel small once people
 **Open, for Matt, before C4**
 
 Wading. Matt likes the player trying to push through the water to the ladder. Proposal from the design chat: with the cistern full the water is over Agrippa's head and he is turned back; once it is partly lowered he can wade the walkway, slowly and loudly, which the guards above can hear; fully lowered, he walks it dry and silent. That gives an impatient player a risky shortcut. Not agreed. Build C4 as section 2 has it unless Matt says yes.
+
+## 8. Addendum, 14 December 2026: Matt's play of the water, the crossbow and the yard
+
+Matt played C1, C3 and C4 and walked the yard. All four work. His notes, with the design chat's reading of each. Where a number or a key is given it is a starting point; say what you chose.
+
+**8.1 The crossbow: a dynamic crosshair and a modest zoom**
+
+Matt: "needs fine-tuning, needs a dynamic cross-hairs system, that has a modest zoom function."
+
+- *The crosshair shows the shot's spread.* Four ticks that sit close when he is steady and open out when he is not. Widest just after spanning and while moving; tighter standing still; tightest crouched and still. The bolt lands somewhere inside the ticks, so what the player sees is true.
+- *It settles.* After he stops, the ticks close over about a second. A patient shot is an accurate one, which is what Ruprecht says of him in `fort-04`.
+- *It tells him what he is on.* The crosshair changes, in shape and not only in colour, when it is over something a bolt can affect: a man, a lamp, a taut rope. Nothing else in the world gets this.
+- *It shows the drop.* A small second mark below the centre at long range, so he learns to hold over without a lesson.
+- *Zoom.* Holding a second control while the bow is raised narrows the view modestly, about a quarter to a third, and slows turning to match. No scope, no vignette, no change of speed for the bolt. Propose the control; the right mouse button is the obvious one if it is free.
+- No crosshair when the bow is not raised or not spanned.
+
+**8.2 The sentries' lamps**
+
+Matt: "requires more work, distinction and details." The lamp is a target the player must find at night from below, so it has to read at a glance.
+
+- Give it a shape of its own: a lantern on a short pole, carried, swinging a little with the walk.
+- Give it a pool: its light falls on the walk, on the sentry and down the wall face, and the pool moves with him. This is also how the player reads where the sentry can see.
+- Give it a state the player can see. Lit; hit (glass breaks, the light goes, a sound); and what the sentry does next. Proposal: he stops, swears under his breath (a sound, no words to record), and after a while goes to relight it at the corner brazier, which takes him off his beat. That makes the shot a tool for opening a gap, not only for dimming a man.
+- Each of the three sentries should be tellable from the others at a distance, by gait or by the lamp's height.
+
+**8.3 The sluices and the windlass**
+
+Matt: they work "but could use more details." He said earlier that the cistern's parts are hard to read.
+
+- Each control should look like what it does: a wheel or a bar on each sluice, a drum and rope on the windlass, and the two sluices different enough to tell apart without a label.
+- Show the water answering: it moves at the mouth of whichever sluice is open, the surface falls against a stained line on the wall, and the sound differs between the quiet way and the loud way.
+- Show the consequence across the room: the walkway coming clear, the ladder's wet rungs, the counterweight lifting in its pit.
+
+**8.4 The yard**
+
+Matt: "large enough but could use more objects and spaces for fun interactivity and gameplay." Do not enlarge it. Fill it, keeping the centre open for the fight. Candidates, for Matt to choose from before anything is built:
+
+- A well head with a windlass and bucket.
+- A lean-to stable with two stalls.
+- A small forge or armourer's bench with a rack of pole arms.
+- A cart, standing loaded.
+- A brazier at the gate and one at the foot of the parapet stair.
+- A chapel niche in the wall with a lamp.
+- A stack of barrels and sacks by the strongroom.
+- A washing trough.
+
+Uses in play, also for Matt to choose: cover and height for the fight; things a bolt can act on (a brazier knocked over, a rope holding a load); things to examine for lore; places for the garrison to be standing when they yield.
+
+**Order.** 8.1 next, since the crossbow is already built and the rest of the act leans on it. 8.2 belongs with C2 (stealth). 8.3 can go any time. 8.4 waits for Matt's choices.

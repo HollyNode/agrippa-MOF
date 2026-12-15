@@ -29,7 +29,7 @@ window.addEventListener('keyup', e => keys[e.code] = false);
 window.addEventListener('blur', () => { for(const k in keys) keys[k] = false; });
 canvas.addEventListener('mousemove', e => {
   mouse.set(e.clientX/window.innerWidth*2-1, -(e.clientY/window.innerHeight*2-1));
-  if(view === 'fp' && document.pointerLockElement === canvas){ player.yaw -= e.movementX*.0024; pitch = clamp(pitch - e.movementY*.0022, -1.2, 1.2); }
+  if(view === 'fp' && document.pointerLockElement === canvas){ const lk = LV.look ? LV.look() : 1; player.yaw -= e.movementX*.0024*lk; pitch = clamp(pitch - e.movementY*.0022*lk, -1.2, 1.2); }
 });
 canvas.addEventListener('mousedown', e => {
   if(!started || ended || dlg.lines || modal || trans.on && trans.ph === 0) return;
