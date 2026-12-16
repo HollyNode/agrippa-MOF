@@ -34,6 +34,7 @@ async def main():
         for name in names:
             g.errors.clear()
             await g.open(query='level=valencia&at=inside&profile=thorough'); await g.wait(1500)
+            await g.ev("FORT.watchOff = true")   # the guards would stop him; this checks the floor plan, check_l2_watch the guards
             await g.ev(f"({WALKER})({[list(p) for p in ROUTES[name]]})")
             t0 = time.time(); r = None
             while time.time() - t0 < 600:

@@ -296,3 +296,15 @@ Matt: "large enough but could use more objects and spaces for fun interactivity 
 Uses in play, also for Matt to choose: cover and height for the fight; things a bolt can act on (a brazier knocked over, a rope holding a load); things to examine for lore; places for the garrison to be standing when they yield.
 
 **Order.** 8.1 next, since the crossbow is already built and the rest of the act leans on it. 8.2 belongs with C2 (stealth). 8.3 can go any time. 8.4 waits for Matt's choices.
+
+## 9. Addendum, 15 December 2026: after the stealth build (C2)
+
+**9.1 Correction: every player can kill.** C2 lets a strike from behind kill only if the profile learned the ambush in Cologne. That takes the act's one moral choice away from any player who did not, and for him `fort-10` would always play. Matt's decision in section 5 was "from behind an unaware guard, E stuns and a strike kills", with no condition. The design chat's line about the ambush in section 5 was loosely put and is the cause. Make the strike from behind an unaware guard kill for every profile. The ambush strike carried in from Cologne keeps whatever it does in an open fight; it is not what makes the kill possible.
+
+**9.2 The reminder's wording.** "E only stuns" leans on the player. Say both plainly and let him choose. Proposed text, shown once on entering the fort, to every profile: "From behind, unseen: E stuns. A strike kills." Matt may reword it.
+
+**9.3 Confirmed as built**, unless Matt says otherwise after playing: a bolt that strikes a sentry gets Agrippa caught (the sentries are not among the men he can kill); guards beaten in an open fight are down and alive and count in neither counter; no crouch is needed for the kill; the small dark patch and nothing more.
+
+**9.4 Proposal, not yet agreed: Sebastian stays on the windlass.** The windlass creeps back unless held, and the gate can only be raised with the cistern low. So through scenes 5 and 6 Sebastian should still be below, holding it, and come up into the yard with the company once the gate is open. That also removes the oddity of six guards ignoring a second man in their undercroft. Say how it works now, and do not change it until Matt agrees.
+
+**9.5 For Matt to judge in play:** the sight and hearing ranges, how forgiving the meter is, and whether an alerted guard calling everyone within 9 m empties the fort onto him.
