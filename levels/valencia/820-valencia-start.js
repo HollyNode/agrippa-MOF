@@ -12,7 +12,7 @@ if(LEVEL.key === 'valencia'){
     if(p.ward === 'pentacle'){ player.ward = .75; $('gWard').textContent = 'The Abbot\'s Pentacle'; } else if(p.ward === 'tooth'){ player.ward = .85; $('gWard').textContent = 'A wolf\'s tooth'; }
     if(p.keepsake === 'rue'){ player.token = true; $('gKeep').textContent = 'A sprig of rue'; }
     player.letter = !!p.letter; player.rubbing = !!p.rubbing; dream.done = !!p.dream; lib.alc = !!p.library; player.coin = p.coin || 0; player.flask = p.flask || 0;
-    player.ambush = !!p.ambush;                                         // learned in the dream; the reminder comes with the first stealth (stage C)
+    player.ambush = !!p.ambush;                                         // learned in the dream; it is not what lets him kill in the fort (brief 9.1)
     if(p.seb){ metSeb = true; seb.g.visible = true; seb.away = true; } };   // Sebastian is in the main story, so every profile has met him
   let cpName = LEVEL.at || 'quarry'; if(!FORT.checkpoints[cpName]){ console.warn('No checkpoint called "' + cpName + '". Starting at quarry.'); cpName = 'quarry'; }
   const cp = FORT.checkpoints[cpName];

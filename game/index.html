@@ -6302,7 +6302,7 @@ const Guide = (() => { const way = $('way'), tipEl = $('tip'), v = new THREE.Vec
   function map(on){ if(on === mapOn) return; if(on){ if(SAVE.inDream() || dream.st === 4){ toast('There is no plan of this country.', 2200); return; } if(dlg.lines || modal || trans.on) return; } mapOn = on; modal = on; tm.classList.toggle('on', on); if(on){ if(document.pointerLockElement) document.exitPointerLock(); drawMap(); tip('way', true); } }
   // prompts: each key once, when it is first wanted
   const TIPS = { move:'<kbd>WASD</kbd>walk <i>·</i> <kbd>Shift</kbd>run <i>·</i> <kbd>Wheel</kbd>nearer and farther', act:'<kbd>E</kbd>speak, open, take up', view:'<kbd>V</kbd>see through his eyes <i>— click to take the mouse</i>', way:'<kbd>X</kbd>which way <i>·</i> <kbd>N</kbd>plan of the town', strike:'<kbd>Click</kbd>or<kbd>Space</kbd>strike',
-    guard:'<kbd>Q</kbd>hold to guard <i>— raised at the last moment, it turns the blow</i>', sigil:'<kbd>F</kbd>the Sigil of Mars <i>— it spends spirit</i>', crouch:'<kbd>C</kbd>crouch <i>— keep out of their sight</i>', ambush:'<kbd>Click</kbd>from behind, unseen <i>— it kills;</i> <kbd>E</kbd>only stuns', book:'<kbd>J</kbd>journal <i>·</i> <kbd>Tab</kbd>what he carries', pause:'<kbd>Esc</kbd>pause and settings <i>— the night is kept at every door</i>' };
+    guard:'<kbd>Q</kbd>hold to guard <i>— raised at the last moment, it turns the blow</i>', sigil:'<kbd>F</kbd>the Sigil of Mars <i>— it spends spirit</i>', crouch:'<kbd>C</kbd>crouch <i>— keep out of their sight</i>', takedown:'From behind, unseen: <kbd>E</kbd>stuns. A strike kills.', book:'<kbd>J</kbd>journal <i>·</i> <kbd>Tab</kbd>what he carries', pause:'<kbd>Esc</kbd>pause and settings <i>— the night is kept at every door</i>' };
   function tip(k, done){ if(done){ if(!seen[k]){ seen[k] = 1; try { localStorage.setItem('agrippaTips', JSON.stringify(seen)); } catch(e){} } if(tipK === k) tipT = Math.min(tipT, .3); return; } if(seen[k] || tipK) return; tipK = k; tipT = 9; tipEl.innerHTML = TIPS[k]; tipEl.classList.add('on'); }
   function stepTips(dt){ if(tipK){ tipT -= dt; if(tipT <= 0 || dlg.lines || modal){ if(tipT <= 0) tip(tipK, true); tipEl.classList.remove('on'); if(tipT <= 0) tipK = null; else if(dlg.lines || modal){ tipK = null; } } return; }
     if(dlg.lines || modal || trans.on || Death.on) return; clock += dt; if(lx !== null) moved += Math.hypot(player.pos.x-lx, player.pos.z-lz); lx = player.pos.x; lz = player.pos.z; if(moved > 4) tip('move', true);
@@ -6840,7 +6840,7 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
    Noise matters: running, and the water let into the ditch (fort.loud, from C4).
    On the wall a sentry cannot reach Agrippa: if one sees him fully the night starts again at the east end of the path (Matt, 15 Dec).
    Inside, an alerted guard fights, as Level 1's men do, and calls the others near him.
-   From behind an unaware guard (or over a sleeping one) E stuns him, and a strike kills him if Agrippa learned the ambush in Cologne.
+   From behind an unaware guard (or over a sleeping one) E stuns him and a strike kills him, for every player (brief 9.1). The ambush learned in Cologne plays no part here.
    Only these six can die in the act, and only that way. fort.kills and fort.stuns count those.
    The sentries' lamps (8.2): a lantern on a short pole held out over the parapet, its pool on the wall face and the ground below, which is where he can see.
    A lamp shot out: he stops, swears (a sound, still to come from Matt), and goes to relight it at the corner brazier, off his beat.
@@ -6949,14 +6949,14 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
   function stain(e){ if(e.stain) return; const s = e.stain = new THREE.Mesh(new THREE.CircleGeometry(.55, 16), new THREE.MeshBasicMaterial({ color:0x2a0c08, transparent:true, opacity:.75, depthWrite:false }));
     s.rotation.x = -Math.PI/2; s.position.set(e.pos.x + (e.w.kind === 'sleep' ? -.5 : 0), .015, e.pos.z); places.fortInside.group.add(s); }
   for(const e of watch) if(e.w.kind !== 'sentry') interactables.push({ place:'fortInside', pos:e.pos, r:1.6, on:() => !FORT.watchOff && behind(e), label:() => 'Stun him', act(){ takeDown(e, false); } });
-  // a strike: from behind an unaware guard, and only if he learned the ambush, it kills; otherwise it is a blow, and the guard turns to fight
+  // a strike: from behind an unaware guard it kills; from anywhere else it is a blow, and the guard turns to fight
   const prevAtk = LV.atk;
   LV.atk = () => { if(prevAtk && prevAtk()) return true; if(!L2 || FORT.watchOff || place.key !== 'fortInside' || !player.sword || player.atkCd > 0 || player.guard) return false;
     const f = fwd(); let best = null, bd = 9;
     for(const e of watch){ if(e.dead || e.w.kind === 'sentry') continue; const vx = e.pos.x - player.pos.x, vz = e.pos.z - player.pos.z, d = Math.hypot(vx, vz); if(d > 2.4 || (d > .9 && (vx*f.x + vz*f.z)/d < .3)) continue;
       if(d < bd){ bd = d; best = e; } }
     if(!best) return false;
-    if(player.ambush && behind(best)){ player.swing = 0; player.swingAt = performance.now()/1000; player.atkT = 0; player.atkCd = .46; player.hit = true; setTimeout(() => { if(!best.dead) takeDown(best, true); }, 140); return true; }
+    if(behind(best)){ player.swing = 0; player.swingAt = performance.now()/1000; player.atkT = 0; player.atkCd = .46; player.hit = true; setTimeout(() => { if(!best.dead) takeDown(best, true); }, 140); return true; }
     if(best.w.mode !== 'alert') alert(best); return false; };
   // a bolt does what a blow does to a guard; a sentry struck cries out
   for(const e of watch) e.onBolt = (pt, d) => { if(e.w.kind === 'sentry') return caught(); if(e.w.mode !== 'alert') alert(e); hurtMan(e, 30 + player.level*4, d.setY(0).normalize()); };
@@ -6973,7 +6973,7 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
     const here = place.key === 'fortWall' ? 'fortWall' : place.key === 'fortInside' ? 'fortInside' : null;
     if(off || !here || dlg.lines || trans.on || Death.on){ if(show){ $('seen').style.display = 'none'; show = ''; } return; }
     $('seen').style.display = 'block'; show = here;   // Level 1's scenes hide the meter each frame in places without its sentries
-    if(here === 'fortInside' && player.ambush && !fort.ambushTip && FORT.clock > 2){ fort.ambushTip = true; Guide.prompt('ambush', 6); }
+    if(here === 'fortInside' && !fort.ambushTip && FORT.clock > 2){ fort.ambushTip = true; Guide.prompt('takedown', 6); }   // once, to every profile (9.2)
     let top = 0, seeing = false, heard = false;
     for(const e of watch){ const w = e.w, s = e.spec; if(e.dead || (w.kind === 'sentry') !== (here === 'fortWall')) continue;
       if(w.mode === 'alert'){ top = 1; continue; }
@@ -7115,7 +7115,7 @@ if(LEVEL.key === 'valencia'){
     if(p.ward === 'pentacle'){ player.ward = .75; $('gWard').textContent = 'The Abbot\'s Pentacle'; } else if(p.ward === 'tooth'){ player.ward = .85; $('gWard').textContent = 'A wolf\'s tooth'; }
     if(p.keepsake === 'rue'){ player.token = true; $('gKeep').textContent = 'A sprig of rue'; }
     player.letter = !!p.letter; player.rubbing = !!p.rubbing; dream.done = !!p.dream; lib.alc = !!p.library; player.coin = p.coin || 0; player.flask = p.flask || 0;
-    player.ambush = !!p.ambush;                                         // learned in the dream; the reminder comes with the first stealth (stage C)
+    player.ambush = !!p.ambush;                                         // learned in the dream; it is not what lets him kill in the fort (brief 9.1)
     if(p.seb){ metSeb = true; seb.g.visible = true; seb.away = true; } };   // Sebastian is in the main story, so every profile has met him
   let cpName = LEVEL.at || 'quarry'; if(!FORT.checkpoints[cpName]){ console.warn('No checkpoint called "' + cpName + '". Starting at quarry.'); cpName = 'quarry'; }
   const cp = FORT.checkpoints[cpName];

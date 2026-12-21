@@ -4,8 +4,8 @@
 
 Inside the fort ('inside' checkpoint): six guards at their posts; seen standing in a beat guard's light, he is alerted and calls the
 guards near him; crouched under a cot he is not seen; heard running behind a guard, the meter says so; E from behind a guard stuns him;
-a strike from behind kills him (the 'thorough' profile learned the ambush), and only that counts in fort.kills; without the ambush the
-same strike turns the guard to fight. The space under the stair can be entered from the stores. The water let into the ditch wakes a sleeper.
+a strike from behind kills him, and only that counts in fort.kills; it does so for a profile without the ambush too (brief 9.1); a strike
+from in front turns the guard to fight. The reminder shows once on entering, to every profile, in the brief's words (9.2). The space under the stair can be entered from the stores. The water let into the ditch wakes a sleeper.
 Under the wall ('wall' checkpoint): standing in a sentry's pool, he is seen and the night starts again at the east end of the path; a lamp
 shot out goes dark, its sentry goes to the brazier, relights it and comes back. Times are game seconds (FORT.clock).
 Stills go to tools/tests/out/.
@@ -87,7 +87,7 @@ async def main():
         await g.ev(f"{PUT}(9.4, 3.5, 0, true)"); await game_wait(.3); lab = await g.ev("!!(nearest && nearest.pos === FORT.watch.find(e => e.w.id === 'd2').pos)")
         check('in front of the other dice man, facing him: no stun is offered on him', lab is False, lab)
 
-        # the kill: from behind d2 (he faces -z), Agrippa at +z facing him; this profile learned the ambush
+        # the kill: from behind d2 (he faces -z), Agrippa at +z facing him
         await g.ev(f"{PUT}(9.4, 5.4, Math.PI, true)"); await game_wait(.3); await g.page.keyboard.press('Space'); await game_wait(.6)
         s = await st('d2'); f = await g.ev("({ stuns:fort.stuns, kills:fort.kills })")
         check('a strike from behind kills him: fort.kills 1', s['dead'] and s['killed'] and f == {'stuns':1, 'kills':1}, {'d2':s, 'fort':f})
@@ -98,11 +98,16 @@ async def main():
         await g.ev(f"{PUT}(10.95, 2.2, Math.PI, false)"); await game_wait(.3); lab = await g.ev("nearest && nearest.label()")
         check('beside a sleeper, E offers to stun him', lab == 'Stun him', lab)
 
-        # without the ambush: the same strike from behind is only a blow, and he turns
-        await load('inside', 'rushed')
-        amb = await g.ev("player.ambush"); await g.ev(f"{PUT}(9.4, 5.4, Math.PI, true)"); await game_wait(.3); await g.page.keyboard.press('Space'); await game_wait(.6)
+        # 9.1: a profile that never learned the ambush can kill the same way; the reminder (9.2) is shown to it as well
+        await load('inside', 'rushed'); await game_wait(2.2)
+        tip = await g.ev("({ on:$('tip').classList.contains('on'), text:$('tip').textContent, once:fort.ambushTip })")
+        check('9.2: on entering, the reminder, in the brief\'s words, to a profile without the ambush', tip['on'] and tip['once'] and tip['text'].replace(' ', '') == 'Frombehind,unseen:Estuns.Astrikekills.', tip)
+        amb = await g.ev("player.ambush"); await g.ev(f"{HOLD}('b2', 6.9, -3.2, Math.PI)"); await g.ev(f"{PUT}(9.4, 5.4, Math.PI, false)"); await game_wait(.3); await g.page.keyboard.press('Space'); await game_wait(.6)
         s = await st('d2'); f = await g.ev("fort.kills")
-        check('without the ambush, a strike from behind does not kill: he fights', amb is False and not s['killed'] and s['mode'] == 'alert' and f == 0, {'ambush':amb, 'd2':s, 'kills':f})
+        check('9.1: without the ambush, standing, a strike from behind still kills', amb is False and s['killed'] and f == 1, {'ambush':amb, 'd2':s, 'kills':f})
+        await g.ev(f"{HOLD}('b1', 1.5, 0, Math.PI/2)"); await g.ev(f"{PUT}(2.7, 0, -Math.PI/2, false)"); await game_wait(.1); await g.page.keyboard.press('Space'); await game_wait(.6)
+        s = await st('b1'); f = await g.ev("fort.kills")
+        check('a strike from in front of a guard is a blow: he fights, and nothing is counted', not s['killed'] and s['mode'] == 'alert' and f == 1, {'b1':s, 'kills':f})
 
         # under the stair: in from behind the stores' shelves, along the floor
         await load('inside'); await g.ev("FORT.watchOff = true")

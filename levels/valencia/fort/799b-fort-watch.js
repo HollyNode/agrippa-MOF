@@ -3,7 +3,7 @@
    Noise matters: running, and the water let into the ditch (fort.loud, from C4).
    On the wall a sentry cannot reach Agrippa: if one sees him fully the night starts again at the east end of the path (Matt, 15 Dec).
    Inside, an alerted guard fights, as Level 1's men do, and calls the others near him.
-   From behind an unaware guard (or over a sleeping one) E stuns him, and a strike kills him if Agrippa learned the ambush in Cologne.
+   From behind an unaware guard (or over a sleeping one) E stuns him and a strike kills him, for every player (brief 9.1). The ambush learned in Cologne plays no part here.
    Only these six can die in the act, and only that way. fort.kills and fort.stuns count those.
    The sentries' lamps (8.2): a lantern on a short pole held out over the parapet, its pool on the wall face and the ground below, which is where he can see.
    A lamp shot out: he stops, swears (a sound, still to come from Matt), and goes to relight it at the corner brazier, off his beat.
@@ -112,14 +112,14 @@
   function stain(e){ if(e.stain) return; const s = e.stain = new THREE.Mesh(new THREE.CircleGeometry(.55, 16), new THREE.MeshBasicMaterial({ color:0x2a0c08, transparent:true, opacity:.75, depthWrite:false }));
     s.rotation.x = -Math.PI/2; s.position.set(e.pos.x + (e.w.kind === 'sleep' ? -.5 : 0), .015, e.pos.z); places.fortInside.group.add(s); }
   for(const e of watch) if(e.w.kind !== 'sentry') interactables.push({ place:'fortInside', pos:e.pos, r:1.6, on:() => !FORT.watchOff && behind(e), label:() => 'Stun him', act(){ takeDown(e, false); } });
-  // a strike: from behind an unaware guard, and only if he learned the ambush, it kills; otherwise it is a blow, and the guard turns to fight
+  // a strike: from behind an unaware guard it kills; from anywhere else it is a blow, and the guard turns to fight
   const prevAtk = LV.atk;
   LV.atk = () => { if(prevAtk && prevAtk()) return true; if(!L2 || FORT.watchOff || place.key !== 'fortInside' || !player.sword || player.atkCd > 0 || player.guard) return false;
     const f = fwd(); let best = null, bd = 9;
     for(const e of watch){ if(e.dead || e.w.kind === 'sentry') continue; const vx = e.pos.x - player.pos.x, vz = e.pos.z - player.pos.z, d = Math.hypot(vx, vz); if(d > 2.4 || (d > .9 && (vx*f.x + vz*f.z)/d < .3)) continue;
       if(d < bd){ bd = d; best = e; } }
     if(!best) return false;
-    if(player.ambush && behind(best)){ player.swing = 0; player.swingAt = performance.now()/1000; player.atkT = 0; player.atkCd = .46; player.hit = true; setTimeout(() => { if(!best.dead) takeDown(best, true); }, 140); return true; }
+    if(behind(best)){ player.swing = 0; player.swingAt = performance.now()/1000; player.atkT = 0; player.atkCd = .46; player.hit = true; setTimeout(() => { if(!best.dead) takeDown(best, true); }, 140); return true; }
     if(best.w.mode !== 'alert') alert(best); return false; };
   // a bolt does what a blow does to a guard; a sentry struck cries out
   for(const e of watch) e.onBolt = (pt, d) => { if(e.w.kind === 'sentry') return caught(); if(e.w.mode !== 'alert') alert(e); hurtMan(e, 30 + player.level*4, d.setY(0).normalize()); };
@@ -136,7 +136,7 @@
     const here = place.key === 'fortWall' ? 'fortWall' : place.key === 'fortInside' ? 'fortInside' : null;
     if(off || !here || dlg.lines || trans.on || Death.on){ if(show){ $('seen').style.display = 'none'; show = ''; } return; }
     $('seen').style.display = 'block'; show = here;   // Level 1's scenes hide the meter each frame in places without its sentries
-    if(here === 'fortInside' && player.ambush && !fort.ambushTip && FORT.clock > 2){ fort.ambushTip = true; Guide.prompt('ambush', 6); }
+    if(here === 'fortInside' && !fort.ambushTip && FORT.clock > 2){ fort.ambushTip = true; Guide.prompt('takedown', 6); }   // once, to every profile (9.2)
     let top = 0, seeing = false, heard = false;
     for(const e of watch){ const w = e.w, s = e.spec; if(e.dead || (w.kind === 'sentry') !== (here === 'fortWall')) continue;
       if(w.mode === 'alert'){ top = 1; continue; }
