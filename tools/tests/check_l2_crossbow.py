@@ -101,7 +101,7 @@ async def main():
         check('a tap of R lowers it and gives back the overhead view; the crosshair goes', not s['up'] and s['view'] == 'iso' and s['xbc'] == 'none', s)
 
         # the bell rope, from the path under the wall, about 12 m: crouched and settled, as standing the spread is wider than the rope
-        await g.ev("travel('fortWall', VWX+23, 1.5, 0)"); await g.wait(1500)
+        await g.ev("travel('fortWall', VWX+23, -1.5, Math.PI)"); await g.wait(1500)
         while await g.ev("trans.on"): await g.wait(300)
         await g.page.keyboard.press('KeyR'); await game_wait(.4); await g.page.keyboard.press('KeyC'); await game_wait(.4); await span()
         await shoot_at("FORT.w.ropeEnds[0].clone().lerp(FORT.w.ropeEnds[1], .5)")
@@ -109,7 +109,7 @@ async def main():
         print(await g.shot('l2c-crossbow-bell')); await g.page.keyboard.press('KeyC'); await game_wait(.3)
 
         # a man: a bolt does what a blow does
-        await g.ev("window.__m = spawnMan(VWX+14, 1.5, { place:'fortWall', weapon:'sword', hp:46 }); __m.g.visible = true; __m.on = true; __m.state = 'stagger'; __m.t = -99")
+        await g.ev("window.__m = spawnMan(VWX+14, -1.5, { place:'fortWall', weapon:'sword', hp:46 }); __m.g.visible = true; __m.on = true; __m.state = 'stagger'; __m.t = -99")
         await span(); await g.ev(f"{{ const p = __m.pos.clone().setY(1.2); ({AIM})(p.x, p.y, p.z); }}"); await game_wait(.3)
         s = await aim_state(); check('8.1: on a man, the ticks turn to an X', s['on'], s)
         await shoot_at("__m.pos.clone().setY(1.2)")

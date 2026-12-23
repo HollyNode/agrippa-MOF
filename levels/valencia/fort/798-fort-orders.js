@@ -57,6 +57,13 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
       else if(o.place === place.key){ const want = Math.atan2(player.pos.x - s.x, player.pos.z - s.z); seb.g.rotation.y += Math.atan2(Math.sin(want - seb.g.rotation.y), Math.cos(want - seb.g.rotation.y))*Math.min(1, dt*3); } }
     if(o.kind !== 'hold') seb.arm.rotation.x += (0 - seb.arm.rotation.x)*Math.min(1, dt*7);
     return true; };
+  // on arriving in a place, Level 1 puts him a step to the south-west of Agrippa, which suited a view that always faced north. Here he comes in behind Agrippa's left shoulder, whichever way he faces (section 6)
+  let arrived = null;
+  LV.tick.push(() => { if(!L2 || !metSeb || fort.order || trans.on) return; if(arrived === place.key) return; arrived = place.key; if(!place.follow || seb.g.parent !== place.group) return;
+    // the first free spot of: behind his left shoulder, behind his right, at his left, at his right, a step ahead to either side; else where Level 1 puts him
+    const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), B = place.bounds, s = seb.g.position, q = new V3();
+    for(const [b, l] of [[1.4, .7], [1.4, -.7], [0, 1.1], [0, -1.1], [-1.2, .9], [-1.2, -.9]]){ q.set(player.pos.x - sy*b + cy*l, 0, player.pos.z - cy*b - sy*l);
+      if(q.x < B[0]+.5 || q.x > B[1]-.5 || q.z < B[2]+.5 || q.z > B[3]-.5) continue; const x = q.x, z = q.z; resolve(q, .4); if(Math.hypot(q.x - x, q.z - z) < .05 && !(place.heightAt && place.heightAt(q.x, q.z) < -.1)){ s.copy(q); return; } } });
   LV.tick.push((dt, time) => { if(!L2) return; if(metSeb) live();
     // following, he keeps to the floor's height as Agrippa does (the stairs, the cistern steps): Level 1's code puts him at 0
     if(!fort.order && metSeb && seb.g.parent === place.group && place.heightAt) seb.g.position.y += place.heightAt(seb.g.position.x, seb.g.position.z);

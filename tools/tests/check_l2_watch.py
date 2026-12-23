@@ -132,12 +132,12 @@ async def main():
         hs = [h for _, h in s]; check('three sentries, their lamps at three heights', len(s) == 3 and len(set(hs)) == 3, s)
         m = await g.ev(METER); check('on the path at the east end, unseen', m['shown'] == 'block' and m['fill'] == 0, m)
         # into w2's pool at the wall foot
-        await g.ev(f"{HOLD}('w2', -5, -8.4, Math.PI/2)"); await game_wait(.3)
-        await g.ev(f"{PUT}(-5, -5, 0, false)"); await game_wait(.4); m = await g.ev(METER)
+        await g.ev(f"{HOLD}('w2', -5, 8.4, Math.PI/2)")   # section 6: the wall stands on the strip's south side; await game_wait(.3)
+        await g.ev(f"{PUT}(-5, 5, 0, false)"); await game_wait(.4); m = await g.ev(METER)
         check('in a sentry\'s pool: the meter fills', m['fill'] > 0, m)
         got = await game_until("place.key === 'fortWall' && trans.on", 4); await game_until("!trans.on", 6); await game_wait(.3)
         s = await g.ev("({ x:+(player.pos.x - VWX).toFixed(1), z:+player.pos.z.toFixed(1), toast:$('toastTx').textContent })")
-        check('seen from the wall: the night starts again at the east end of the path', got and s['x'] == 32 and s['z'] == 3, s)
+        check('seen from the wall: the night starts again at the east end of the path', got and s['x'] == 32 and s['z'] == -3, s)
         s = await st('w2'); check('...and the sentries are back at the start of their beats', s['mode'] == 'post' and abs(s['x'] + 16) < 1.5, s)
 
         # a lamp shot out: dark, to the brazier, relit, back to his beat

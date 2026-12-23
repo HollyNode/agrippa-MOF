@@ -10,12 +10,11 @@
    FORT.watchOff (development) stands the whole watch down. */
 { const L2 = LEVEL.key === 'valencia', V3 = THREE.Vector3, W = FORT.w, I = FORT.i, wv = new V3();
   // sounds Matt will supply: a file name for each, played when set
-  FORT.SOUNDS = { swear:null, glass:null };
+  FORT.SOUNDS = { swear:null, glass:null, sluiceQuiet:null, sluiceLoud:null, windlass:null };   // the last three loop (8.3)
   FORT.sfx = k => { const f = FORT.SOUNDS[k]; if(f){ try { const a = new Audio(f); a.volume = .8; a.play().catch(() => {}); } catch(e){} } };
   const glassOn = glow(0xffd9a0), glassOff = L(0x2a2620);
   const yawTo = (dx, dz) => Math.atan2(dx, dz), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-  const cols = {};    // colliders of each place, gathered once, for sight lines
-  const colsOf = k => cols[k] || (cols[k] = colliders.filter(c => { const b = places[k].bounds; return c.x1 > b[0]-2 && c.x0 < b[1]+2 && c.z1 > b[2]-2 && c.z0 < b[3]+2; }));
+  const colsOf = k => places[k].cols;
 
   // ---- the men. A man's watch state lives on e.w, all plain values, so the save carries it
   const watch = [];
@@ -91,7 +90,7 @@
   const poolR = e => (e.w.lit ? 4.2 : 1.6)*(e.w.mode === 'sus' ? 1.25 : 1)*(fort.loud ? 1.15 : 1);
   function senseWall(e){ const w = e.w, px = e.pool.position.x, pz = e.pool.position.z, d = Math.hypot(player.pos.x - px, player.pos.z - pz), R = poolR(e)*(player.crouch ? .78 : 1);
     if(d < R){ w.lkx = player.pos.x; return (player.crouch ? .6 : 1.5)*(1.3 - d/R); }
-    if(player.run && player.walk !== 0 && Math.abs(player.pos.x - e.pos.x) < (fort.loud ? 12 : 9) && player.pos.z < -1){ w.lkx = player.pos.x; return .9; }
+    if(player.run && player.walk !== 0 && Math.abs(player.pos.x - e.pos.x) < (fort.loud ? 12 : 9) && (player.pos.z - W.walkZ)*W.out < 7.4){ w.lkx = player.pos.x; return .9; }   // on the wall's side of the path
     return 0; }
 
   // ---- what each man does with what he has
@@ -142,10 +141,10 @@
       if(w.mode === 'alert'){ top = 1; continue; }
       // the lamp: a sentry's on its pole out over the parapet; it swings a little with his walk
       if(w.kind === 'sentry'){ const ox = Math.sin(e.yaw)*.25, sw = Math.sin((w.walk || 0)*1.3)*.08;
-        e.lamp.g.position.set(e.pos.x + ox + sw, W.walkY + .95 + s.pole*.75, W.walkZ + 1.55); e.lamp.g.rotation.z = sw*1.5;
-        const a = wv.set(e.pos.x + ox*.5, W.walkY + 1.05, W.walkZ + .25), b = e.lamp.g.position, mid = a.clone().add(b).multiplyScalar(.5);
+        e.lamp.g.position.set(e.pos.x + ox + sw, W.walkY + .95 + s.pole*.75, W.walkZ + W.out*1.55); e.lamp.g.rotation.z = sw*1.5;
+        const a = wv.set(e.pos.x + ox*.5, W.walkY + 1.05, W.walkZ + W.out*.25), b = e.lamp.g.position, mid = a.clone().add(b).multiplyScalar(.5);
         e.pole.position.copy(mid); e.pole.scale.y = a.distanceTo(b); e.pole.quaternion.setFromUnitVectors(new V3(0,1,0), b.clone().sub(a).normalize());
-        const lead = w.mode === 'sus' ? clamp(w.lkx - e.pos.x, -3, 3) : 0; e.pool.position.set(e.lamp.g.position.x + lead, .03, -4.9); e.pool.scale.setScalar(poolR(e)); }
+        const lead = w.mode === 'sus' ? clamp(w.lkx - e.pos.x, -3, 3) : 0; e.pool.position.set(e.lamp.g.position.x + lead, .03, W.walkZ + W.out*3.5); e.pool.scale.setScalar(poolR(e)); }   // the pool at the wall's foot
       const rate = w.mode === 'down' ? 0 : w.kind === 'sentry' ? senseWall(e) : senseIn(e);
       if(rate > 0){ w.sus += rate*dt; if(w.heard) heard = true; else seeing = true; } else w.sus = Math.max(0, w.sus - dt*(w.mode === 'sus' ? .2 : .35));
       if(w.sus >= 1){ if(w.kind === 'sentry') return caught(); alert(e); top = 1; continue; }

@@ -94,6 +94,8 @@
     "levels/valencia/fort/798-fort-orders.js",
     "levels/valencia/fort/799-fort-buckler.js",
     "levels/valencia/fort/799b-fort-watch.js",
+    "levels/valencia/fort/799c-fort-light.js",
+    "levels/valencia/fort/799d-quarry-dress.js",
     "engine/800-death-pause-settings.js",
     "engine/810-save.js",
     "levels/valencia/820-valencia-start.js",

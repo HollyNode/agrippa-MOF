@@ -40,7 +40,7 @@ async def main():
 
         await g.open(query='level=valencia&at=gate&profile=thorough'); await g.wait(1500)
         # Sebastian would join in; this is Agrippa's lesson
-        await g.ev("metSeb = false; seb.g.visible = false; player.yaw = 0; window.__m = spawnMan(VYX, 6.5, { place:'fortYard', weapon:'sword', hp:400, dmg:10 })")
+        await g.ev("metSeb = false; seb.g.visible = false; player.yaw = 0; window.__m = spawnMan(VYX, -6.5, { place:'fortYard', weapon:'sword', hp:400, dmg:10 })")
         s = await g.ev("({ buckler:fort.buckler, sword:player.sword, tips:fort.blockTips })"); check('in the yard with sword and buckler, no prompts yet', s['buckler'] and s['sword'] and s['tips'] == 0, s)
 
         r = await strike(.4); check('a guard raised 0.2 s before the blow turns it: he staggers, open; nothing lost', r['state'] == 'stagger' and r['lost'] == 0 and 'Turned' in r['toast'], r)

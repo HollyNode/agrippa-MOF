@@ -6,7 +6,7 @@ function update(dt, time){
   let mx = 0, mz = 0;
   if(!dlg.lines && !modal && !locked && player.digT <= 0 && !cine.on && !seq.length){
     const f = (keys.KeyW?1:0) - (keys.KeyS?1:0), s = (keys.KeyD?1:0) - (keys.KeyA?1:0);
-    if(view === 'iso'){ mx = (-f + s)*.7071; mz = (-f - s)*.7071; }
+    if(view === 'iso'){ const [ix, iz] = place.isoSide || ISO_SE; mx = (-ix*f + iz*s)*.7071; mz = (-iz*f - ix*s)*.7071; }   // W is up the screen, D to its right, from whichever side the camera looks
     else {
       if(keys.ArrowLeft) player.yaw += 2.2*dt; if(keys.ArrowRight) player.yaw -= 2.2*dt;
       if(keys.ArrowUp) pitch = clamp(pitch + 1.4*dt,-1.2,1.2); if(keys.ArrowDown) pitch = clamp(pitch - 1.4*dt,-1.2,1.2);
@@ -132,7 +132,7 @@ function update(dt, time){
   // cameras
   cine.k += ((cine.on ? 1 : 0) - cine.k)*Math.min(1, dt*3.2); cine.shake = Math.max(0, cine.shake - dt*1.6);
   const fx = player.pos.x + (cine.focus.x - player.pos.x)*cine.k, fz = player.pos.z + (cine.focus.z - player.pos.z)*cine.k, shx = (Math.random()-.5)*cine.shake, shy = (Math.random()-.5)*cine.shake;
-  if(view === 'iso'){ isoCam.position.set(fx+50+shx, 50+shy, fz+50); isoCam.lookAt(fx+shx, 1+shy, fz);
+  if(view === 'iso'){ const [ix, iz] = place.isoSide || ISO_SE; isoCam.position.set(fx+50*ix+shx, 50+shy, fz+50*iz); isoCam.lookAt(fx+shx, 1+shy, fz);
     if(cine.k > .004){ isoZoom = cine.z0 + (cine.zoom - cine.z0)*cine.k; setIso(); cine.zooming = true; } else if(cine.zooming){ cine.zooming = false; isoZoom = cine.z0; setIso(); } }
   else { if(cine.on){ let d = Math.atan2(cine.focus.x-player.pos.x, cine.focus.z-player.pos.z) - player.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); player.yaw += d*Math.min(1, dt*3); pitch += ((cine.pitch === undefined ? -.22 : cine.pitch) - pitch)*Math.min(1, dt*3); }
     fpCam.position.set(player.pos.x + shx*.5, player.pos.y + 1.68 - dream.drop - .72*player.cr + Math.abs(Math.sin(player.walk*.5))*(player.run ? .09 : .04), player.pos.z); fpCam.rotation.set(pitch, player.yaw + Math.PI, (player.roll || 0) + dream.roll); }

@@ -622,6 +622,7 @@ const fpCam = new THREE.PerspectiveCamera(72, 1, .08, 260);
 fpCam.rotation.order = 'YXZ';
 scene.add(fpCam);
 let view = 'iso', isoZoom = 12.5, pitch = 0;
+const ISO_SE = [1, 1];   // the overhead camera looks from the south-east (+x, +z) unless a place says otherwise (place.isoSide: Level 2's spaces turned to the real map)
 
 function resize(){
   const w = window.innerWidth, h = window.innerHeight;
@@ -5878,7 +5879,7 @@ function update(dt, time){
   let mx = 0, mz = 0;
   if(!dlg.lines && !modal && !locked && player.digT <= 0 && !cine.on && !seq.length){
     const f = (keys.KeyW?1:0) - (keys.KeyS?1:0), s = (keys.KeyD?1:0) - (keys.KeyA?1:0);
-    if(view === 'iso'){ mx = (-f + s)*.7071; mz = (-f - s)*.7071; }
+    if(view === 'iso'){ const [ix, iz] = place.isoSide || ISO_SE; mx = (-ix*f + iz*s)*.7071; mz = (-iz*f - ix*s)*.7071; }   // W is up the screen, D to its right, from whichever side the camera looks
     else {
       if(keys.ArrowLeft) player.yaw += 2.2*dt; if(keys.ArrowRight) player.yaw -= 2.2*dt;
       if(keys.ArrowUp) pitch = clamp(pitch + 1.4*dt,-1.2,1.2); if(keys.ArrowDown) pitch = clamp(pitch - 1.4*dt,-1.2,1.2);
@@ -6004,7 +6005,7 @@ function update(dt, time){
   // cameras
   cine.k += ((cine.on ? 1 : 0) - cine.k)*Math.min(1, dt*3.2); cine.shake = Math.max(0, cine.shake - dt*1.6);
   const fx = player.pos.x + (cine.focus.x - player.pos.x)*cine.k, fz = player.pos.z + (cine.focus.z - player.pos.z)*cine.k, shx = (Math.random()-.5)*cine.shake, shy = (Math.random()-.5)*cine.shake;
-  if(view === 'iso'){ isoCam.position.set(fx+50+shx, 50+shy, fz+50); isoCam.lookAt(fx+shx, 1+shy, fz);
+  if(view === 'iso'){ const [ix, iz] = place.isoSide || ISO_SE; isoCam.position.set(fx+50*ix+shx, 50+shy, fz+50*iz); isoCam.lookAt(fx+shx, 1+shy, fz);
     if(cine.k > .004){ isoZoom = cine.z0 + (cine.zoom - cine.z0)*cine.k; setIso(); cine.zooming = true; } else if(cine.zooming){ cine.zooming = false; isoZoom = cine.z0; setIso(); } }
   else { if(cine.on){ let d = Math.atan2(cine.focus.x-player.pos.x, cine.focus.z-player.pos.z) - player.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); player.yaw += d*Math.min(1, dt*3); pitch += ((cine.pitch === undefined ? -.22 : cine.pitch) - pitch)*Math.min(1, dt*3); }
     fpCam.position.set(player.pos.x + shx*.5, player.pos.y + 1.68 - dream.drop - .72*player.cr + Math.abs(Math.sin(player.walk*.5))*(player.run ? .09 : .04), player.pos.z); fpCam.rotation.set(pitch, player.yaw + Math.PI, (player.roll || 0) + dream.roll); }
@@ -6359,26 +6360,37 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
     let s = 91; const rnd = () => (s = (s*16807)%2147483647)/2147483647, sp = new Float32Array(260*3);
     for(let i=0;i<260;i++){ const a = rnd()*6.283, e = .2 + rnd()*1.25; sp[i*3] = X + Math.cos(a)*Math.cos(e)*205; sp[i*3+1] = Math.sin(e)*205 - 8; sp[i*3+2] = Math.sin(a)*Math.cos(e)*205; }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp,3)); const st = new THREE.Points(sg, new THREE.PointsMaterial({color:0xdfe6f4, size:1.1, sizeAttenuation:false})); root.add(st); noHatch.push(st); pl.hide.push(st);
-    root.add(new THREE.HemisphereLight(0x6a7c9a, 0x221a14, .34));
+    const hemi = new THREE.HemisphereLight(0x6a7c9a, 0x221a14, .34); root.add(hemi);
     const ml = new THREE.DirectionalLight(0xaec2de, .6); ml.position.set(X + moonAt[0]*.4, moonAt[1]*.4, moonAt[2]*.4); ml.target.position.set(X,0,0); ml.castShadow = true; ml.shadow.mapSize.set(1024,1024);
-    Object.assign(ml.shadow.camera, { left:-48, right:48, top:48, bottom:-48, near:1, far:200 }); ml.shadow.bias = -.0008; root.add(ml, ml.target); return ml; };
-  let curKey = null; const make = (key, o, fn) => { mkPlace(key, Object.assign({ music:'file', follow:true, label:'Tarragona · June 1508' }, o)); curKey = key; pl = places[key]; build(pl, fn); };
+    Object.assign(ml.shadow.camera, { left:-48, right:48, top:48, bottom:-48, near:1, far:200 }); ml.shadow.bias = -.0008; root.add(ml, ml.target); return { ml, hemi, sk, mn, hl, st }; };
+  let curKey = null; const make = (key, o, fn) => { mkPlace(key, Object.assign({ music:'file', follow:true, label:'Tarragona · June 1508' }, o)); curKey = key; pl = places[key];
+    const i0 = interactables.length, d0 = DOORS.length; build(pl, fn); if(o.turn) turnPlace(pl, o.turn, o.cx, i0, d0, o.store); };
+  // Turning a space to the real map (section 6 of the brief), after it is built as drawn: 'mirror' reflects it north to south, about z = 0 ('start (east)' stays east);
+  // 'half' turns it half round about (cx, 0). Everything goes with it: what is drawn, its colliders, its doors and things to use, the points kept on FORT, its bounds and its heights.
+  // A mirror keeps every shape the right way out only because the grey boxes are symmetric in z; the night's stars are points, and are reflected point by point.
+  function turnPlace(pl, how, cx, i0, d0, store){ const G = pl.group, M = how === 'mirror', qh = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), Math.PI);
+    const pt = v => { if(M) v.z = -v.z; else { v.x = 2*cx - v.x; v.z = -v.z; } };
+    if(M) G.traverse(o => { if(o === G) return; o.position.z = -o.position.z; o.quaternion.set(-o.quaternion.x, -o.quaternion.y, o.quaternion.z, o.quaternion.w);
+      if(o.isPoints){ const a = o.geometry.attributes.position; for(let i=0;i<a.count;i++) a.setZ(i, -a.getZ(i)); a.needsUpdate = true; } });
+    else for(const o of G.children){ pt(o.position); o.quaternion.premultiply(qh); }
+    for(const c of pl.cols){ const z0 = c.z0, x0 = c.x0; c.z0 = -c.z1; c.z1 = -z0; if(!M){ c.x0 = 2*cx - c.x1; c.x1 = 2*cx - x0; } }
+    for(let i = i0; i < interactables.length; i++) if(interactables[i].place === pl.key) pt(interactables[i].pos);
+    for(let i = d0; i < DOORS.length; i++) if(DOORS[i].from === pl.key){ const d = { x:DOORS[i].x, z:DOORS[i].z }; pt(d); DOORS[i].x = d.x; DOORS[i].z = d.z; }
+    if(store) for(const k in store){ const v = store[k]; if(v && v.isVector3) pt(v); else if(Array.isArray(v) && v.length && v[0] && v[0].isVector3) v.forEach(pt); }
+    const b = pl.bounds; pl.bounds = M ? [b[0], b[1], -b[3], -b[2]] : [2*cx - b[1], 2*cx - b[0], -b[3], -b[2]];
+    if(pl.heightAt){ const h = pl.heightAt; pl.heightAt = M ? (x, z) => h(x, -z) : (x, z) => h(2*cx - x, -z); }
+    // the overhead camera turns with the space, so it sees it as it did before (and what is hidden from it is still the right thing)
+    pl.isoSide = M ? [1, -1] : [-1, -1]; }
 
-  /* ---- B1. The quarry: a cut-rock bowl 40 by 30, one way in from the south. The city on its hill over the north rim, the fort a black block at its highest corner ---- */
+  /* ---- B1. The quarry: a cut-rock bowl 40 by 30, one way in from the south. The city on its hill over the south-west rim (section 6), the fort a black block at its highest corner ---- */
   make('fortQuarry', { bounds:[VQX-19.5,VQX+19.5,-14.5,18], zoom:13, title:'Tarragona', sub:'June 1508' }, () => { const X = VQX, Q = FORT.q;
-    nightSky(X, [60, 80, -150]);
-    floor(C.sand, X, 0, 40, 30); floor(C.path, X, 16.5, 5, 3.5); flat(C.earth, X, 0, 300, 300, -.04);
-    // the faces: cut in steps of a few metres, 8 to 12 high; the south and east faces are drawn only in first person
-    let s = 7; const rnd = () => (s = (s*16807)%2147483647)/2147483647;
-    const face = (side, a0, a1, b, hide) => { for(let a = a0; a < a1 - .01;){ const len = Math.min(a1 - a, 3 + rnd()*3), h = 8 + rnd()*4, t = 1.5 + rnd()*1.2, mat = rnd() < .5 ? C.rock : C.rockD;
-        const m = side === 'n' ? slab(X+a, -15-t, X+a+len, -15, 0, h, mat) : side === 's' ? slab(X+a, 15, X+a+len, 15+t, 0, h, mat) : side === 'w' ? slab(X-20-t, a, X-20, a+len, 0, h, mat) : slab(X+20, a, X+20+t, a+len, 0, h, mat);
-        if(hide) pl.hide.push(m); if(rnd() < .55){ const tx = side === 'n' || side === 's' ? X + a + len*rnd() : side === 'w' ? X-21.2 : X+21.2, tz = side === 'n' ? -16.2 : side === 's' ? 16.2 : a + len*rnd(); pine(tx, h, tz, .8 + rnd()*.5); if(hide) for(let k=0;k<4;k++) pl.hide.push(root.children[root.children.length-1-k]); }
-        a += len; } };
-    face('n', -22, 22, 0, 0); face('w', -15, 15, 0, 0); face('e', -15, 15, 0, 1); face('s', -22, -2.5, 0, 1); face('s', 2.5, 22, 0, 1);
-    door('fortQuarry', X, 16.6, 'Go down to the wall', 'fortWall', VWX+32, 3, -Math.PI/2);
+    Q.night = nightSky(X, [60, 80, -150]);
+    floor(C.path, X, 16.5, 5, 3.5); flat(C.earth, X, 0, 300, 300, -.04);
+    // the floor and the faces, and the quarry's furniture, are in 799d-quarry-dress.js (the first visual pass)
+    door('fortQuarry', X, 16.6, 'Go down to the wall', 'fortWall', VWX+32, -3, -Math.PI/2);
     collide(X-22,-18,X+22,-15); collide(X-23,-15,X-20,15); collide(X+20,-15,X+23,15); collide(X-22,15,X-2.5,18); collide(X+2.5,15,X+22,18);
     // the fire, and the sand table beside it with the city modelled in sand: the hill, the wall along its crest, the fort a block at the top
-    for(let k=0;k<9;k++){ const a = k/9*6.283; box(.32,.22,.28,C.rockD,X-4+Math.cos(a)*.75,.11,3+Math.sin(a)*.75,root,false); } Q.fire = fire(X-4, .1, 3, 30, 0xffb070, .8); collide(X-4.8,2.2,X-3.2,3.8);
+    Q.ring = []; for(let k=0;k<9;k++){ const a = k/9*6.283; Q.ring.push(box(.32,.22,.28,C.rockD,X-4+Math.cos(a)*.75,.11,3+Math.sin(a)*.75,root,false)); } Q.fire = fire(X-4, .1, 3, 30, 0xffb070, .8); collide(X-4.8,2.2,X-3.2,3.8);
     Q.table = V(X+.5, 0, 3.5); slab(X-.6,2.8,X+1.6,4.2,.72,.84,C.wood); for(const [dx, dz] of [[-.5,-.6],[1.5,-.6],[-.5,.6],[1.5,.6]]) box(.1,.72,.1,C.wood,X+dx,.36,3.5+dz,root,false);
     slab(X-.5,2.9,X+1.5,4.1,.84,.9,C.sand,{shadow:false}); { const h = new THREE.Mesh(new THREE.SphereGeometry(.5,12,6,0,6.283,0,1.57), C.sand); h.scale.set(1.3,.42,.7); h.position.set(X+.5,.9,3.4); root.add(h); }
     for(let k=0;k<7;k++) box(.16,.06,.05,C.mason,X-.05+k*.17,.9+.18*Math.sin((k+1)/8*3.1),3.18,root,false); box(.14,.12,.12,C.dark,X+1.05,1.08,3.25,root,false); collide(X-.6,2.8,X+1.6,4.2);
@@ -6398,10 +6410,11 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
       // 20 m: a lit lantern on a post
       { const x = x0-20; cyl(.07,.08,2.2,C.wood,x,1.1,z-.5,root,6); box(.06,.06,.6,C.wood,x,2.15,z-.25,root,false); const ln = box(.2,.3,.2,glow(0xffd9a0),x,1.85,z,root,false);
         const ll = new THREE.PointLight(0xffd0a0, 6, 0, 2); ll.position.set(x,1.85,z+.2); root.add(ll); Q.lantern = ln; Q.lanternLight = ll; collide(x-.15,z-.65,x+.15,z-.35); } }
-    // over the north rim, far off: the city hill and its wall against the sky, and the fort at the highest corner. Flat, unhatched, a silhouette.
+    // over the south-west rim, far off (section 6: the city lies south and west of the quarry): the city hill and its wall against the sky, and the fort at the highest corner. Flat, unhatched, a silhouette.
+    // Built facing north from the act's opening spot, then turned there to face south-west
     // Built at 140 m from where the act opens and scaled out half as far again, past 200 m, where the picture stops cutting far things lighter
     { const ink = new THREE.MeshBasicMaterial({color:0x07080d}), black = new THREE.MeshBasicMaterial({color:0x000000}), sil = new THREE.Group(), Z = -162, crest = x => 72 - Math.pow((x-25)/62, 2)*62;
-      sil.position.set(X, 1.68, 12); sil.scale.setScalar(1.5); root.add(sil); pl.hide.push(sil);
+      sil.position.set(X+7, 1.68, -3); sil.rotation.y = Math.PI*.75; sil.scale.setScalar(1.5); root.add(sil); pl.hide.push(sil);
       const add = (geo, mat, x, y, z, sx=1, sy=1, sz=1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); sil.add(m); noHatch.push(m); return m; }, dome = new THREE.SphereGeometry(1,24,12,0,6.283,0,1.57);
       add(dome, ink, 25, 10, Z, 66, 62, 10); add(dome, ink, -40, 6, Z+4, 70, 30, 8);
       for(let x = -30; x < 24; x += 3){ const y = crest(x+1.5); add(new THREE.BoxGeometry(3.2,5,2), ink, x+1.5, y+1.5, Z+12); if(x % 12 === 0) add(new THREE.BoxGeometry(3.5,9,3.5), ink, x+1.5, y+3.5, Z+12); }
@@ -6409,7 +6422,7 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
   });
 
   /* ---- B2. Under the wall: a strip 70 by 14 along the wall foot. Megalithic base to 3 m, masonry to the sentries' walk at 9 m, the alarm bell on the corner tower, the outflow two thirds along ---- */
-  make('fortWall', { bounds:[VWX-34.5,VWX+34.5,-6.4,6.6], zoom:12, title:'Under the Wall', sub:'Tarragona, the north-east corner' }, () => { const X = VWX, W = FORT.w;
+  make('fortWall', { bounds:[VWX-34.5,VWX+34.5,-6.4,6.6], zoom:12, title:'Under the Wall', sub:'Tarragona, the north-east corner', turn:'mirror', cx:VWX, store:FORT.w }, () => { const X = VWX, W = FORT.w;
     nightSky(X, [-50, 90, 160]);
     floor(C.earth, X, 0, 70, 14); flat(C.earth, X, 0, 300, 300, -.04);
     let s = 17; const rnd = () => (s = (s*16807)%2147483647)/2147483647;
@@ -6441,6 +6454,8 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
   });
 
   /* ---- B3. The Roman drain, 2 wide, 2.2 high, 18 long, rising west into the cistern: 10 by 8, vaulted 6 high. The same grey blocks as the drain under Cologne ---- */
+  FORT.w.walkZ = -FORT.w.walkZ; FORT.w.out = -1;   // the walk's z, turned with the rest; out: from the wall toward the path, along z
+
   make('fortCistern', { bounds:[VCX-18.6,VCX+8.6,-3.6,3.6], zoom:10, music:'crypt', title:'The Drain', sub:'Under the Black Fort' }, () => { const X = VCX, Cn = FORT.c;
     root.add(new THREE.HemisphereLight(0x5a6672, 0x14100c, .14));
     const blk = (rx, ry) => tileMat('#7c766c','#6e685f',rx,ry), brick = IK.stone(43, [128,100,80], 10, 2);
@@ -6451,7 +6466,7 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
       const v = new THREE.Mesh(new THREE.CylinderGeometry(1,1,18,14,1,true,0,Math.PI), brick); v.material.side = THREE.DoubleSide; v.rotation.z = Math.PI/2; v.position.set(X,1.2,0); root.add(v); pl.hide.push(v);
       // the outflow end: the slot, and the night beyond it
       slab(X+9,-1.5,X+9.5,1.5,-.8,2.4,blk(1,1),{hide:true}); slab(X+8.98,-.7,X+9.02,.7,-.6,.6,new THREE.MeshBasicMaterial({color:0x0c1422}),{shadow:false}); collide(X+9,-1.5,X+9.5,1.5);
-      door('fortCistern', X+8.3, 0, 'Back out to the ditch', 'fortWall', VWX+35-70*2/3, -5, 0, undefined, 1.6); }
+      door('fortCistern', X+8.3, 0, 'Back out to the ditch', 'fortWall', VWX+35-70*2/3, 5, Math.PI, undefined, 1.6); }
     // the cistern: a landing where the drain comes in, three steps down to a walkway along the north wall, and the rest water
     const W0 = X-19, E0 = X-9.5, LW = X-11.5, WY = -1, FY = -3;
     slab(W0,-4.5,E0,-4,FY,2,blk(4,2)); slab(W0-.5,-4.5,W0,4.5,FY,2,blk(3,2)); slab(W0,4,E0,4.5,FY,2,blk(4,2),{hide:true}); slab(E0,-4.5,E0+.5,-1,FY,2,blk(1,2),{hide:true}); slab(E0,1,E0+.5,4.5,FY,2,blk(1,2),{hide:true}); slab(E0,-1,E0+.5,1,1.2,2,blk(1,1),{hide:true}); slab(W0-.5,-4.5,W0,4.5,2,6.1,blk(3,1),{shadow:false}); slab(E0,-4.5,E0+.5,4.5,2,6.1,blk(3,1),{hide:true, shadow:false});   // the end walls, up into the vault
@@ -6462,19 +6477,42 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
     // the water: one surface, its height set by the cistern level (stage C). At 1 it stands .6 over the walkway; at .2 the walkway and the ladder foot are clear
     Cn.y0 = FY; Cn.y1 = -.4; Cn.walkY = WY; Cn.yAt = lv => Cn.y0 + (Cn.y1 - Cn.y0)*lv;
     { const w = new THREE.Mesh(new THREE.PlaneGeometry(LW-W0, 8), new THREE.MeshLambertMaterial({color:0x0e2a36, emissive:0x0a2530, transparent:true, opacity:.92})); w.rotation.x = -Math.PI/2; w.position.set((W0+LW)/2, Cn.y1, 0); root.add(w); Cn.water = w; }
+    // the high-water mark: a dark line where the water has stood, and the walls darker below it. The surface falls away from it as the cistern drains (8.3)
+    { const stain = new THREE.MeshBasicMaterial({ color:0x000000, transparent:true, opacity:.28, depthWrite:false }), line = L(0x2a2a26), Y1 = Cn.y1;
+      for(const [x0,z0,x1,z1,hide] of [[W0,-4,LW,-3.99,false],[W0,-4,W0+.01,4,false],[W0,3.99,LW,4,true],[LW-.01,-2.8,LW,4,true]]){
+        const ln = slab(x0-.005,z0-.005,x1+.005,z1+.005,Y1-.04,Y1+.03,line,{shadow:false}); const wash = slab(x0-.002,z0-.002,x1+.002,z1+.002,FY,Y1-.04,stain,{shadow:false}); if(hide) pl.hide.push(ln, wash); } }
+    // wet: the walkway, its steps and the ladder's foot stay dark a while after the water has left them
+    Cn.wetM = new THREE.MeshBasicMaterial({ color:0x061016, transparent:true, opacity:0, depthWrite:false }); Cn.wet = 1;
+    flat(Cn.wetM, (W0+LW-.8)/2, -3.4, LW-.8-W0, 1.2, WY+.012); flat(Cn.wetM, LW-.6, -3.4, .4, 1.2, -.667+.012); flat(Cn.wetM, LW-.2, -3.4, .4, 1.2, -.333+.012);
     // the walkway, kept so the water can shut it (stage C), and the ladder at its west end up to the hatch in the vault
     Cn.walk = [W0, -4, LW, -2.8]; Cn.ladder = V(W0+.6, WY, -3.4);
     { const lx = W0+.25, top = 2 + Math.sqrt(16 - 3.4*3.4); for(const dz of [-.25,.25]) box(.07,top-WY,.07,C.wood,lx,(top+WY)/2,-3.4+dz,root,false); for(let y = WY+.3; y < top; y += .32) box(.06,.05,.5,C.wood,lx,y,-3.4,root,false);
+      for(const dz of [-.25,.25]) box(.085,Cn.y1-WY,.085,Cn.wetM,lx,(Cn.y1+WY)/2,-3.4+dz,root,false); box(.075,.065,.52,Cn.wetM,lx,WY+.3,-3.4,root,false);   // the foot of the ladder, wet below the mark
       slab(lx-.4,-4,lx+.6,-2.8,top-.05,top+.05,C.dark,{shadow:false}); door('fortCistern', W0+.7, -3.4, 'Climb to the hatch', 'fortInside', VFX-4.5, 2.4, Math.PI/2, undefined, WY+2.6); }
     // two sluices in the landing's edge (A to the ditch, B to the gate's counterweight pit) and the windlass that works the main penstock in the pool below
-    const sluice = (z, name) => { slab(LW-.12,z-.6,LW+.12,z-.45,FY,.9,blk(1,1)); slab(LW-.12,z+.45,LW+.12,z+.6,FY,.9,blk(1,1)); slab(LW-.12,z-.6,LW+.12,z+.6,.8,.95,blk(1,1));
-      const gate = slab(LW-.05,z-.45,LW+.05,z+.45,FY+.2,.6,C.wood); const lever = box(.08,.9,.08,C.iron,LW+.55,.45,z,root,false); lever.rotation.z = -.4;
-      const tag = box(.3,.2,.02,C.linen,LW+.13,.6,z+.62,root,false); return { name, gate, lever, tag, pos:V(LW+.6,0,z), open:false }; };
+    // each reads as what it does (brief 8.3). A, to the ditch: an iron-banded gate raised on a screw by a hand-wheel, a wide grating behind it over the culvert to the drain.
+    // B, to the counterweight pit: a plain timber gate raised by a long bar on a post, a narrow grating, a lead pipe running off south toward the gatehouse
+    const sluice = (z, name) => { const A = name === 'A'; slab(LW-.12,z-.6,LW+.12,z-.45,FY,.9,blk(1,1)); slab(LW-.12,z+.45,LW+.12,z+.6,FY,.9,blk(1,1)); slab(LW-.12,z-.6,LW+.12,z+.6,.8,.95,blk(1,1));
+      const gate = slab(LW-.05,z-.45,LW+.05,z+.45,FY+.2,.6,C.wood); if(A) for(const y of [-.9,.1]) box(.12,.08,.92,C.iron,0,y,0,gate,false);   // the bands ride with the gate
+      let lever, wheel = null, screw = null;
+      if(A){ screw = cyl(.04,.04,1.6,C.iron,LW,1.2,z,root,6); wheel = new THREE.Group(); wheel.position.set(LW+.14,1.35,z); root.add(wheel);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(.32,.035,5,14), C.iron); rim.rotation.y = Math.PI/2; wheel.add(rim);
+        for(let k = 0; k < 3; k++){ const sp = box(.03,.62,.03,C.iron,0,0,0,wheel,false); sp.rotation.x = k*Math.PI/3; }
+        lever = box(.01,.01,.01,C.iron,LW+.55,.45,z,root,false); lever.visible = false; }
+      else { box(.14,1.1,.14,C.wood,LW+.35,.55,z+.35,root,false);                                  // the post
+        lever = new THREE.Group(); lever.position.set(LW+.35,1.05,z+.35); root.add(lever); box(1.5,.08,.08,C.wood,-.25,0,0,lever,false); box(.06,.5,.06,C.iron,-.95,-.25,0,lever,false); }
+      // the grating over the culvert behind the gate, and the water to be seen running under it while the gate is up and the penstock open
+      const gw = A ? .9 : .5, run = new THREE.Mesh(new THREE.PlaneGeometry(1.6, gw), new THREE.MeshBasicMaterial({ color:0x2c4a58, transparent:true, opacity:0, depthWrite:false })); run.rotation.x = -Math.PI/2; run.position.set(LW+.95, -.25, z); root.add(run);
+      slab(LW+.15,z-gw/2,LW+1.75,z+gw/2,-.3,-.29,C.pit,{shadow:false}); for(let k=0;k<6;k++) box(.04,.04,gw,C.iron,LW+.25+k*.28,.01,z,root,false);
+      if(!A){ const pipe = cyl(.07,.07,3.6,L(0x585c60),LW+1.7,.07,z+2.1,root,6); pipe.rotation.x = Math.PI/2; }
+      const tag = box(.3,.2,.02,C.linen,LW+.13,.6,z+.62,root,false); return { name, gate, lever, wheel, screw, run, tag, pos:V(LW+.6,0,z), open:false }; };
     Cn.sluiceA = sluice(3.1, 'A'); Cn.sluiceB = sluice(1.4, 'B');
     { const wz = -1.1, wx = LW+1.1; for(const dz of [-.65,.65]) slab(wx-.12,wz+dz-.12,wx+.12,wz+dz+.12,0,1.1,C.wood); const drum = cyl(.22,.22,1.2,C.wood,wx,1,wz,root,10); drum.rotation.x = Math.PI/2;
       const crank = new THREE.Group(); crank.position.set(wx,1,wz+.7); root.add(crank); box(.06,.5,.06,C.iron,0,.25,0,crank,false); box(.06,.06,.25,C.iron,0,.5,.12,crank,false);
       const pen = slab(LW-1.6,wz-.9,LW-1.4,wz+.9,FY,-.2,C.wood); slab(LW-1.75,wz-1,LW-1.25,wz-.9,FY,.2,blk(1,1)); slab(LW-1.75,wz+.9,LW-1.25,wz+1,FY,.2,blk(1,1));
-      const chain = cyl(.03,.03,1.6,C.iron,LW-.4,.3,wz,root,5); chain.rotation.z = 1.1;
+      // the rope: wound on the drum, and run off it down to the penstock's head. Its run is redrawn as the penstock moves
+      const ropeM = L(0x8a7550); for(let k = 0; k < 5; k++){ const c = new THREE.Mesh(new THREE.TorusGeometry(.235,.028,4,12), ropeM); c.position.set(0, -.3 + k*.13, 0); c.rotation.x = Math.PI/2; drum.add(c); }
+      const chain = cyl(.025,.025,1,ropeM,LW-.4,.3,wz,root,5); chain.userData.from = V(wx-.2,1.18,wz);
       collide(wx-.2,wz-.85,wx+.2,wz+.85); Cn.windlass = { drum, crank, pos:V(wx+.5,0,wz), hold:V(wx+.55,0,wz+.9), holdYaw:-Math.PI/2 }; Cn.penstock = { gate:pen, chain }; }
     // a little cold light from the hatch's edges and from the drain mouth; Agrippa's own lantern does the rest
     { const l1 = new THREE.PointLight(0x7f9ab8, 3, 9, 2); l1.position.set(W0+1,3.5,-3); root.add(l1); const l2 = new THREE.PointLight(0x7f9ab8, 2, 6, 2); l2.position.set(X+8,.6,0); root.add(l2); }
@@ -6523,13 +6561,13 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
     slab(X+12, -5.5, X+13.6, Z0-N*RUN, H-.25, H, C.mason); I.stairTop = V(X+12.8, H, -5);
     // under the stair (section 7): open from the stores, closed at its low end by a boarding that is there only for a man on the floor
     box(1.4,1.9,.08,C.wood,X+12.8,.95,Z0-6*RUN-.04); I.underStair = collide(X+12.1, Z0-6*RUN-.15, X+13.6, Z0-6*RUN+.05);
-    door('fortInside', X+12.8, -5, 'Up to the yard', 'fortYard', VYX+10.1, 3, -Math.PI/2, () => player.pos.y > 1.5, H+2.3);
+    door('fortInside', X+12.8, -5, 'Up to the yard', 'fortYard', VYX-10.1, -3, Math.PI/2, () => player.pos.y > 1.5, H+2.3);
     pl.heightAt = (x, z) => { const lx = x - X; if(lx < 12 || lx > 13.6 || z > Z0) return 0; const k = Math.floor((Z0 - z)/RUN), h = k >= N ? H : (k+1)*RISE; return player.pos.y < 1.2 && h > 1.9 ? 0 : h; };
   });
 
   /* ---- B5. The yard (22 by 18 inside its walls), the gatehouse on the south side with a gate that lifts and its counterweight pit, the strongroom, and the stair to the parapet on the north wall ---- */
-  make('fortYard', { bounds:[VYX-13.4,VYX+13.4,-11.4,10.4], zoom:12, title:'The Black Fort', sub:'The yard' }, () => { const X = VYX, Y = FORT.y, TOP = 5;
-    nightSky(X, [-70, 85, -150]);
+  make('fortYard', { bounds:[VYX-13.4,VYX+13.4,-11.4,10.4], zoom:12, title:'The Black Fort', sub:'The yard', turn:'half', cx:VYX, store:FORT.y }, () => { const X = VYX, Y = FORT.y, TOP = 5;
+    Y.night = nightSky(X, [-70, 85, -150]);   // kept: first light turns it to day (C6)
     for(const [x0, x1, z0, z1] of [[-11,11,-9,5.6],[-11,2,5.6,6.9],[4.2,11,5.6,6.9],[-11,11,6.9,9]]) flat(C.flags, X+(x0+x1)/2, (z0+z1)/2, x1-x0, z1-z0);
     // the north wall carries the walk; Agrippa walks its top, so it is held by height, not a collider. The others are plain
     slab(X-13.5, -11.5, X+13.5, -9, 0, TOP, C.mason); for(let x = -13.4; x < 13.4; x += 1.6) slab(X+x, -11.9, X+x+.9, -11.5, TOP, TOP+1.2, C.mason); slab(X-13.5,-11.9,X+13.5,-11.5,TOP,TOP+.5,C.mason);
@@ -6562,30 +6600,31 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
     { const R = [], B = []; let s = 29; const rnd = () => (s = (s*16807)%2147483647)/2147483647;
       for(let i=0;i<190;i++){ const x = -95 + rnd()*190, z = -18 - rnd()*82, y0 = -6 - (-z - 18)*.32, w = 3.5 + rnd()*4, d = 4 + rnd()*5, h = 4 + rnd()*5, ry = (rnd()-.5)*.5; B.push([w, h, d, X+x, y0 + h/2, z, ry]); R.push([w*.72, 1.6, d*1.02, X+x, y0 + h + .8, z, ry + Math.PI/4]); }
       pl.hide.push(merged(B, C.plaster), merged(R, L(0x6a4a38)));
-      const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 110), new THREE.MeshLambertMaterial({color:0x0a1420, emissive:0x04080e})); sea.rotation.x = -Math.PI/2; sea.position.set(X, -36, -150); root.add(sea); pl.hide.push(sea);
+      const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 110), new THREE.MeshLambertMaterial({color:0x0a1420, emissive:0x04080e})); sea.rotation.x = -Math.PI/2; sea.position.set(X, -36, -150); root.add(sea); pl.hide.push(sea); Y.sea = sea;
       for(const [hx, hz, r, h] of [[-120,-30,40,40],[-150,40,46,52],[125,-20,38,36],[150,50,44,48],[-60,120,50,46],[60,130,46,50]]){ const m = new THREE.Mesh(new THREE.ConeGeometry(r,h,7), L(0x2a2e36)); m.position.set(X+hx,h/2-12,hz); root.add(m); pl.hide.push(m); } }
   });
 }
 // The act's checkpoints, in order, and where each one puts the player. setup will put the act's state where it should be at that point, once the act has state (stage C).
 FORT.checkpoints = {
-  quarry: { place:'fortQuarry', x:VQX,      z:12,   yaw:Math.PI,    view:'fp', quest:'Grey box. The quarry: the fire and the sand table. Over the north rim, the city and the fort.' },
+  quarry: { place:'fortQuarry', x:VQX+7,    z:-3,   yaw:-Math.PI/4, view:'fp', quest:'Grey box. The quarry: the fire and the sand table. Over the south-west rim, the city and the fort.' },
   arms:   { place:'fortQuarry', x:VQX+12.8, z:2,    yaw:Math.PI/2,  quest:'Grey box. The quarry: Ruprecht\'s wagon and the shooting lane.' },
-  wall:   { place:'fortWall',   x:VWX+32,   z:3,    yaw:-Math.PI/2, quest:'Grey box. Under the wall, at the east end of the path.' },
+  wall:   { place:'fortWall',   x:VWX+32,   z:-3,   yaw:-Math.PI/2, quest:'Grey box. Under the wall, at the east end of the path.' },
   water:  { place:'fortCistern',x:VCX+8,    z:0,    yaw:-Math.PI/2, quest:'Grey box. The Roman drain, rising to the cistern.' },
   inside: { place:'fortInside', x:VFX-4.5,  z:2.4,  yaw:Math.PI/2,  quest:'Grey box. The undercroft, at the top of the ladder.' },
-  gate:   { place:'fortYard',   x:VYX,      z:5,    yaw:0,          quest:'Grey box. The yard, by the gatehouse.' },
-  word:   { place:'fortYard',   x:VYX,      z:0,    yaw:Math.PI,    quest:'Grey box. The yard, after the fight.' },
-  light:  { place:'fortYard',   x:VYX,      z:-10.2,yaw:Math.PI,    quest:'Grey box. The parapet, first light.' } };
+  gate:   { place:'fortYard',   x:VYX,      z:-5,   yaw:Math.PI,        quest:'Grey box. The yard, by the gatehouse.' },
+  word:   { place:'fortYard',   x:VYX,      z:0,    yaw:0,      quest:'Grey box. The yard, after the fight.' },
+  light:  { place:'fortYard',   x:VYX,      z:10.2, yaw:0,      quest:'Grey box. The parapet, first light.' } };
 FORT.buildMs = performance.now() - FORT.t0;
 /* ================= Level 2, Act I: the act's state, Agrippa's lantern, and the water (stage C4 of docs/briefs/L2-01-black-fort.md) =================
    fort holds everything the act remembers and the save keeps. The five names the brief carries out of the act are kills, stuns, bellCut, ledger, lock;
    the rest is the act's own working state. Visuals are set from it every frame, so a save taken up again looks right without further work. */
 const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
   lv:1, p:0, route:null, sA:false, sB:false, pit:0, loud:false, gateUp:0,      // the water: level, penstock opening, the first sluice opened, each sluice, the counterweight pit, the ditch heard; the gate
-  xbow:false, buckler:false, brig:false, bolts:0, held:null, blockTips:0, ambushTip:false };                 // the arms from Ruprecht's wagon (scene 2), and what Sebastian holds
+  xbow:false, buckler:false, brig:false, bolts:0, held:null, blockTips:0, ambushTip:false, dawn:false };                 // the arms from Ruprecht's wagon (scene 2), and what Sebastian holds
 { const Cn = FORT.c, Y = FORT.y, L2 = LEVEL.key === 'valencia';
   const R = { drain:.067, rise:.0285, creep:.2, crank:.5 };                    // per second: level fall at full opening, level rise when shut, penstock creep back, cranking
-  const flooded = () => Cn.yAt(fort.lv) > Cn.walkY - .05;                      // above the walkway (level .77 or more)
+  const flooded = () => Cn.yAt(fort.lv) > Cn.walkY - .05;
+  const fl0 = () => Cn.yAt(fort.lv) > Cn.walkY + .01;                         // any water at all on the walkway, for the wet it leaves                      // above the walkway (level .77 or more)
   const nearHold = (p, r) => place.key === 'fortCistern' && Math.hypot(player.pos.x - p.x, player.pos.z - p.z) < r;
   let crank = 0;                                                               // seconds of cranking left, while Agrippa works the windlass
   // the walkway's mouth: shut by the water while it is over the walkway. Only on the landing side, so a man caught out there is carried back, not walled in
@@ -6597,17 +6636,25 @@ const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
   // the ladder only while the walkway is clear
   for(const it of interactables) if(it.place === 'fortCistern' && it.label() === 'Climb to the hatch') it.on = () => !flooded();
   // the gate: it will lift only once the counterweight floats, that is, with the cistern drained to .2 (scene 6)
-  interactables.push({ place:'fortYard', pos:new THREE.Vector3(VYX, 0, 8.6), r:2, label:() => 'Raise the gate', on:() => fort.gateUp === 0 && fort.lv <= .21, act(){ fort.gateUp = .001; } });
+  interactables.push({ place:'fortYard', pos:new THREE.Vector3(VYX, 0, -8.6), r:2, label:() => 'Raise the gate', on:() => fort.gateUp === 0 && fort.lv <= .21, act(){ fort.gateUp = .001; } });
   // the act at each checkpoint, so each one starts where the story would have it
   FORT.setup = at => { const order = Object.keys(FORT.checkpoints), k = order.indexOf(at);
     if(k >= order.indexOf('wall')){ fort.xbow = fort.buckler = fort.brig = true; fort.bolts = 10; }
     if(k >= order.indexOf('inside')){ fort.lv = .2; fort.route = 'B'; fort.sB = true; fort.pit = 1; }
-    if(k >= order.indexOf('word')) fort.gateUp = 1; };
+    if(k >= order.indexOf('word')) fort.gateUp = 1;
+    if(at === 'light') fort.dawn = true; };   // first light (C6)
   FORT.flooded = flooded; FORT.water = R;
+  // the water answering (8.3): a swirl on the surface in front of an open sluice while the water goes out through it
+  const swirl = S => { const g = new THREE.Group(); for(let k = 0; k < 3; k++){ const r = new THREE.Mesh(new THREE.RingGeometry(.12+k*.17,.17+k*.17,16), new THREE.MeshBasicMaterial({ color:0x9fc0cc, transparent:true, opacity:0, depthWrite:false, side:THREE.DoubleSide })); r.rotation.x = -Math.PI/2; g.add(r); }
+    g.position.set(S.gate.position.x - .55, 0, S.gate.position.z); places.fortCistern.group.add(g); return g; };
+  Cn.sluiceA.swirl = swirl(Cn.sluiceA); Cn.sluiceB.swirl = swirl(Cn.sluiceB);
+  // the sounds of it, looped, once Matt supplies the files: the quiet way into the pit, the loud way into the ditch, the windlass turning
+  const loops = {}, loop = (k, vol) => { const f = FORT.SOUNDS && FORT.SOUNDS[k]; if(!f) return; let a = loops[k];
+    if(!a && vol > 0){ a = loops[k] = new Audio(f); a.loop = true; a.volume = 0; a.play().catch(() => {}); } if(a) a.volume = clamp(vol, 0, 1); };
   FORT.clock = 0;                                                              // game seconds in the act, for the checks: a slow machine plays fewer of them per real second
   LV.tick.push((dt, time) => { if(!L2) return; FORT.clock += dt;
     // Agrippa's lantern is shuttered while he crouches: the light visibly goes, and a shuttered lantern does not give him away (stage C2)
-    player.shut = !!player.crouch; lantern.intensity += ((player.shut ? 0 : 16) - lantern.intensity)*Math.min(1, dt*10);
+    player.shut = !!player.crouch; lantern.intensity += ((player.shut || fort.dawn ? 0 : 16) - lantern.intensity)*Math.min(1, dt*10);   // and put out by day (C6)
     // the windlass: cranked by Agrippa, held by Agrippa standing at it or by Sebastian ordered to; otherwise it creeps back and the penstock shuts
     if(crank > 0){ crank = Math.max(0, crank - dt); fort.p = Math.min(1, fort.p + R.crank*dt); } else if(crank < 0){ crank = Math.min(0, crank + dt); fort.p = Math.max(0, fort.p - R.crank*dt); }
     const held = crank !== 0 || fort.held === 'windlass' || nearHold(Cn.windlass.hold, 1.6);
@@ -6620,6 +6667,19 @@ const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
     Cn.water.position.y = Cn.yAt(fort.lv);
     for(const [S, on] of [[Cn.sluiceA, fort.sA], [Cn.sluiceB, fort.sB]]){ S.gate.position.y += ((on ? 1.4 : 0) + Cn.y0/2 + .4 - S.gate.position.y)*Math.min(1, dt*4); S.lever.rotation.z = on ? .4 : -.4; }
     Cn.penstock.gate.position.y = (Cn.y0 - .2)/2 - fort.p*1.4; Cn.windlass.drum.rotation.y = fort.p*9; Cn.windlass.crank.rotation.z = fort.p*9;
+    { const S = Cn.sluiceA, up = (S.gate.position.y - (Cn.y0/2 + .4))/1.4; S.wheel.rotation.x = up*12; S.screw.position.y = 1.2 + up*1.4; }   // A: the wheel turns and the screw climbs with the gate
+    Cn.sluiceB.lever.rotation.z = fort.sB ? -.5 : .15;                                                                                // B: the bar down raises the gate
+    // the rope off the drum to the penstock's head
+    { const r = Cn.penstock.chain, a = r.userData.from, g = Cn.penstock.gate.position, hx = g.x, hy = g.y + 1.4, hz = g.z, dx = hx - a.x, dy = hy - a.y, len = Math.hypot(dx, dy);
+      r.position.set((a.x + hx)/2, (a.y + hy)/2, hz); r.scale.set(1, len, 1); r.rotation.set(0, 0, Math.atan2(-dx, dy)); }
+    // what moves while the water goes out: the run under the open sluice's grating, the swirl at its mouth
+    const flow = fort.lv > .205 && fort.route ? fort.p : 0, wy = Cn.yAt(fort.lv);
+    for(const [S, on] of [[Cn.sluiceA, fort.sA], [Cn.sluiceB, fort.sB]]){ const f = on ? flow : 0, A = S.name === 'A';
+      S.run.material.opacity = f*(.55 + .25*Math.sin(time*(A ? 19 : 11) + S.gate.position.z*3));
+      S.swirl.position.y = wy + .02; S.swirl.rotation.y = time*(A ? -3.2 : -1.8); S.swirl.children.forEach((c, k) => { c.material.opacity = Math.min(1, f*1.6)*(.75 - k*.18)*(.8 + .2*Math.sin(time*6 - k*1.7)); c.scale.setScalar(A ? 1.25 : .85); }); }
+    // the walkway, its steps and the ladder's foot: wet while the water covers them, drying over a minute once it has gone
+    Cn.wet = fl0() ? 1 : Math.max(0, Cn.wet - dt/60); Cn.wetM.opacity = .5*Cn.wet;
+    if(place.key === 'fortCistern'){ loop('sluiceQuiet', fort.sB ? flow*.7 : 0); loop('sluiceLoud', fort.sA ? flow : 0); loop('windlass', crank !== 0 ? .6 : 0); } else for(const k in loops) loops[k].volume = 0;
     Y.cw.position.y = -2.4 + fort.pit*1.7; Y.cwChain.position.y = -.7 + fort.pit*.85;
     if(fort.gateUp > 0 && fort.gateUp < 1) fort.gateUp = Math.min(1, fort.gateUp + dt/3); Y.gate.position.y = fort.gateUp*3.9; Y.gateCol.off = fort.gateUp > .6;
     // the walkway's mouth, and a man caught on the walkway as it floods: the water carries him back to the landing
@@ -6799,6 +6859,13 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
       else if(o.place === place.key){ const want = Math.atan2(player.pos.x - s.x, player.pos.z - s.z); seb.g.rotation.y += Math.atan2(Math.sin(want - seb.g.rotation.y), Math.cos(want - seb.g.rotation.y))*Math.min(1, dt*3); } }
     if(o.kind !== 'hold') seb.arm.rotation.x += (0 - seb.arm.rotation.x)*Math.min(1, dt*7);
     return true; };
+  // on arriving in a place, Level 1 puts him a step to the south-west of Agrippa, which suited a view that always faced north. Here he comes in behind Agrippa's left shoulder, whichever way he faces (section 6)
+  let arrived = null;
+  LV.tick.push(() => { if(!L2 || !metSeb || fort.order || trans.on) return; if(arrived === place.key) return; arrived = place.key; if(!place.follow || seb.g.parent !== place.group) return;
+    // the first free spot of: behind his left shoulder, behind his right, at his left, at his right, a step ahead to either side; else where Level 1 puts him
+    const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw), B = place.bounds, s = seb.g.position, q = new V3();
+    for(const [b, l] of [[1.4, .7], [1.4, -.7], [0, 1.1], [0, -1.1], [-1.2, .9], [-1.2, -.9]]){ q.set(player.pos.x - sy*b + cy*l, 0, player.pos.z - cy*b - sy*l);
+      if(q.x < B[0]+.5 || q.x > B[1]-.5 || q.z < B[2]+.5 || q.z > B[3]-.5) continue; const x = q.x, z = q.z; resolve(q, .4); if(Math.hypot(q.x - x, q.z - z) < .05 && !(place.heightAt && place.heightAt(q.x, q.z) < -.1)){ s.copy(q); return; } } });
   LV.tick.push((dt, time) => { if(!L2) return; if(metSeb) live();
     // following, he keeps to the floor's height as Agrippa does (the stairs, the cistern steps): Level 1's code puts him at 0
     if(!fort.order && metSeb && seb.g.parent === place.group && place.heightAt) seb.g.position.y += place.heightAt(seb.g.position.x, seb.g.position.z);
@@ -6847,12 +6914,11 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
    FORT.watchOff (development) stands the whole watch down. */
 { const L2 = LEVEL.key === 'valencia', V3 = THREE.Vector3, W = FORT.w, I = FORT.i, wv = new V3();
   // sounds Matt will supply: a file name for each, played when set
-  FORT.SOUNDS = { swear:null, glass:null };
+  FORT.SOUNDS = { swear:null, glass:null, sluiceQuiet:null, sluiceLoud:null, windlass:null };   // the last three loop (8.3)
   FORT.sfx = k => { const f = FORT.SOUNDS[k]; if(f){ try { const a = new Audio(f); a.volume = .8; a.play().catch(() => {}); } catch(e){} } };
   const glassOn = glow(0xffd9a0), glassOff = L(0x2a2620);
   const yawTo = (dx, dz) => Math.atan2(dx, dz), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-  const cols = {};    // colliders of each place, gathered once, for sight lines
-  const colsOf = k => cols[k] || (cols[k] = colliders.filter(c => { const b = places[k].bounds; return c.x1 > b[0]-2 && c.x0 < b[1]+2 && c.z1 > b[2]-2 && c.z0 < b[3]+2; }));
+  const colsOf = k => places[k].cols;
 
   // ---- the men. A man's watch state lives on e.w, all plain values, so the save carries it
   const watch = [];
@@ -6928,7 +6994,7 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
   const poolR = e => (e.w.lit ? 4.2 : 1.6)*(e.w.mode === 'sus' ? 1.25 : 1)*(fort.loud ? 1.15 : 1);
   function senseWall(e){ const w = e.w, px = e.pool.position.x, pz = e.pool.position.z, d = Math.hypot(player.pos.x - px, player.pos.z - pz), R = poolR(e)*(player.crouch ? .78 : 1);
     if(d < R){ w.lkx = player.pos.x; return (player.crouch ? .6 : 1.5)*(1.3 - d/R); }
-    if(player.run && player.walk !== 0 && Math.abs(player.pos.x - e.pos.x) < (fort.loud ? 12 : 9) && player.pos.z < -1){ w.lkx = player.pos.x; return .9; }
+    if(player.run && player.walk !== 0 && Math.abs(player.pos.x - e.pos.x) < (fort.loud ? 12 : 9) && (player.pos.z - W.walkZ)*W.out < 7.4){ w.lkx = player.pos.x; return .9; }   // on the wall's side of the path
     return 0; }
 
   // ---- what each man does with what he has
@@ -6979,10 +7045,10 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
       if(w.mode === 'alert'){ top = 1; continue; }
       // the lamp: a sentry's on its pole out over the parapet; it swings a little with his walk
       if(w.kind === 'sentry'){ const ox = Math.sin(e.yaw)*.25, sw = Math.sin((w.walk || 0)*1.3)*.08;
-        e.lamp.g.position.set(e.pos.x + ox + sw, W.walkY + .95 + s.pole*.75, W.walkZ + 1.55); e.lamp.g.rotation.z = sw*1.5;
-        const a = wv.set(e.pos.x + ox*.5, W.walkY + 1.05, W.walkZ + .25), b = e.lamp.g.position, mid = a.clone().add(b).multiplyScalar(.5);
+        e.lamp.g.position.set(e.pos.x + ox + sw, W.walkY + .95 + s.pole*.75, W.walkZ + W.out*1.55); e.lamp.g.rotation.z = sw*1.5;
+        const a = wv.set(e.pos.x + ox*.5, W.walkY + 1.05, W.walkZ + W.out*.25), b = e.lamp.g.position, mid = a.clone().add(b).multiplyScalar(.5);
         e.pole.position.copy(mid); e.pole.scale.y = a.distanceTo(b); e.pole.quaternion.setFromUnitVectors(new V3(0,1,0), b.clone().sub(a).normalize());
-        const lead = w.mode === 'sus' ? clamp(w.lkx - e.pos.x, -3, 3) : 0; e.pool.position.set(e.lamp.g.position.x + lead, .03, -4.9); e.pool.scale.setScalar(poolR(e)); }
+        const lead = w.mode === 'sus' ? clamp(w.lkx - e.pos.x, -3, 3) : 0; e.pool.position.set(e.lamp.g.position.x + lead, .03, W.walkZ + W.out*3.5); e.pool.scale.setScalar(poolR(e)); }   // the pool at the wall's foot
       const rate = w.mode === 'down' ? 0 : w.kind === 'sentry' ? senseWall(e) : senseIn(e);
       if(rate > 0){ w.sus += rate*dt; if(w.heard) heard = true; else seeing = true; } else w.sus = Math.max(0, w.sus - dt*(w.mode === 'sus' ? .2 : .35));
       if(w.sus >= 1){ if(w.kind === 'sentry') return caught(); alert(e); top = 1; continue; }
@@ -7015,6 +7081,205 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
     $('seenB').style.width = Math.min(100, top*100) + '%'; $('seenT').textContent = top <= 0 ? (player.crouch ? 'Unseen · crouched' : 'Unseen') : seeing || top >= 1 ? 'A lantern turns your way' : 'They are listening';
   });
 }
+/* ---- Level 2, Act I, stage C6: first light. Scene 8 is the first daylight in the game.
+   A second sky and light state for the yard and parapet (B5) only: a low warm sun out of the east-north-east, over the sea, long shadows, the night lamps out.
+   Smoke rising inland, behind him to the north and west (section 6): four thin columns, far off.
+   fort.dawn holds it, so a save made at first light comes back at first light. The 'light' checkpoint starts with it; in the act it will come with the fade into scene 8 (stage D).
+   The night's moonlight and sky light are turned into the sun's and the day's rather than replaced, so the number of lights never changes and nothing has to be rebuilt at the change. */
+{ const L2 = LEVEL.key === 'valencia', V3 = THREE.Vector3, Y = FORT.y, pl = places.fortYard, X = VYX, N = Y.night;
+  Object.assign(N, { mlColor:N.ml.color.getHex(), mlI:N.ml.intensity, mlPos:N.ml.position.clone(), hemiC:N.hemi.color.getHex(), hemiG:N.hemi.groundColor.getHex(), hemiI:N.hemi.intensity });   // the night as built (and turned)
+  // the sun: azimuth 72 degrees from north (east-north-east, the June sunrise), 10 degrees up, just clear of the hills. North is -z, east +x
+  const AZ = 72*Math.PI/180, EL = 10*Math.PI/180, SUN = new V3(Math.sin(AZ)*Math.cos(EL), Math.sin(EL), -Math.cos(AZ)*Math.cos(EL));
+  const day = [];   // what is drawn only by day, all of it far off and seen only in first person, as the night sky is
+  const add = m => { m.visible = false; pl.group.add(m); noHatch.push(m); day.push(m); return m; };
+  // the sky: pale clear blue overhead, warm and bright low in the east, greyer to the west
+  { const g = new THREE.SphereGeometry(214, 32, 16), c = [], p = g.attributes.position, d = new V3();
+    for(let i=0;i<p.count;i++){ d.set(p.getX(i), p.getY(i), p.getZ(i)).normalize(); const up = Math.max(0, d.y), sunward = Math.max(0, d.dot(SUN)), low = Math.pow(1 - up, 3);
+      const col = new THREE.Color(0x9bb4cc).lerp(new THREE.Color(0xd9d2c4), low*.8).lerp(new THREE.Color(0xffc583), Math.pow(sunward, 6)*low*.95); if(d.y < -.02) col.multiplyScalar(.55); c.push(col.r, col.g, col.b); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); const sk = add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors:true, side:THREE.BackSide, depthWrite:false }))); sk.position.set(X, -8, 0); sk.renderOrder = -5; }
+  // the sun's disc, just clear of the sea, and a haze about it
+  { const at = SUN.clone().multiplyScalar(200).add(new V3(X, -8, 0)), sun = add(new THREE.Mesh(new THREE.CircleGeometry(6.5, 32), new THREE.MeshBasicMaterial({ color:0xfff1d6 }))); sun.position.copy(at); sun.lookAt(X, 0, 0);
+    const hz = add(new THREE.Mesh(new THREE.CircleGeometry(26, 32), new THREE.MeshBasicMaterial({ color:0xffc27a, transparent:true, opacity:.22, depthWrite:false }))); hz.position.copy(at).lerp(new V3(X, -8, 0), .005); hz.lookAt(X, 0, 0); }
+  // smoke inland, north and west: four columns, each a stack of soft puffs widening and thinning as they rise, leaning a little with the land wind off the hills
+  { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'), gr = c.createRadialGradient(32,32,2,32,32,31);
+    gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(.55,'rgba(255,255,255,.55)'); gr.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0,0,64,64); const puff = new THREE.CanvasTexture(cv);
+    for(const [ax, d, h, lean] of [[-28, 150, 70, .12], [-52, 185, 90, .08], [-70, 130, 55, .15], [-17, 210, 85, .1]]){ const a = ax*Math.PI/180, bx = X + Math.sin(a)*d, bz = -Math.cos(a)*d;   // degrees west of north
+      for(let k = 0; k < 16; k++){ const y = k/15, sp = add(new THREE.Sprite(new THREE.SpriteMaterial({ map:puff, color:0x8a8680, transparent:true, opacity:.55*(1 - y*.75), depthWrite:false })));
+        sp.position.set(bx + y*y*h*lean, -12 + y*h, bz + Math.sin(y*7 + ax)*1.5); sp.scale.setScalar(3 + y*14); } } }
+  const fires0 = fires.filter(f => f.grp === pl.group);
+  let shown = null;
+  function apply(on){ shown = on;
+    for(const m of [N.sk, N.mn, N.hl, N.st]){ const i = pl.hide.indexOf(m); if(on && i >= 0) pl.hide.splice(i, 1); if(!on && i < 0) pl.hide.push(m); m.visible = !on && view === 'fp'; }
+    for(const m of day){ const i = pl.hide.indexOf(m); if(on && i < 0) pl.hide.push(m); if(!on && i >= 0) pl.hide.splice(i, 1); m.visible = on && view === 'fp'; }
+    // the moon becomes the sun: warm, low, from the east-north-east, its shadows long across the yard
+    const ml = N.ml; if(on){ ml.color.set(0xffd2a0); ml.intensity = 4.2; ml.position.copy(SUN).multiplyScalar(60).add(new V3(X, 0, 0)); }
+    else { ml.color.set(N.mlColor); ml.intensity = N.mlI; ml.position.copy(N.mlPos); }
+    ml.target.position.set(X, 0, 0); ml.target.updateMatrixWorld();
+    if(on){ N.hemi.color.set(0xb4c6dc); N.hemi.groundColor.set(0x5c4a38); N.hemi.intensity = 2.1; } else { N.hemi.color.set(N.hemiC); N.hemi.groundColor.set(N.hemiG); N.hemi.intensity = N.hemiI; }
+    // the sea takes the morning
+    if(Y.sea){ if(N.sea === undefined) N.sea = [Y.sea.material.color.getHex(), Y.sea.material.emissive.getHex()]; Y.sea.material.color.set(on ? 0x5a7c92 : N.sea[0]); Y.sea.material.emissive.set(on ? 0x24343e : N.sea[1]); }
+    // the torches are out
+    for(const f of fires0){ if(f.base0 === undefined) f.base0 = f.base; f.base = on ? 0 : f.base0; f.f.visible = !on; }
+    renderer.shadowMap.needsUpdate = true; }
+  FORT.dawn = on => { fort.dawn = !!on; apply(fort.dawn); };
+  if(L2) LV.tick.push(() => { if(!!fort.dawn !== shown) apply(!!fort.dawn); });
+}
+/* ================= Level 2, Act I: the quarry dressed (first visual pass, after Matt's mockups in docs/Visual/Level-1/Level-2/Valencia1st.png and Valencia3rd.png) =================
+   The grey box's faces, floor and props are replaced by: faces cut in stepped benches of sawn blocks, scored with pick marks; a floor of trodden earth and chips;
+   rubble at the faces' feet; a block crane with its drum and hanging stone; cut blocks roped for lifting; baskets of stones; barrels; a crate; tools; a ladder;
+   a torch on a pole and the mark painted on the face behind it; a banner; cypress and scrub along the rim.
+   Everything the act's systems use (the fire, the sand table, the wagon, the lane and its three marks, the door, the colliders) stays where stage B put it.
+   All of it is made here from primitives and painted canvas, like Level 1's interiors (shared/290-interior-kit.js), and drawn through the same hatch pass and grade. */
+build(places.fortQuarry, pl => { const X = VQX, V3 = THREE.Vector3, R = IK.rng(1508), rr = (a, b) => a + R()*(b - a);
+  // ---- painted surfaces
+  const tex = (px, fn, rx=1, ry=1) => IK.cvs(px, px, fn, rx, ry), mat = (t, o) => IK.mat(t, o);
+  // a quarry face: courses of sawn blocks, every block scored top to bottom by the pick, joints dark, edges caught by the light, cracks, and stain run down from the rim. 512 px to 4 m
+  const faceT = (seed, col) => tex(512, (g, W, H) => { const r = IK.rng(seed); g.fillStyle = '#2a2016'; g.fillRect(0,0,W,H);
+    const rows = [], n = 4; let tot = 0; for(let i=0;i<n;i++){ rows.push(.75 + r()*.5); tot += rows[i]; }
+    let y = 0; for(const rh of rows){ const h = rh/tot*H; for(let x = -r()*120; x < W;){ const w = 150 + r()*190, v = .8 + r()*.28;
+        for(const ox of x + w > W ? [0, -W] : [0]){ const bx = x + ox;
+          g.fillStyle = `rgb(${col[0]*v|0},${col[1]*v|0},${col[2]*v|0})`; g.fillRect(bx+2, y+2, w-4, h-4);
+          for(let k=0;k<w*.28;k++){ const sx = bx + 4 + r()*(w-8), sl = (r()-.5)*6, dk = r() < .55; g.strokeStyle = dk ? `rgba(70,48,24,${.05 + r()*.1})` : `rgba(255,240,205,${.06 + r()*.1})`;
+            g.lineWidth = .8 + r()*1.4; g.beginPath(); const y0 = y + 3 + r()*h*.2, y1 = y + h - 3 - r()*h*.2; g.moveTo(sx, y0); g.lineTo(sx + sl, y1); g.stroke(); }
+          g.fillStyle = 'rgba(255,240,210,.22)'; g.fillRect(bx+2, y+2, w-4, 5); g.fillStyle = 'rgba(40,24,10,.28)'; g.fillRect(bx+2, y+h-8, w-4, 6); g.fillRect(bx+w-7, y+2, 5, h-4);
+          if(r() < .3){ g.fillStyle = 'rgba(30,20,10,.5)'; g.beginPath(); const cx = bx + r()*w, cy = y + r()*h; g.moveTo(cx, cy); for(let k=0;k<5;k++) g.lineTo(cx + (r()-.5)*30, cy + (r()-.5)*24); g.fill(); } }
+        x += w; } y += h; }
+    g.strokeStyle = 'rgba(24,14,6,.6)'; for(let i=0;i<6;i++){ let x = r()*W, yy = r()*H*.5; g.lineWidth = 1 + r()*1.5; g.beginPath(); g.moveTo(x, yy); for(let k=0;k<9;k++){ x += (r()-.5)*26; yy += 10 + r()*22; g.lineTo(x, yy); } g.stroke(); }
+    for(let i=0;i<8;i++){ const x = r()*W, w = 6 + r()*30, gr = g.createLinearGradient(0,0,0,H*(.3 + r()*.6)); gr.addColorStop(0,`rgba(40,28,14,${.08 + r()*.14})`); gr.addColorStop(1,'rgba(30,22,12,0)'); g.fillStyle = gr; g.fillRect(x, 0, w, H); } });
+  // the floor: trodden earth and sand, chips of stone, darker where the ground keeps the damp. 512 px to 6 m
+  const groundT = tex(512, (g, W, H) => { const r = IK.rng(77); g.fillStyle = 'rgb(122,92,60)'; g.fillRect(0,0,W,H);
+    const spot = (x, y, f) => { for(const ox of [-W,0,W]) for(const oy of [-H,0,H]) f(x+ox, y+oy); };
+    for(let i=0;i<220;i++){ const x = r()*W, y = r()*H, s = 14 + r()*70, d = r() < .5; spot(x, y, (a, b) => { g.fillStyle = d ? `rgba(60,40,22,${.05 + r()*.08})` : `rgba(200,170,120,${.04 + r()*.07})`; g.beginPath(); g.ellipse(a, b, s, s*(.4 + r()*.6), r()*3, 0, 7); g.fill(); }); }
+    for(let i=0;i<5000;i++){ g.fillStyle = r() < .5 ? `rgba(40,26,12,${.1 + r()*.2})` : `rgba(220,195,150,${.08 + r()*.18})`; g.fillRect(r()*W, r()*H, 1 + r()*2, 1 + r()*2); }
+    for(let i=0;i<520;i++){ const x = r()*W, y = r()*H, s = 1 + r()*2.6; spot(x, y, (a, b) => { g.fillStyle = 'rgba(30,20,10,.3)'; g.beginPath(); g.ellipse(a+1, b+1.5, s, s*.7, 0, 0, 7); g.fill();
+      const v = 125 + r()*45; g.fillStyle = `rgb(${v},${v*.86|0},${v*.66|0})`; g.beginPath(); g.ellipse(a, b, s, s*.7, r()*3, 0, 7); g.fill(); }); } }, 40/6, 30/6);
+  // a cut block's face, pale and scored, its arrises worn. 256 px to 1.6 m
+  const blockT = tex(256, (g, W, H) => { const r = IK.rng(31); g.fillStyle = 'rgb(198,170,126)'; g.fillRect(0,0,W,H);
+    for(let k=0;k<160;k++){ const x = r()*W; g.strokeStyle = r() < .7 ? `rgba(60,40,20,${.07 + r()*.12})` : `rgba(255,240,210,${.08 + r()*.1})`; g.lineWidth = .7 + r(); g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (r()-.5)*5, H); g.stroke(); }
+    for(let i=0;i<30;i++){ g.fillStyle = `rgba(70,50,30,${.05 + r()*.08})`; g.beginPath(); g.ellipse(r()*W, r()*H, 5 + r()*25, 4 + r()*14, r()*3, 0, 7); g.fill(); } });
+  const topT = tex(256, (g, W, H) => { const r = IK.rng(5); g.fillStyle = 'rgb(84,70,46)'; g.fillRect(0,0,W,H); for(let i=0;i<900;i++){ g.fillStyle = r() < .55 ? `rgba(40,52,28,${.3 + r()*.4})` : `rgba(150,125,90,${.2 + r()*.3})`; g.beginPath(); g.ellipse(r()*W, r()*H, 1 + r()*6, 1 + r()*4, r()*3, 0, 7); g.fill(); } }, 2, 2);
+  const weaveT = tex(128, (g, W, H) => { g.fillStyle = 'rgb(120,88,50)'; g.fillRect(0,0,W,H); for(let y=0;y<H;y+=8) for(let x=0;x<W;x+=16){ const o = (y/8)%2 ? 8 : 0; g.fillStyle = 'rgba(180,140,90,.8)'; g.fillRect(x+o, y+1, 12, 6); g.fillStyle = 'rgba(30,20,10,.5)'; g.fillRect(x+o+12, y, 3, 8); } }, 3, 1);
+  const stripeT = tex(128, (g, W, H) => { g.fillStyle = 'rgb(214,200,170)'; g.fillRect(0,0,W,H); g.fillStyle = 'rgba(150,60,40,.75)'; for(const y of [18, 30, 96, 108]) g.fillRect(0, y, W, 5); for(let i=0;i<300;i++){ g.fillStyle = 'rgba(80,60,40,.06)'; g.fillRect(Math.random()*W, Math.random()*H, 2, 2); } });
+  const faceM = [mat(faceT(11, [222,194,148])), mat(faceT(12, [206,178,134])), mat(faceT(13, [230,204,160]))];
+  const blockM = mat(blockT), groundM = mat(groundT), topM = mat(topT), weaveM = mat(weaveT), clothM = mat(stripeT, { side:THREE.DoubleSide });
+  const oak = IK.oak, oakD = IK.oakDark, oakP = IK.oakPale, iron = M.iron, ropeM = L(0x8a7550), rockM = L(0xbca27a), greenM = L(0x2c3a22), cypM = L(0x1d2a1a);
+  // ---- geometry helpers
+  // a box whose painting is laid at a fixed size on every face, so a long face and a short one carry the same grain
+  const sbox = (w, h, d, m, x, y, z, t=4, shadow=true) => { const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, dims = [[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]], ox = R()*8, oy = R()*8;
+    for(let f=0;f<6;f++) for(let k=0;k<4;k++){ const i = f*4 + k; uv.setXY(i, uv.getX(i)*dims[f][0]/t + ox, uv.getY(i)*dims[f][1]/t + oy); }
+    const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = shadow; o.receiveShadow = true; root.add(o); return o; };
+  const slab = (x0, z0, x1, z1, y0, y1, m, t, hide) => { const o = sbox(x1-x0, y1-y0, z1-z0, m, X+(x0+x1)/2, (y0+y1)/2, (z0+z1)/2, t); if(hide) pl.hide.push(o); return o; };
+  // a member between two points (a leg, a beam, a rope)
+  const beam = (a, b, t, m, parent=root) => { const d = b.clone().sub(a), o = new THREE.Mesh(new THREE.BoxGeometry(t, d.length(), t), m); o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(new V3(0,1,0), d.normalize()); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o; };
+  const rope = (a, b, r=.02) => { const d = b.clone().sub(a), o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 5), ropeM); o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(new V3(0,1,0), d.normalize()); root.add(o); return o; };
+  // many small things as one mesh: stones, scrub. aOrg marks them as rounded forms, so the hatch rings them instead of ruling them
+  const heap = (m, hide) => { const parts = []; return { add(geo, x, y, z, rx, ry, rz, sx, sy, sz){ parts.push([geo, new THREE.Matrix4().compose(new V3(x,y,z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)), new V3(sx,sy,sz))]); },
+    done(shadow){ if(!parts.length) return; const P = [], N = [], U = [], O = []; for(const [g0, mx] of parts){ const g = g0.index ? g0.toNonIndexed() : g0.clone(); g.applyMatrix4(mx); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); const n = g.attributes.position.count; if(g.attributes.uv) U.push(...g.attributes.uv.array); else for(let i=0;i<n;i++) U.push(0,0); for(let i=0;i<n;i++) O.push(1); g.dispose(); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aOrg', new THREE.Float32BufferAttribute(O, 1));
+      const o = new THREE.Mesh(g, m); o.castShadow = !!shadow; o.receiveShadow = true; root.add(o); if(hide) pl.hide.push(o); return o; } }; };
+  const rocks = heap(rockM), rocksH = heap(rockM, true), scrub = heap(greenM), scrubH = heap(greenM, true), stoneG = new THREE.DodecahedronGeometry(1, 0), leafG = new THREE.IcosahedronGeometry(1, 0);
+  const pile = (h, x, z, n, spread, big) => { for(let k=0;k<n;k++){ const a = R()*6.283, d = Math.sqrt(R())*spread, s = rr(.12, big), y = Math.max(0, (1 - d/spread)*big*1.6) + s*.4; h.add(stoneG, X+x+Math.cos(a)*d, y, z+Math.sin(a)*d, R()*3, R()*3, R()*3, s*rr(.9,1.4), s*rr(.5,.9), s*rr(.8,1.2)); } };
+  const tuft = (h, x, y, z, s) => { for(let k=0;k<4;k++) h.add(leafG, x+rr(-.5,.5)*s, y+rr(.1,.4)*s, z+rr(-.5,.5)*s, R()*3, R()*3, 0, s*rr(.35,.6), s*rr(.25,.45), s*rr(.35,.6)); };
+  const cypress = (x, y, z, s, hide) => { const t = cyl(.08*s, .12*s, 1*s, oakD, x, y + .5*s, z, root, 5), c = new THREE.Mesh(new THREE.ConeGeometry(.75*s, 4.2*s, 7), cypM), c2 = new THREE.Mesh(new THREE.ConeGeometry(.55*s, 2.2*s, 7), cypM);
+    c.position.set(x, y + 2.9*s, z); c2.position.set(x, y + 4.6*s, z); c.castShadow = c2.castShadow = true; root.add(c, c2); if(hide) pl.hide.push(t, c, c2); };
+
+  // ---- the floor
+  { const f = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), groundM); f.rotation.x = -Math.PI/2; f.position.set(X, .002, 0); f.receiveShadow = true; root.add(f);
+    for(let k=0;k<170;k++){ const x = rr(-19.5, 19.5), z = rr(-14.5, 14.5); if(z < -8.5 && z > -13.5 && x < 15) continue; const s = rr(.03, .08); rocks.add(stoneG, X+x, s*.3, z, R()*3, R()*3, R()*3, s*1.3, s*.6, s); } }
+
+  // ---- the faces: two benches, the upper set back; blocks of the lower bench stand a little proud here and there. The south and east faces are drawn only in first person
+  const faces = [['n', -22, 22], ['w', -15, 15], ['e', -15, 15, true], ['s', -22, -2.5, true], ['s', 2.5, 22, true]];
+  for(const [side, a0, a1, hide] of faces){ const rk = hide ? rocksH : rocks, sk = hide ? scrubH : scrub;
+    // wall-local (a along the face, out = metres back from the pit's edge) to world
+    const at = (a, out) => side === 'n' ? [a, -15 - out] : side === 's' ? [a, 15 + out] : side === 'w' ? [-20 - out, a] : [20 + out, a];
+    const blk = (aA, aB, o0, o1, y0, y1, m) => { const [x0, z0] = at(aA, o0), [x1, z1] = at(aB, o1); return slab(Math.min(x0,x1), Math.min(z0,z1), Math.max(x0,x1), Math.max(z0,z1), y0, y1, m, 6, hide); };
+    for(let a = a0; a < a1 - .01;){ const len = Math.min(a1 - a, rr(2.6, 5.2)), H = rr(8, 11.5), h1 = H*rr(.42, .62), back = rr(.5, 1.3), m = faceM[(R()*3)|0], keep = side === 'n' && ((a < 4.9 && a + len > 2.1) || (a < -13.4 && a + len > -15.6)), proud = !keep && R() < .3 ? rr(.15, .4) : 0;   // not where the painted mark and the banner hang
+      blk(a, a + len, -proud, 1.6, 0, h1, m); blk(a, a + len, back, back + 2, h1, H, faceM[(R()*3)|0]);
+      if(proud){ const [cx0, cz0] = at(a, -proud), [cx1, cz1] = at(a + len, 0); collide(X + Math.min(cx0,cx1), Math.min(cz0,cz1), X + Math.max(cx0,cx1), Math.max(cz0,cz1)); }
+      // the rim: earth over the top, scrub, a cypress now and then; spoil on the lower bench
+      const [tx0, tz0] = at(a, back - .1), [tx1, tz1] = at(a + len, back + 2.4); slab(Math.min(tx0,tx1), Math.min(tz0,tz1), Math.max(tx0,tx1), Math.max(tz0,tz1), H, H + .18, topM, 2, hide);
+      for(let k=0;k<2;k++){ const [sx, sz] = at(a + rr(.3, len - .3), back + rr(.3, 1.8)); tuft(sk, X+sx, H + .1, sz, rr(.7, 1.3)); }
+      if(R() < .45){ const [sx, sz] = at(a + rr(.5, len - .5), back + rr(.8, 1.6)); cypress(X+sx, H + .1, sz, rr(.8, 1.25), hide); }
+      { const [sx, sz] = at(a + len*R(), .3 + R()*(back - .3)); pile(rk, sx, sz, 5, .5, .22); for(const y of [h1]) rk.add(stoneG, X+sx, y + .1, sz, R()*3, R()*3, R()*3, .3, .15, .25); }
+      if(R() < .22){ const [vx, vz] = at(a + rr(.4, len - .4), back - .02); for(let k=0;k<9;k++) sk.add(leafG, X+vx + (side === 'e' || side === 'w' ? 0 : rr(-.25,.25)), H - .2 - k*.32 - R()*.2, vz + (side === 'e' || side === 'w' ? rr(-.25,.25) : 0), R()*3, R()*3, 0, .24, .2, .24); }   // ivy hanging over the upper bench
+      a += len; } }
+  // rubble at the faces' feet (kept clear of the lane's line of shot along the north face)
+  for(const [x, z, n, sp, b] of [[-19, -13, 26, 1.6, .45], [-18.6, 6, 20, 1.3, .4], [-19, 12.5, 16, 1.1, .35], [6, -14.3, 18, 1.2, .35], [16, -14, 22, 1.4, .4]]) pile(rocks, x, z, n, sp, b);
+  for(const [x, z, n, sp, b] of [[19, -12, 22, 1.4, .45], [19, 10, 18, 1.2, .4], [-12, 14.3, 20, 1.4, .4], [12, 14.3, 16, 1.1, .35]]) pile(rocksH, x, z, n, sp, b);
+
+  // ---- the crane by the west face: two A-frames, the drum between them with its rope wound on, a jib out over the floor, a block hanging in its sling
+  { const cx = X-16.6, cz = -3.4, top = 3.6;
+    for(const dx of [-.55, .55]){ beam(new V3(cx+dx, 0, cz-1.5), new V3(cx+dx, top, cz), .16, oak); beam(new V3(cx+dx, 0, cz+1.5), new V3(cx+dx, top, cz), .16, oak); beam(new V3(cx+dx, .08, cz-1.7), new V3(cx+dx, .08, cz+1.7), .18, oakD); beam(new V3(cx+dx, 1.6, cz-.85), new V3(cx+dx, 1.6, cz+.85), .1, oak); }
+    beam(new V3(cx-.9, top+.06, cz), new V3(cx+2.6, top+.06, cz), .2, oakD);
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, 1.0, 12), oakP); drum.rotation.z = Math.PI/2; drum.position.set(cx, 1.05, cz); drum.castShadow = true; root.add(drum);
+    for(let k=0;k<6;k++){ const c = new THREE.Mesh(new THREE.TorusGeometry(.3, .035, 4, 14), ropeM); c.rotation.y = Math.PI/2; c.position.set(cx - .35 + k*.14, 1.05, cz); root.add(c); }
+    for(const dx of [-.68, .68]){ beam(new V3(cx+dx, 1.05, cz), new V3(cx+dx, 1.05, cz+.45), .05, iron); beam(new V3(cx+dx, 1.05, cz+.45), new V3(cx+dx*1.25, 1.05, cz+.45), .05, iron); }
+    const pul = new THREE.Mesh(new THREE.TorusGeometry(.16, .05, 5, 12), iron); pul.position.set(cx+2.4, top-.12, cz); root.add(pul);
+    rope(new V3(cx, 1.33, cz), new V3(cx+2.4, top-.02, cz)); rope(new V3(cx+2.55, top-.12, cz), new V3(cx+2.55, 1.62, cz));
+    const hb = sbox(.9, .8, .8, blockM, cx+2.55, 1.0, cz, 1.6); for(const [w, d] of [[.94, .06], [.06, .84]]) box(w, .86, d, ropeM, cx+2.55, 1.0, cz, root, false);
+    rope(new V3(cx+2.55, 1.62, cz), new V3(cx+2.15, 1.4, cz)); rope(new V3(cx+2.55, 1.62, cz), new V3(cx+2.95, 1.4, cz));
+    collide(cx-.8, cz-1.8, cx+.8, cz+1.8); collide(cx+2.05, cz-.45, cx+3.05, cz+.45); }
+
+  // ---- cut blocks, some roped for lifting
+  const block = (x, z, w, h, d, y=0, ry=0, roped=false, col=true) => { const o = sbox(w, h, d, blockM, X+x, y + h/2, z, 1.6); o.rotation.y = ry;
+    if(roped) for(const [bw, bd] of [[w+.04, .05], [.05, d+.04]]){ const b = box(bw, h+.04, bd, ropeM, X+x, y + h/2, z, root, false); b.rotation.y = ry; }
+    if(col){ const turned = Math.abs(ry) > .2, hw = turned ? Math.max(w, d)/2 : w/2, hd = turned ? Math.max(w, d)/2 : d/2; collide(X+x-hw, z-hd, X+x+hw, z+hd); } return o; };
+  block(-18.2, 1.6, 1.3, .9, 1.1); block(-18.2, 1.6, 1.1, .8, .9, .9, .2); block(-16.2, 2.2, 1.0, .9, .9, 0, -.15, true);
+  block(17.8, -8.6, 1.4, 1.0, 1.1); block(17.6, -8.4, 1.1, .8, .9, 1.0, .25); block(18.4, -6.6, 1.0, .8, .9, 0, .1);
+  block(-8.5, 12.6, 1.6, .9, 1.1, 0, .05, true); block(-7.0, 12.9, 1.0, .9, 1.0, 0, -.2, true);
+  // by where the act opens: a block with the masons' tools on it and a cloth over its end, a pick leaning on it, a coil of rope
+  { const tx = 3.6, tz = .6; block(tx, tz, 1.5, .8, 1.0, 0, .35); block(tx-1.2, tz+.5, 1.0, .65, .9, 0, -.1);
+    const top = .8, put = (o, ry) => { o.rotation.y = .35 + (ry || 0); return o; };
+    put(box(.3, .14, .14, oakD, X+tx-.25, top+.07, tz+.05, root, false)); put(cyl(.025, .025, .5, oak, X+tx+.05, top+.07, tz+.12, root, 5)).rotation.z = Math.PI/2;   // mallet head and haft
+    for(const k of [0, 1, 2]){ const c = box(.3, .025, .03, iron, X+tx-.15 + k*.08, top+.015, tz-.25 + k*.07, root, false); c.rotation.y = .5 + k*.1; }                  // chisels
+    const cl = box(.6, .02, 1.04, clothM, X+tx+.55, top+.01, tz, root, false); cl.rotation.y = .35; const cl2 = box(.02, .55, 1.04, clothM, X+tx+.78, top-.27, tz+.27, root, false); cl2.rotation.y = .35;
+    const pick = new THREE.Group(); pick.position.set(X+tx-.6, 0, tz-.75); pick.rotation.set(0, .6, .32); root.add(pick); cyl(.025, .03, 1.05, oak, 0, .52, 0, pick, 5); const ph = box(.62, .05, .05, iron, 0, 1.02, 0, pick, false); ph.rotation.z = .12;
+    for(let k=0;k<4;k++){ const c = new THREE.Mesh(new THREE.TorusGeometry(.28 - k*.04, .03, 4, 14), ropeM); c.rotation.x = Math.PI/2; c.position.set(X+tx+.4, .03 + k*.045, tz+1.35); root.add(c); } }
+
+  // ---- baskets of stone, barrels, a crate, a bucket, picks against the east face, a ladder
+  const basket = (x, z) => { cyl(.34, .27, .38, weaveM, X+x, .19, z, root, 12); for(let k=0;k<7;k++) rocks.add(stoneG, X+x+rr(-.18,.18), .38 + R()*.08, z+rr(-.18,.18), R()*3, R()*3, R()*3, .1, .08, .1); collide(X+x-.3, z-.3, X+x+.3, z+.3); };
+  basket(-15.0, 1.3); basket(16.9, -6.2); basket(-17.6, 7.2);
+  const hoops = (o, r, h, n) => { for(let k=0;k<n;k++){ const t = new THREE.Mesh(new THREE.TorusGeometry(r*1.01, .02, 4, 16), iron); t.rotation.x = Math.PI/2; t.position.y = -h/2 + h*(k + .5)/n; o.add(t); } };
+  { const b = cyl(.36, .36, .95, oak, X+18.2, .36, 9.4, root, 12); b.rotation.x = Math.PI/2; b.rotation.z = .6; hoops(b, .36, .95, 3); collide(X+17.7, 8.9, X+18.7, 9.9); }
+  { const b = cyl(.36, .36, .95, oak, X+18.9, .48, 10.8, root, 12); hoops(b, .36, .95, 3); collide(X+18.5, 10.4, X+19.3, 11.2); }
+  { const cx = X+10.5, cz = -14.1; sbox(1.2, .8, .8, oakP, cx, .4, cz, 1.2); for(const s of [-1, 1]){ const d = box(.06, 1.05, .05, oakD, cx, .4, cz + s*.42, root, false); d.rotation.z = .6*s; } collide(cx-.6, cz-.4, cx+.6, cz+.4);
+    box(1.0, .03, .6, clothM, cx-.05, .815, cz, root, false); cyl(.08, .1, .22, L(0x6a4a2e), cx+.35, .93, cz-.1, root, 8); }                                                      // a jug on a cloth on the crate
+  { const b = cyl(.2, .17, .32, oak, X-1.2, .16, 4.9, root, 10); hoops(b, .2, .32, 2); const hd = new THREE.Mesh(new THREE.TorusGeometry(.17, .012, 4, 12, Math.PI), iron); hd.position.set(X-1.2, .32, 4.9); root.add(hd); }
+  for(const [z, ry] of [[-3.2, .2], [-2.6, -.15]]){ const p = new THREE.Group(); p.position.set(X+19.45, 0, z); p.rotation.set(-.05, ry, -.28); root.add(p); cyl(.025, .03, 1.05, oak, 0, .52, 0, p, 5); box(.05, .05, .6, iron, 0, 1.02, 0, p, false); }
+  { const lad = new THREE.Group(); lad.position.set(X+19.2, 0, -4.6); lad.rotation.z = -.2; root.add(lad); for(const dz of [-.26, .26]) box(.08, 4.6, .08, oak, 0, 2.3, dz, lad, true); for(let y=.35; y<4.5; y+=.38) box(.06, .05, .52, oak, 0, y, 0, lad, false); pl.hide.push(lad); }
+
+  // ---- the torch on its pole before the north face, and the mark painted on the face behind it
+  { const tx = X+3.5, tz = -14.2; cyl(.035, .045, 1.9, iron, tx, .95, tz, root, 6); cyl(.12, .06, .2, iron, tx, 1.95, tz, root, 8); FORT.q.torch = fire(tx, 1.98, tz, 16, 0xffa050, .38);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); g.translate(128, 128); g.fillStyle = 'rgba(120,40,22,.6)';
+    for(let k=0;k<4;k++){ g.save(); g.rotate(k*Math.PI/2); g.fillRect(-14, -96, 28, 96); g.beginPath(); g.arc(0, -96, 22, 0, 7); g.fill(); g.beginPath(); g.arc(-22, -80, 14, 0, 7); g.arc(22, -80, 14, 0, 7); g.fill(); g.restore(); }
+    g.globalCompositeOperation = 'destination-out'; for(let i=0;i<500;i++){ g.fillStyle = `rgba(0,0,0,${Math.random()*.6})`; g.fillRect(Math.random()*256-128, Math.random()*256-128, 3, 3); }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const mk = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshLambertMaterial({ map:t, transparent:true, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2 }));
+    mk.position.set(tx, 3.4, -14.97); root.add(mk); }
+  // ---- a banner hung from the north-west face: the bars of Aragon under a crown and a bat (see the note to Matt: heraldry to confirm)
+  { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 256; const g = cv.getContext('2d');
+    g.fillStyle = '#d6a542'; g.fillRect(0, 0, 128, 256); g.fillStyle = '#a4291c'; for(let k=0;k<4;k++) g.fillRect(14 + k*28, 96, 14, 150);
+    g.fillStyle = '#e0cfa6'; g.fillRect(0, 0, 128, 96); g.fillStyle = '#c99a32'; g.fillRect(36, 12, 56, 12); for(const x of [38, 58, 78]){ g.beginPath(); g.moveTo(x, 12); g.lineTo(x+6, 0); g.lineTo(x+12, 12); g.fill(); }
+    g.fillStyle = '#1a1412'; g.beginPath(); g.ellipse(64, 56, 10, 18, 0, 0, 7); g.fill(); for(const s of [-1, 1]){ g.beginPath(); g.moveTo(64, 44); g.quadraticCurveTo(64 + s*40, 26, 64 + s*58, 48); g.lineTo(64 + s*44, 54); g.lineTo(64 + s*38, 70); g.lineTo(64 + s*26, 64); g.lineTo(64 + s*14, 78); g.closePath(); g.fill(); }
+    for(let x=0;x<128;x+=8){ g.fillStyle = '#a4291c'; g.fillRect(x, 246, 5, 10); }
+    for(let i=0;i<800;i++){ g.fillStyle = `rgba(40,25,10,${Math.random()*.12})`; g.fillRect(Math.random()*128, Math.random()*256, 2, 2); }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const geo = new THREE.PlaneGeometry(1.4, 2.8, 6, 1), p = geo.attributes.position; for(let i=0;i<p.count;i++) p.setZ(i, Math.sin(p.getX(i)*7)*.06);
+    const bn = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map:t, side:THREE.DoubleSide })); bn.position.set(X-14.5, 5.2, -14.85); root.add(bn);
+    beam(new V3(X-15.4, 6.65, -14.8), new V3(X-13.6, 6.65, -14.8), .07, oakD); for(const dx of [-.8, .8]) rope(new V3(X-14.5+dx, 6.65, -14.8), new V3(X-14.5+dx*.3, 7.6, -14.98), .012); }
+
+  // ---- the sand table: a cloth over one end and down its side, a scroll and an ink-pot on a stool beside it
+  { const tb = FORT.q.table; box(1.0, .02, .3, clothM, tb.x+.45, .915, tb.z+.58, root, false); box(1.0, .5, .02, clothM, tb.x+.45, .66, tb.z+.715, root, false);
+    sbox(.42, .5, .42, oakP, tb.x+2.3, .25, tb.z+.9, 1.2); collide(tb.x+2.09, tb.z+.69, tb.x+2.51, tb.z+1.11);
+    const sc = cyl(.05, .05, .4, L(0xd9c9a0), tb.x+2.25, .55, tb.z+.85, root, 8); sc.rotation.z = Math.PI/2; cyl(.04, .05, .08, L(0x231a14), tb.x+2.42, .54, tb.z+1.0, root, 8); }
+
+  // ---- the fire burns higher; the ring round it is of rough stones now
+  { const fr = fires.find(f => f.l === FORT.q.fire); if(fr) fr.base = 42; }
+  { const f = FORT.q.fire.position, fx = f.x, fz = f.z; for(const o of FORT.q.ring || []) o.visible = false;
+    for(let k=0;k<11;k++){ const a = k/11*6.283 + R()*.2, s = rr(.16, .24); rocks.add(stoneG, fx + Math.cos(a)*.78, s*.5, fz + Math.sin(a)*.78, R()*3, R()*3, R()*3, s*1.2, s*.85, s); }
+    for(let k=0;k<4;k++){ const a = k/4*6.283 + .4, l = cyl(.06, .07, .9, oakD, fx + Math.cos(a)*.18, .12 + k*.03, fz + Math.sin(a)*.18, root, 6); l.rotation.order = 'YXZ'; l.rotation.set(Math.PI/2 - .25, a, 0); } }
+  // the night here: the moon a little warmer on the pale stone and the sky's fill with it, so the quarry reads in the warm key of the mockups
+  { const N = FORT.q.night; if(N){ N.ml.color.set(0xc8c0b0); N.ml.intensity *= 1.25; N.hemi.color.set(0x8a7e70); N.hemi.groundColor.set(0x3a2a1a); N.hemi.intensity *= 1.4; } }
+  rocks.done(true); rocksH.done(true); scrub.done(true); scrubH.done(true);
+});
 const Death = { on:false, t:0, slow:1, inAt:null, mode:'save',
   start(){ if(this.on) return; this.on = true; this.t = 0; this.slow = .35; for(const k in keys) keys[k] = false; if(document.pointerLockElement) document.exitPointerLock(); cine.shake = Math.max(cine.shake, .5);
     const d = SAVE.read(), ok = d && d.sig === SAVE.sig; this.mode = SAVE.inDream() ? 'dream' : ok ? 'save' : 'new';

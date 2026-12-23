@@ -3,6 +3,7 @@ const fpCam = new THREE.PerspectiveCamera(72, 1, .08, 260);
 fpCam.rotation.order = 'YXZ';
 scene.add(fpCam);
 let view = 'iso', isoZoom = 12.5, pitch = 0;
+const ISO_SE = [1, 1];   // the overhead camera looks from the south-east (+x, +z) unless a place says otherwise (place.isoSide: Level 2's spaces turned to the real map)
 
 function resize(){
   const w = window.innerWidth, h = window.innerHeight;
