@@ -20,7 +20,7 @@ let boss = null;
 
 /* ---------- collision ---------- */
 function resolve(p, r){
-  for(const b of colliders){ if(b.off) continue;
+  for(const b of colliders){ if(b.off || (b.top !== undefined && p.y >= b.top - .05)) continue;
     const cx = clamp(p.x,b.x0,b.x1), cz = clamp(p.z,b.z0,b.z1), dx = p.x-cx, dz = p.z-cz, d2 = dx*dx+dz*dz;
     if(d2 >= r*r) continue;
     if(d2 > 1e-8){ const d = Math.sqrt(d2); p.x = cx+dx/d*r; p.z = cz+dz/d*r; }

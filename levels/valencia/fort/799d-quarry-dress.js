@@ -54,26 +54,38 @@ build(places.fortQuarry, pl => { const X = VQX, V3 = THREE.Vector3, R = IK.rng(1
   const rocks = heap(rockM), rocksH = heap(rockM, true), scrub = heap(greenM), scrubH = heap(greenM, true), stoneG = new THREE.DodecahedronGeometry(1, 0), leafG = new THREE.IcosahedronGeometry(1, 0);
   const pile = (h, x, z, n, spread, big) => { for(let k=0;k<n;k++){ const a = R()*6.283, d = Math.sqrt(R())*spread, s = rr(.12, big), y = Math.max(0, (1 - d/spread)*big*1.6) + s*.4; h.add(stoneG, X+x+Math.cos(a)*d, y, z+Math.sin(a)*d, R()*3, R()*3, R()*3, s*rr(.9,1.4), s*rr(.5,.9), s*rr(.8,1.2)); } };
   const tuft = (h, x, y, z, s) => { for(let k=0;k<4;k++) h.add(leafG, x+rr(-.5,.5)*s, y+rr(.1,.4)*s, z+rr(-.5,.5)*s, R()*3, R()*3, 0, s*rr(.35,.6), s*rr(.25,.45), s*rr(.35,.6)); };
-  const cypress = (x, y, z, s, hide) => { const t = cyl(.08*s, .12*s, 1*s, oakD, x, y + .5*s, z, root, 5), c = new THREE.Mesh(new THREE.ConeGeometry(.75*s, 4.2*s, 7), cypM), c2 = new THREE.Mesh(new THREE.ConeGeometry(.55*s, 2.2*s, 7), cypM);
-    c.position.set(x, y + 2.9*s, z); c2.position.set(x, y + 4.6*s, z); c.castShadow = c2.castShadow = true; root.add(c, c2); if(hide) pl.hide.push(t, c, c2); };
+  // trees as lobes of leaf on a trunk, many to one mesh: kind 0 a cypress (a plump spire), 1 a stone pine (a flat crown on a tall bare trunk), 2 a holm oak (a round head).
+  // lv and tk are heaps (tk may be null: no trunk); far ones (lod) take fewer lobes, and may be given a plainer lobe. Its own run of numbers, so adding trees never moves the stone
+  const K_leaf = leafG, trunkG = new THREE.CylinderGeometry(.5, .7, 1, 5), cyp = heap(cypM), cypH = heap(cypM, true), trk = heap(oakD), trkH = heap(oakD, true); let ts = 77; const TR = () => (ts = (ts*16807)%2147483647)/2147483647;
+  const tree = (lv, tk, kind, x, y, z, s, lod, leafG = K_leaf) => {
+    if(kind === 0){ if(tk) tk.add(trunkG, x, y + .4*s, z, 0, 0, 0, .2*s, .8*s, .2*s); const n = lod ? 3 : 5;
+      for(let i=0;i<n;i++){ const f = i/(n-1), r = (.8 - .52*f)*s*(.9 + TR()*.25); lv.add(leafG, x + (TR()-.5)*.25*s, y + (1 + f*4.3)*s, z + (TR()-.5)*.25*s, 0, TR()*6, 0, r, (lod ? 1.7 : 1.1)*s*(1 - .3*f), r); } }
+    else if(kind === 1){ if(tk) tk.add(trunkG, x, y + 2.2*s, z, 0, 0, (TR()-.5)*.14, .2*s, 4.4*s, .2*s); const n = lod ? 2 : 5;
+      for(let i=0;i<n;i++){ const a = i/n*6.283 + TR(), k = 1.25*s; lv.add(leafG, x + Math.cos(a)*k, y + (4.7 + TR()*.5)*s, z + Math.sin(a)*k, 0, TR()*6, 0, s*(1.25 + TR()*.4), s*.72, s*(1.25 + TR()*.4)); }
+      lv.add(leafG, x, y + 5.35*s, z, 0, TR()*6, 0, 1.7*s, .8*s, 1.7*s); }
+    else { if(tk) tk.add(trunkG, x, y + .8*s, z, 0, 0, 0, .26*s, 1.6*s, .26*s); const n = lod ? 2 : 4;
+      for(let i=0;i<n;i++) lv.add(leafG, x + (TR()-.5)*1.7*s, y + (2.1 + TR()*1.1)*s, z + (TR()-.5)*1.7*s, TR()*3, TR()*6, 0, s*(1.25 + TR()*.5), s*(1 + TR()*.3), s*(1.25 + TR()*.5)); } };
+  const cypress = (x, y, z, s, hide) => { const k = TR() < .62 ? 0 : 1; tree(hide ? cypH : cyp, hide ? trkH : trk, k, x, y, z, s*(k ? .8 : 1.05)); };
 
   // ---- the floor
   { const f = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), groundM); f.rotation.x = -Math.PI/2; f.position.set(X, .002, 0); f.receiveShadow = true; root.add(f);
     for(let k=0;k<170;k++){ const x = rr(-19.5, 19.5), z = rr(-14.5, 14.5); if(z < -8.5 && z > -13.5 && x < 15) continue; const s = rr(.03, .08); rocks.add(stoneG, X+x, s*.3, z, R()*3, R()*3, R()*3, s*1.3, s*.6, s); } }
 
   // ---- the faces: two benches, the upper set back; blocks of the lower bench stand a little proud here and there. The south and east faces are drawn only in first person
-  const faces = [['n', -22, 22], ['w', -15, 15], ['e', -15, 15, true], ['s', -22, -2.5, true], ['s', 2.5, 22, true]];
+  const faces = [['n', -22, 22], ['w', -15, 15], ['e', -15, 15, true], ['s', -22, -2.5, true], ['s', 2.5, 22, true]], segs = FORT.q.segs = [];
+  // the view from the top of the Needle (799f): south-west, to the city. No cypress on the rim in front of it
+  const inView = (x, z) => { const dx = x + 1.8, dz = z + 4.8, d = Math.hypot(dx, dz); return (-.79*dx + .61*dz)/d > .8; };
   for(const [side, a0, a1, hide] of faces){ const rk = hide ? rocksH : rocks, sk = hide ? scrubH : scrub;
     // wall-local (a along the face, out = metres back from the pit's edge) to world
     const at = (a, out) => side === 'n' ? [a, -15 - out] : side === 's' ? [a, 15 + out] : side === 'w' ? [-20 - out, a] : [20 + out, a];
     const blk = (aA, aB, o0, o1, y0, y1, m) => { const [x0, z0] = at(aA, o0), [x1, z1] = at(aB, o1); return slab(Math.min(x0,x1), Math.min(z0,z1), Math.max(x0,x1), Math.max(z0,z1), y0, y1, m, 6, hide); };
     for(let a = a0; a < a1 - .01;){ const len = Math.min(a1 - a, rr(2.6, 5.2)), H = rr(8, 11.5), h1 = H*rr(.42, .62), back = rr(.5, 1.3), m = faceM[(R()*3)|0], keep = side === 'n' && ((a < 4.9 && a + len > 2.1) || (a < -13.4 && a + len > -15.6)), proud = !keep && R() < .3 ? rr(.15, .4) : 0;   // not where the painted mark and the banner hang
-      blk(a, a + len, -proud, 1.6, 0, h1, m); blk(a, a + len, back, back + 2, h1, H, faceM[(R()*3)|0]);
+      blk(a, a + len, -proud, 1.6, 0, h1, m); blk(a, a + len, back, back + 2, h1, H, faceM[(R()*3)|0]); segs.push({ side, a, len, proud, h1, H });
       if(proud){ const [cx0, cz0] = at(a, -proud), [cx1, cz1] = at(a + len, 0); collide(X + Math.min(cx0,cx1), Math.min(cz0,cz1), X + Math.max(cx0,cx1), Math.max(cz0,cz1)); }
       // the rim: earth over the top, scrub, a cypress now and then; spoil on the lower bench
       const [tx0, tz0] = at(a, back - .1), [tx1, tz1] = at(a + len, back + 2.4); slab(Math.min(tx0,tx1), Math.min(tz0,tz1), Math.max(tx0,tx1), Math.max(tz0,tz1), H, H + .18, topM, 2, hide);
       for(let k=0;k<2;k++){ const [sx, sz] = at(a + rr(.3, len - .3), back + rr(.3, 1.8)); tuft(sk, X+sx, H + .1, sz, rr(.7, 1.3)); }
-      if(R() < .45){ const [sx, sz] = at(a + rr(.5, len - .5), back + rr(.8, 1.6)); cypress(X+sx, H + .1, sz, rr(.8, 1.25), hide); }
+      if(R() < .45){ const [sx, sz] = at(a + rr(.5, len - .5), back + rr(.8, 1.6)), s = rr(.8, 1.25); if(!inView(sx, sz)) cypress(X+sx, H + .1, sz, s, hide); }
       { const [sx, sz] = at(a + len*R(), .3 + R()*(back - .3)); pile(rk, sx, sz, 5, .5, .22); for(const y of [h1]) rk.add(stoneG, X+sx, y + .1, sz, R()*3, R()*3, R()*3, .3, .15, .25); }
       if(R() < .22){ const [vx, vz] = at(a + rr(.4, len - .4), back - .02); for(let k=0;k<9;k++) sk.add(leafG, X+vx + (side === 'e' || side === 'w' ? 0 : rr(-.25,.25)), H - .2 - k*.32 - R()*.2, vz + (side === 'e' || side === 'w' ? rr(-.25,.25) : 0), R()*3, R()*3, 0, .24, .2, .24); }   // ivy hanging over the upper bench
       a += len; } }
@@ -110,7 +122,7 @@ build(places.fortQuarry, pl => { const X = VQX, V3 = THREE.Vector3, R = IK.rng(1
     const pick = new THREE.Group(); pick.position.set(X+tx-.6, 0, tz-.75); pick.rotation.set(0, .6, .32); root.add(pick); cyl(.025, .03, 1.05, oak, 0, .52, 0, pick, 5); const ph = box(.62, .05, .05, iron, 0, 1.02, 0, pick, false); ph.rotation.z = .12;
     for(let k=0;k<4;k++){ const c = new THREE.Mesh(new THREE.TorusGeometry(.28 - k*.04, .03, 4, 14), ropeM); c.rotation.x = Math.PI/2; c.position.set(X+tx+.4, .03 + k*.045, tz+1.35); root.add(c); } }
 
-  // ---- baskets of stone, barrels, a crate, a bucket, picks against the east face, a ladder
+  // ---- baskets of stone, barrels, a crate, a bucket, picks against the east face (the ladder that stood there went: the Needle's ladders are the ones that climb)
   const basket = (x, z) => { cyl(.34, .27, .38, weaveM, X+x, .19, z, root, 12); for(let k=0;k<7;k++) rocks.add(stoneG, X+x+rr(-.18,.18), .38 + R()*.08, z+rr(-.18,.18), R()*3, R()*3, R()*3, .1, .08, .1); collide(X+x-.3, z-.3, X+x+.3, z+.3); };
   basket(-15.0, 1.3); basket(16.9, -6.2); basket(-17.6, 7.2);
   const hoops = (o, r, h, n) => { for(let k=0;k<n;k++){ const t = new THREE.Mesh(new THREE.TorusGeometry(r*1.01, .02, 4, 16), iron); t.rotation.x = Math.PI/2; t.position.y = -h/2 + h*(k + .5)/n; o.add(t); } };
@@ -120,7 +132,6 @@ build(places.fortQuarry, pl => { const X = VQX, V3 = THREE.Vector3, R = IK.rng(1
     box(1.0, .03, .6, clothM, cx-.05, .815, cz, root, false); cyl(.08, .1, .22, L(0x6a4a2e), cx+.35, .93, cz-.1, root, 8); }                                                      // a jug on a cloth on the crate
   { const b = cyl(.2, .17, .32, oak, X-1.2, .16, 4.9, root, 10); hoops(b, .2, .32, 2); const hd = new THREE.Mesh(new THREE.TorusGeometry(.17, .012, 4, 12, Math.PI), iron); hd.position.set(X-1.2, .32, 4.9); root.add(hd); }
   for(const [z, ry] of [[-3.2, .2], [-2.6, -.15]]){ const p = new THREE.Group(); p.position.set(X+19.45, 0, z); p.rotation.set(-.05, ry, -.28); root.add(p); cyl(.025, .03, 1.05, oak, 0, .52, 0, p, 5); box(.05, .05, .6, iron, 0, 1.02, 0, p, false); }
-  { const lad = new THREE.Group(); lad.position.set(X+19.2, 0, -4.6); lad.rotation.z = -.2; root.add(lad); for(const dz of [-.26, .26]) box(.08, 4.6, .08, oak, 0, 2.3, dz, lad, true); for(let y=.35; y<4.5; y+=.38) box(.06, .05, .52, oak, 0, y, 0, lad, false); pl.hide.push(lad); }
 
   // ---- the torch on its pole before the north face, and the mark painted on the face behind it
   { const tx = X+3.5, tz = -14.2; cyl(.035, .045, 1.9, iron, tx, .95, tz, root, 6); cyl(.12, .06, .2, iron, tx, 1.95, tz, root, 8); FORT.q.torch = fire(tx, 1.98, tz, 16, 0xffa050, .38);
@@ -152,5 +163,7 @@ build(places.fortQuarry, pl => { const X = VQX, V3 = THREE.Vector3, R = IK.rng(1
     for(let k=0;k<4;k++){ const a = k/4*6.283 + .4, l = cyl(.06, .07, .9, oakD, fx + Math.cos(a)*.18, .12 + k*.03, fz + Math.sin(a)*.18, root, 6); l.rotation.order = 'YXZ'; l.rotation.set(Math.PI/2 - .25, a, 0); } }
   // the night here: the moon a little warmer on the pale stone and the sky's fill with it, so the quarry reads in the warm key of the mockups
   { const N = FORT.q.night; if(N){ N.ml.color.set(0xc8c0b0); N.ml.intensity *= 1.25; N.hemi.color.set(0x8a7e70); N.hemi.groundColor.set(0x3a2a1a); N.hemi.intensity *= 1.4; } }
-  rocks.done(true); rocksH.done(true); scrub.done(true); scrubH.done(true);
+  // what the quarry's next part (799f, the hub) builds with: the same stone, wood, rope and cloth, and the same run of chance
+  FORT.q.kit = { R, rr, sbox, slab, beam, rope, heap, pile, tuft, faceM, blockM, topM, groundM, oak, oakD, oakP, iron, ropeM, clothM, weaveM, stoneG, leafG, rockM, cypM, greenM, rocks, scrub, mat, tree, TR };
+  FORT.q.kitDone = () => { rocks.done(true); rocksH.done(true); scrub.done(true); scrubH.done(true); cyp.done(true); cypH.done(true); trk.done(true); trkH.done(true); };
 });

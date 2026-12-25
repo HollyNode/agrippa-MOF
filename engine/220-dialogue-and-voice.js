@@ -32,3 +32,33 @@ $('dialog').addEventListener('click', e => { e.stopPropagation(); advance(); });
 
 let stage = 0, ended = false, started = false;
 let stair = 0, fall = 0, ambush = 0, bath = 0;
+
+// a question with numbered answers (the keys 1 to 9, or a click), and the short audio clips some answers play. Moved here from Level 1's lodging (brief L2-02, A1), unchanged
+let askOpen = null;
+function ask(who, q, opts, cb){
+  modal = true; askOpen = {opts, cb}; $('aWho').textContent = who; $('aTxt').textContent = q; const o = $('aOpts'); o.innerHTML = '';
+  opts.forEach((t,i) => { const b = document.createElement('button'); b.textContent = (i+1) + '.  ' + t; b.addEventListener('click', () => pickAsk(i)); o.appendChild(b); });
+  $('ask').style.display = 'block'; if(document.pointerLockElement) document.exitPointerLock();
+}
+let clipEl = null, clipQ = [];
+function stopClip(){ clipQ = []; if(clipEl){ clipEl.pause(); Music.duck(false); } }
+function playClip(src, segs){ try { if(!clipEl){ clipEl = aud('clip'); clipEl.addEventListener('timeupdate', () => { if(!clipQ.length) return; if(clipEl.currentTime >= clipQ[0][1]){ clipQ.shift(); if(clipQ.length) clipEl.currentTime = clipQ[0][0]; else { clipEl.pause(); Music.duck(false); } } }); }
+  setSrc(clipEl, src); clipQ = segs.map(x => x.slice()); clipEl.currentTime = clipQ[0][0]; const pr = clipEl.play(); if(pr && pr.catch) pr.catch(() => {}); Music.duck(true); } catch(e){} }
+function pickAsk(i){ stopClip(); if(!askOpen || i >= askOpen.opts.length) return; const cb = askOpen.cb; askOpen = null; modal = false; $('ask').style.display = 'none'; cb(i); }
+
+/* a list of topics to talk about (brief L2-02, A2), built on ask(). A topic is { label, id, lines } (played with say) or { label, id, play(done) }, with on() if it is offered only sometimes.
+   topics(key, who, q, list, done) shows the topics not yet heard and "Leave"; a chosen topic plays and the list comes back without it. When none is left the list
+   does not open: topics() returns false and done(false) is called. Leaving calls done(true). What has been heard is kept by key in topicsHeard, which the save keeps.
+   topicsLeft(key, list) is what a "talk to" prompt checks so that it is offered only while there is something left to say. Vlad's two questions are the precedent; they do not use this. */
+const topicsHeard = {};
+function topicsLeft(key, list){ const h = topicsHeard[key] || []; return list.filter(t => !h.includes(t.id) && (!t.on || t.on())); }
+function topics(key, who, q, list, done){
+  const left = topicsLeft(key, list).slice(0, 8);                      // ask() answers to the keys 1 to 9: eight topics and "Leave"
+  if(!left.length){ if(done) done(false); return false; }
+  ask(who, q || '', left.map(t => t.label).concat('Leave'), i => {
+    if(i >= left.length){ if(done) done(true); return; }
+    const t = left[i]; (topicsHeard[key] = topicsHeard[key] || []).push(t.id);
+    const back = () => topics(key, who, q, list, done);
+    if(t.play) t.play(back); else say(t.id, t.lines, back); });
+  return true;
+}

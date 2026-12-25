@@ -80,17 +80,7 @@ interactables.push({ place:'lodging', pos:new THREE.Vector3(LX-4.3,0,-3.3), r:1.
 
 /* ================= Level one, expanded: the Fish Market, The Ship, Sebastian, the book ================= */
 const hasLore = t => journal.some(j => j.title === t);
-let metSeb = false, askOpen = null, bookDone = false;
+let metSeb = false, bookDone = false;
 const tavernDoor = new THREE.Vector3(-32.6,0,54.3);
-function ask(who, q, opts, cb){
-  modal = true; askOpen = {opts, cb}; $('aWho').textContent = who; $('aTxt').textContent = q; const o = $('aOpts'); o.innerHTML = '';
-  opts.forEach((t,i) => { const b = document.createElement('button'); b.textContent = (i+1) + '.  ' + t; b.addEventListener('click', () => pickAsk(i)); o.appendChild(b); });
-  $('ask').style.display = 'block'; if(document.pointerLockElement) document.exitPointerLock();
-}
-let clipEl = null, clipQ = [];
-function stopClip(){ clipQ = []; if(clipEl){ clipEl.pause(); Music.duck(false); } }
-function playClip(src, segs){ try { if(!clipEl){ clipEl = aud('clip'); clipEl.addEventListener('timeupdate', () => { if(!clipQ.length) return; if(clipEl.currentTime >= clipQ[0][1]){ clipQ.shift(); if(clipQ.length) clipEl.currentTime = clipQ[0][0]; else { clipEl.pause(); Music.duck(false); } } }); }
-  setSrc(clipEl, src); clipQ = segs.map(x => x.slice()); clipEl.currentTime = clipQ[0][0]; const pr = clipEl.play(); if(pr && pr.catch) pr.catch(() => {}); Music.duck(true); } catch(e){} }
-function pickAsk(i){ stopClip(); if(!askOpen || i >= askOpen.opts.length) return; const cb = askOpen.cb; askOpen = null; modal = false; $('ask').style.display = 'none'; cb(i); }
 const sebBark = t => { if(metSeb) setTimeout(() => toast('Sebastian: “' + t + '”', 3400), 2900); };
 

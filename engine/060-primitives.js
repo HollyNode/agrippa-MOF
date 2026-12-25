@@ -7,7 +7,7 @@ const town = new THREE.Group(); scene.add(town);
 let root = town;                       // everything built lands in the current place
 const places = { town:{ key:'town', group:town, cols:colliders, bounds:[-33,38.8,-39.5,38.8], zoom:12.5, hide:[],
   label:'Cologne · Friday, 10 September 1507', title:'Cologne', sub:'The cathedral square, by night' } };
-function collide(x0,z0,x1,z1){ const b={x0,z0,x1,z1,off:false}; colliders.push(b); return b; }
+function collide(x0,z0,x1,z1,top){ const b={x0,z0,x1,z1,off:false}; if(top !== undefined) b.top = top; colliders.push(b); return b; }   // top: a thing on a ledge or a floor below it does not stop a man standing higher than its top (brief L2-02, A4)
 function box(w,h,d,mat,x,y,z,parent=root,shadow=true){
   const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); m.position.set(x,y,z);
   m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m;

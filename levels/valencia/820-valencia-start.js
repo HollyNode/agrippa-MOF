@@ -14,8 +14,9 @@ if(LEVEL.key === 'valencia'){
     player.letter = !!p.letter; player.rubbing = !!p.rubbing; dream.done = !!p.dream; lib.alc = !!p.library; player.coin = p.coin || 0; player.flask = p.flask || 0;
     player.ambush = !!p.ambush;                                         // learned in the dream; it is not what lets him kill in the fort (brief 9.1)
     if(p.seb){ metSeb = true; seb.g.visible = true; seb.away = true; } };   // Sebastian is in the main story, so every profile has met him
-  let cpName = LEVEL.at || 'quarry'; if(!FORT.checkpoints[cpName]){ console.warn('No checkpoint called "' + cpName + '". Starting at quarry.'); cpName = 'quarry'; }
-  const cp = FORT.checkpoints[cpName];
+  const CPS = Object.assign({}, FORT.checkpoints, FORT.tests);           // FORT.tests: places for trying a system, development builds only (799e-climb-test)
+  let cpName = LEVEL.at || 'quarry'; if(!CPS[cpName]){ console.warn('No checkpoint called "' + cpName + '". Starting at quarry.'); cpName = 'quarry'; }
+  const cp = CPS[cpName];
   if(LEVEL.profile){ const p = PROFILES_VALENCIA[LEVEL.profile]; if(p) applyProfile(p); else console.warn('No profile called "' + LEVEL.profile + '". Known: ' + Object.keys(PROFILES_VALENCIA).join(', ') + '.'); }
   FORT.setup(cpName);
   LEVEL.quest = () => { $('qTitle').textContent = 'The Black Fort'; $('qText').textContent = cp.quest; };

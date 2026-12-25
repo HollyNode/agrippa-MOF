@@ -48,6 +48,7 @@ FORT.targets = [];       // { place, live(), hit(a, b) -> distance along a->b or
     if(e.code === 'KeyR'){ XB.held = 0; XB.wasUp = XB.up; raise(); return true; }
     if(e.code === 'KeyV' && XB.up){ XB.from = 'iso'; lower(); return true; }
     return false; });
+  LV.climb.push(() => { if(XB.up) lower(); });                         // taking hold of a ladder, he puts the bow away (255-climb)
   LV.atk = () => { if(!XB.up) return false; if(XB.loaded && XB.span >= 1) loose(); return true; };
   LV.cast = () => XB.up;
   LV.slow = () => !XB.up ? 1 : XB.held >= TAP && !XB.loaded ? 0 : .6;

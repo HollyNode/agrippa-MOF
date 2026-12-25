@@ -654,7 +654,7 @@ const town = new THREE.Group(); scene.add(town);
 let root = town;                       // everything built lands in the current place
 const places = { town:{ key:'town', group:town, cols:colliders, bounds:[-33,38.8,-39.5,38.8], zoom:12.5, hide:[],
   label:'Cologne · Friday, 10 September 1507', title:'Cologne', sub:'The cathedral square, by night' } };
-function collide(x0,z0,x1,z1){ const b={x0,z0,x1,z1,off:false}; colliders.push(b); return b; }
+function collide(x0,z0,x1,z1,top){ const b={x0,z0,x1,z1,off:false}; if(top !== undefined) b.top = top; colliders.push(b); return b; }   // top: a thing on a ledge or a floor below it does not stop a man standing higher than its top (brief L2-02, A4)
 function box(w,h,d,mat,x,y,z,parent=root,shadow=true){
   const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); m.position.set(x,y,z);
   m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m;
@@ -1221,7 +1221,7 @@ let boss = null;
 
 /* ---------- collision ---------- */
 function resolve(p, r){
-  for(const b of colliders){ if(b.off) continue;
+  for(const b of colliders){ if(b.off || (b.top !== undefined && p.y >= b.top - .05)) continue;
     const cx = clamp(p.x,b.x0,b.x1), cz = clamp(p.z,b.z0,b.z1), dx = p.x-cx, dz = p.z-cz, d2 = dx*dx+dz*dz;
     if(d2 >= r*r) continue;
     if(d2 > 1e-8){ const d = Math.sqrt(d2); p.x = cx+dx/d*r; p.z = cz+dz/d*r; }
@@ -1271,6 +1271,36 @@ $('dialog').addEventListener('click', e => { e.stopPropagation(); advance(); });
 
 let stage = 0, ended = false, started = false;
 let stair = 0, fall = 0, ambush = 0, bath = 0;
+
+// a question with numbered answers (the keys 1 to 9, or a click), and the short audio clips some answers play. Moved here from Level 1's lodging (brief L2-02, A1), unchanged
+let askOpen = null;
+function ask(who, q, opts, cb){
+  modal = true; askOpen = {opts, cb}; $('aWho').textContent = who; $('aTxt').textContent = q; const o = $('aOpts'); o.innerHTML = '';
+  opts.forEach((t,i) => { const b = document.createElement('button'); b.textContent = (i+1) + '.  ' + t; b.addEventListener('click', () => pickAsk(i)); o.appendChild(b); });
+  $('ask').style.display = 'block'; if(document.pointerLockElement) document.exitPointerLock();
+}
+let clipEl = null, clipQ = [];
+function stopClip(){ clipQ = []; if(clipEl){ clipEl.pause(); Music.duck(false); } }
+function playClip(src, segs){ try { if(!clipEl){ clipEl = aud('clip'); clipEl.addEventListener('timeupdate', () => { if(!clipQ.length) return; if(clipEl.currentTime >= clipQ[0][1]){ clipQ.shift(); if(clipQ.length) clipEl.currentTime = clipQ[0][0]; else { clipEl.pause(); Music.duck(false); } } }); }
+  setSrc(clipEl, src); clipQ = segs.map(x => x.slice()); clipEl.currentTime = clipQ[0][0]; const pr = clipEl.play(); if(pr && pr.catch) pr.catch(() => {}); Music.duck(true); } catch(e){} }
+function pickAsk(i){ stopClip(); if(!askOpen || i >= askOpen.opts.length) return; const cb = askOpen.cb; askOpen = null; modal = false; $('ask').style.display = 'none'; cb(i); }
+
+/* a list of topics to talk about (brief L2-02, A2), built on ask(). A topic is { label, id, lines } (played with say) or { label, id, play(done) }, with on() if it is offered only sometimes.
+   topics(key, who, q, list, done) shows the topics not yet heard and "Leave"; a chosen topic plays and the list comes back without it. When none is left the list
+   does not open: topics() returns false and done(false) is called. Leaving calls done(true). What has been heard is kept by key in topicsHeard, which the save keeps.
+   topicsLeft(key, list) is what a "talk to" prompt checks so that it is offered only while there is something left to say. Vlad's two questions are the precedent; they do not use this. */
+const topicsHeard = {};
+function topicsLeft(key, list){ const h = topicsHeard[key] || []; return list.filter(t => !h.includes(t.id) && (!t.on || t.on())); }
+function topics(key, who, q, list, done){
+  const left = topicsLeft(key, list).slice(0, 8);                      // ask() answers to the keys 1 to 9: eight topics and "Leave"
+  if(!left.length){ if(done) done(false); return false; }
+  ask(who, q || '', left.map(t => t.label).concat('Leave'), i => {
+    if(i >= left.length){ if(done) done(true); return; }
+    const t = left[i]; (topicsHeard[key] = topicsHeard[key] || []).push(t.id);
+    const back = () => topics(key, who, q, list, done);
+    if(t.play) t.play(back); else say(t.id, t.lines, back); });
+  return true;
+}
 // small cut-scenes: a camera that can look away from the player, timed steps, and things kept out of the hatching pass
 const cine = { on:false, k:0, focus:new THREE.Vector3(), zoom:8, z0:12.5, shake:0, zooming:false }, seq = [], noHatch = [];
 function cineStart(x, z, zoom){ if(!cine.zooming) cine.z0 = isoZoom; cine.on = true; cine.focus.set(x,0,z); cine.zoom = zoom; $('bars').classList.add('on'); $('prompt').style.display = 'none'; }
@@ -1400,6 +1430,85 @@ function door(placeKey, x, z, label, toKey, tx, tz, tyaw, on, markY=2.9){ DOORS.
 }
 
 /* ---------- journal & knowledge ---------- */
+/* ================= Ladders climbed within a place, and ledges (brief L2-02, A3 and A4) =================
+   A level opts in, place by place: ladder() puts a ladder in a place, and the place's height map (heightField) raises the ledges it leads to.
+   Nothing here does anything in a place without ladders, so Level 1 is untouched.
+
+   Ledges (A4). A ledge is a raised rectangle of the place's height map, not a collider. Agrippa climbs .34 at a step (750-update), so the edge of a ledge
+   is a wall from below and a drop he will not take from above: no jumping, no falling. A collider is flat (it ignores height), so one at the foot of a ledge
+   would also stop a man standing on top; give such a collider a top (collide's fifth argument) and it stops only those standing lower than that.
+
+   On a ladder (A3): W up, S down. He faces the ladder; in first person he can look about a little (CLIMB.look either way) and up and down. He cannot draw,
+   guard, shoot or cast. At the top or the foot he steps off by himself. Overhead, the camera rises and falls with him in a place that has ladders, so he
+   stays in the middle of the frame however high he climbs (climbCamY). Sebastian does not climb: in a place with ladders he follows only on Agrippa's own
+   level and keeps to its height; while Agrippa is on a ladder or on another level, he waits where he is, turned toward him (climbSeb). */
+const CLIMB = { speed:1.7, back:.4, look:.95, stand:.75, camY:0, r:.32 };
+const LADDER_M = new THREE.MeshLambertMaterial({ color:0x7a5a3a });
+
+// can a man whose feet are at height hy stand at (x, z)? In a place with ladders, the floor must be his level under his whole body (CLIMB.r about him), so he does
+// not walk half into a rock face; elsewhere only the point he stands on is asked, as it always was
+function stepOk(x, z, hy){ const H = place.heightAt, r = place.ladders ? CLIMB.r : 0; if(Math.abs(H(x, z) - hy) > .34) return false;
+  return !r || (Math.abs(H(x+r, z) - hy) <= .34 && Math.abs(H(x-r, z) - hy) <= .34 && Math.abs(H(x, z+r) - hy) <= .34 && Math.abs(H(x, z-r) - hy) <= .34); }
+// a place's height map from rectangles [x0, z0, x1, z1, h]; where they overlap, the highest wins
+function heightField(rects, base=0){ return (x, z) => { let h = base; for(const r of rects) if(x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3] && r[4] > h) h = r[4]; return h; }; }
+
+// a ladder in place key, its rails standing on foot (a point on the lower floor) and reaching top (a point at the height of the upper floor), climbed facing yaw.
+// The rails go on a metre above the top, to be held while stepping off. o.label: the prompt at either end ('Climb')
+function ladder(key, foot, top, yaw, o={}){
+  const pl = places[key], d = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), side = new THREE.Vector3(d.z, 0, -d.x);
+  const L = { pl, key, foot:foot.clone(), top:top.clone(), yaw, d, len:Math.max(.5, top.y - foot.y),
+    footStand:foot.clone().addScaledVector(d, -CLIMB.stand), topStand:top.clone().addScaledVector(d, CLIMB.stand) };
+  L.footStand.y = foot.y; L.topStand.y = top.y;
+  // two rails and the rungs, one geometry
+  const P = [], N = [], add = (g, a, b) => { const m = new THREE.Vector3().subVectors(b, a), len = m.length(); g.scale(1, len, 1); g.translate(0, len/2, 0);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0), m.normalize())); g.translate(a.x, a.y, a.z); g = g.toNonIndexed();
+      P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); g.dispose(); },
+    up = new THREE.Vector3().subVectors(top, foot), reach = up.clone().multiplyScalar((L.len + 1)/L.len), w = .23;
+  for(const s of [-1, 1]){ const a = foot.clone().addScaledVector(side, s*w); add(new THREE.BoxGeometry(.07, 1, .06), a, a.clone().add(reach)); }
+  for(let y = .3; y < L.len + .05; y += .3){ const c = foot.clone().addScaledVector(up, y/L.len); add(new THREE.CylinderGeometry(.022, .022, 1, 5), c.clone().addScaledVector(side, -w), c.clone().addScaledVector(side, w)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  const mesh = new THREE.Mesh(g, o.mat || LADDER_M); mesh.castShadow = mesh.receiveShadow = true; pl.group.add(mesh); L.mesh = mesh;
+  // a prompt at either end, offered only to a man standing on that end's floor
+  const lab = () => o.label || 'Climb', level = y => !player.climb && Math.abs((player.hy || 0) - y) < .5;
+  interactables.push({ place:key, pos:L.footStand, r:1.4, label:lab, on:() => level(L.foot.y), act(){ climbOn(L, 0); } });
+  interactables.push({ place:key, pos:L.topStand, r:1.4, label:lab, on:() => level(L.top.y), act(){ climbOn(L, 1); } });
+  (pl.ladders = pl.ladders || []).push(L); return L;
+}
+// where he stands on ladder L at t (0 the foot, 1 the top): in front of the rails, his feet on the rung
+function climbAt(L, t, out){ out.lerpVectors(L.foot, L.top, t).addScaledVector(L.d, -CLIMB.back); out.y = L.foot.y + (L.top.y - L.foot.y)*t; return out; }
+function climbOn(L, t){ if(player.climb) return; player.crouch = false; for(const f of LV.climb) f();
+  player.climb = { L, t, ph:'mount', k:0, dur:t ? .45 : .3, a:player.pos.clone(), b:climbAt(L, t, new THREE.Vector3()) }; }
+function climbOff(C, to, y){ C.ph = 'off'; C.k = 0; C.dur = .4; C.a = player.pos.clone(); C.b = to.clone(); C.b.y = y; }
+// each frame while he is on a ladder, in place of walking (750-update). free: nothing (a conversation, a menu, a cut-scene) is holding him
+function climbStep(dt, free){ const C = player.climb, L = C.L, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  if(place !== L.pl){ player.climb = null; return; }
+  if(C.ph === 'on'){ const f = free ? (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) : 0;
+    C.t = clamp(C.t + f*CLIMB.speed/L.len*dt, 0, 1); player.walk += Math.abs(f)*dt*5; climbAt(L, C.t, player.pos);
+    if(f > 0 && C.t >= 1) climbOff(C, L.topStand, L.top.y); else if(f < 0 && C.t <= 0) climbOff(C, L.footStand, L.foot.y); }
+  else { C.k = Math.min(1, C.k + dt/C.dur); const e = C.k*C.k*(3 - 2*C.k); player.pos.lerpVectors(C.a, C.b, e);
+    if(C.k >= 1){ if(C.ph === 'mount') C.ph = 'on'; else { player.climb = null; player.hy = place.heightAt ? place.heightAt(player.pos.x, player.pos.z) : C.b.y; player.pos.y = player.hy; player.walk = 0; } } }
+  if(view === 'fp' && C.ph === 'on') player.yaw = L.yaw + clamp(wrap(player.yaw - L.yaw), -CLIMB.look, CLIMB.look);
+  else player.yaw += wrap(L.yaw - player.yaw)*Math.min(1, dt*10);
+}
+// overhead, the height the camera looks at: his own, eased, in a place with ladders; the floor everywhere else
+function climbCamY(dt){ const want = place.ladders ? player.pos.y : 0; CLIMB.camY = Math.abs(want - CLIMB.camY) > 8 ? want : CLIMB.camY + (want - CLIMB.camY)*Math.min(1, dt*6); return CLIMB.camY; }
+// Sebastian in a place with ladders (called from his own update, after orders): returns true when it has moved him
+function climbSeb(dt, time){ if(!place.ladders || !place.heightAt || seb.hold) return false;
+  const s = seb.g.position, H = place.heightAt, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  if(seb.away || Math.hypot(s.x - player.pos.x, s.z - player.pos.z) > 30){ s.set(player.pos.x - 1.2, 0, player.pos.z + 1.2); resolve(s, .4); seb.away = false; }   // as Level 1 does: too far behind, he catches up
+  const sh = H(s.x, s.z), same = !player.climb && Math.abs((player.hy || 0) - sh) < .5, dx = player.pos.x - s.x, dz = player.pos.z - s.z, d = Math.hypot(dx, dz);
+  let moving = false;
+  if(same && d > 2.3){ const st = Math.min(6.2, 2.5 + d)*dt, nx = s.x + dx/d*st, nz = s.z + dz/d*st, ok = (x, z) => stepOk(x, z, sh);
+    if(ok(nx, nz)){ s.x = nx; s.z = nz; } else if(ok(nx, s.z)) s.x = nx; else if(ok(s.x, nz)) s.z = nz;
+    resolve(s, .4); moving = true; seb.g.rotation.y = Math.atan2(dx, dz); }
+  else seb.g.rotation.y += wrap(Math.atan2(dx, dz) - seb.g.rotation.y)*Math.min(1, dt*3);
+  s.y = H(s.x, s.z) + (moving ? Math.abs(Math.sin(time*9))*.05 : 0);
+  seb.arm.rotation.x += (0 - seb.arm.rotation.x)*Math.min(1, dt*7);
+  return true;
+}
+// on a ladder, the keys for the crossbow, crouching, guarding, striking and the Will do nothing; a level adds to LV.climb what must be put away as he takes hold
+LV.climb = [];
+LV.key.push(e => !!player.climb && ['KeyR', 'KeyC', 'KeyQ', 'KeyF', 'Space'].includes(e.code));
 const journal = [];
 function refreshKnow(){ const c = {}; journal.forEach(j => c[j.cat] = (c[j.cat]||0)+1);
   $('know').textContent = journal.length ? 'Knowledge — ' + Object.keys(c).map(k => k + ' ' + c[k]).join(' · ') : 'Knowledge — none yet'; }
@@ -1922,18 +2031,8 @@ interactables.push({ place:'lodging', pos:new THREE.Vector3(LX-4.3,0,-3.3), r:1.
 
 /* ================= Level one, expanded: the Fish Market, The Ship, Sebastian, the book ================= */
 const hasLore = t => journal.some(j => j.title === t);
-let metSeb = false, askOpen = null, bookDone = false;
+let metSeb = false, bookDone = false;
 const tavernDoor = new THREE.Vector3(-32.6,0,54.3);
-function ask(who, q, opts, cb){
-  modal = true; askOpen = {opts, cb}; $('aWho').textContent = who; $('aTxt').textContent = q; const o = $('aOpts'); o.innerHTML = '';
-  opts.forEach((t,i) => { const b = document.createElement('button'); b.textContent = (i+1) + '.  ' + t; b.addEventListener('click', () => pickAsk(i)); o.appendChild(b); });
-  $('ask').style.display = 'block'; if(document.pointerLockElement) document.exitPointerLock();
-}
-let clipEl = null, clipQ = [];
-function stopClip(){ clipQ = []; if(clipEl){ clipEl.pause(); Music.duck(false); } }
-function playClip(src, segs){ try { if(!clipEl){ clipEl = aud('clip'); clipEl.addEventListener('timeupdate', () => { if(!clipQ.length) return; if(clipEl.currentTime >= clipQ[0][1]){ clipQ.shift(); if(clipQ.length) clipEl.currentTime = clipQ[0][0]; else { clipEl.pause(); Music.duck(false); } } }); }
-  setSrc(clipEl, src); clipQ = segs.map(x => x.slice()); clipEl.currentTime = clipQ[0][0]; const pr = clipEl.play(); if(pr && pr.catch) pr.catch(() => {}); Music.duck(true); } catch(e){} }
-function pickAsk(i){ stopClip(); if(!askOpen || i >= askOpen.opts.length) return; const cb = askOpen.cb; askOpen = null; modal = false; $('ask').style.display = 'none'; cb(i); }
 const sebBark = t => { if(metSeb) setTimeout(() => toast('Sebastian: “' + t + '”', 3400), 2900); };
 
 // ---- the Fish Market, south of the wall ----
@@ -2192,6 +2291,7 @@ function updateSeb(dt, time){
   { const grp = place.key === 'town' ? town : place.group; if(seb.g.parent !== grp){ grp.add(seb.g); seb.away = true;
     // he was made inside whichever place was being built at the time, and Perf froze his matrix there; moved, he must be redrawn where he stands
     seb.g.traverse(o => { o.matrixAutoUpdate = true; }); } }
+  if(climbSeb(dt, time)) return;                                      // a place with ladders and ledges (255-climb); none in Level 1
   const s = seb.g.position;
   if(seb.hold){ s.copy(seb.hold); seb.away = false; seb.g.rotation.y = seb.holdYaw; seb.arm.rotation.x = -1.25; return; }
   if(seb.away || Math.hypot(s.x-player.pos.x, s.z-player.pos.z) > 30){ s.set(player.pos.x-1.2,0,player.pos.z+1.2); resolve(s,.4); seb.away = false; }
@@ -5870,6 +5970,9 @@ function agPose(dt, time, a, dig){ const R = AGR, moving = Math.abs(Math.sin(pla
   P[35] = arm[0]; P[36] = arm[1]; P[37] = arm[2];
   if(held){ for(let f=43;f<58;f++) P[f] = [0, 0, 1.2]; for(let f=39;f<42;f++) P[f] = [.5, -.5, 0]; } else { for(let f=43;f<58;f++) P[f] = [0, 0, .35]; for(let f=39;f<42;f++) P[f] = [.2, -.3, 0]; }
   sword3.visible = player.sword && !dig && held; R.hip.visible = player.sword && !sword3.visible;
+  if(player.climb){ const c = Math.sin(player.walk*1.6);              // on a ladder (255-climb): hands up on the rails and feet on the rungs, one side then the other
+    P[35] = [-2.1 + c*.35, 0, D*.3]; P[36] = [0, .9, 0]; P[37] = [0, 0, 0]; P[10] = [-2.1 - c*.35, 0, -D*.3]; P[11] = [0, -.9, 0];
+    P[63] = [-.8 - c*.45, 0, -.03]; P[64] = [1.2 + c*.45, 0, 0]; P[58] = [-.8 + c*.45, 0, .03]; P[59] = [1.2 - c*.45, 0, 0]; P[2] = [.12, 0, 0]; sword3.visible = false; R.hip.visible = !!player.sword; }
   R.pose(P, Math.min(1, dt*(a >= 0 ? 30 : 14))); const drop = (1 - Math.cos(cr*1.05))*.52 + cr*.3 + Math.abs(Math.sin(ph))*.035*amp; R.root.position.y = -drop*1.13; }
 function update(dt, time){
   if(trans.on) stepTrans(dt);
@@ -5877,7 +5980,8 @@ function update(dt, time){
   player.digT = Math.max(0, player.digT - dt);
   // player movement
   let mx = 0, mz = 0;
-  if(!dlg.lines && !modal && !locked && player.digT <= 0 && !cine.on && !seq.length){
+  if(player.climb){ climbStep(dt, !dlg.lines && !modal && !locked && !cine.on && !seq.length); player.guard = false; }   // on a ladder (255-climb)
+  else if(!dlg.lines && !modal && !locked && player.digT <= 0 && !cine.on && !seq.length){
     const f = (keys.KeyW?1:0) - (keys.KeyS?1:0), s = (keys.KeyD?1:0) - (keys.KeyA?1:0);
     if(view === 'iso'){ const [ix, iz] = place.isoSide || ISO_SE; mx = (-ix*f + iz*s)*.7071; mz = (-iz*f - ix*s)*.7071; }   // W is up the screen, D to its right, from whichever side the camera looks
     else {
@@ -5893,7 +5997,7 @@ function update(dt, time){
       if(view === 'iso' && player.atkT < 0){ let d = Math.atan2(mx,mz) - player.yaw; d = Math.atan2(Math.sin(d),Math.cos(d)); player.yaw += d*Math.min(1,dt*14); } }
     else { player.walk = 0; player.run = false; }
     resolve(player.pos, .45);
-    if(place.heightAt){ const H = place.heightAt, hy = player.hy || 0, ok = (x, z) => Math.abs(H(x,z) - hy) <= .34, nx = player.pos.x, nz = player.pos.z;      // a step is climbed one riser at a time; anything taller is a wall
+    if(place.heightAt){ const H = place.heightAt, hy = player.hy || 0, ok = (x, z) => stepOk(x, z, hy), nx = player.pos.x, nz = player.pos.z;      // a step is climbed one riser at a time; anything taller is a wall
       if(!ok(nx,nz)){ if(ok(nx,oz)) player.pos.z = oz; else if(ok(ox,nz)) player.pos.x = ox; else { player.pos.x = ox; player.pos.z = oz; } }
       player.hy = H(player.pos.x, player.pos.z); player.pos.y += (player.hy - player.pos.y)*Math.min(1, dt*12); }
     else if(player.pos.y || player.hy){ player.pos.y = 0; player.hy = 0; }
@@ -5995,7 +6099,7 @@ function update(dt, time){
   nearest = null; let best = 1e9;
   for(const m of marks){ m.rotation.y = time*1.6; m.position.y = m.userData.y + Math.sin(time*2.4 + m.userData.y)*.12; }
   for(const sp of spinners) sp.rotation.y += dt*.4;
-  if(!dlg.lines && !modal && !ended && !trans.on && !cine.on && !seq.length && (!dream.st || (dream.st === 4 && dream.ph === 1))) for(const it of interactables){ if((it.place || 'town') !== place.key) continue; if(it.on && !it.on()) continue; const d = Math.hypot(it.pos.x-player.pos.x, it.pos.z-player.pos.z); if(d < it.r && d < best){ best = d; nearest = it; } }
+  if(!dlg.lines && !modal && !ended && !trans.on && !cine.on && !seq.length && !player.climb && (!dream.st || (dream.st === 4 && dream.ph === 1))) for(const it of interactables){ if((it.place || 'town') !== place.key) continue; if(it.on && !it.on()) continue; const d = Math.hypot(it.pos.x-player.pos.x, it.pos.z-player.pos.z); if(d < it.r && d < best){ best = d; nearest = it; } }
   $('prompt').style.display = nearest ? 'block' : 'none'; if(nearest) $('pText').textContent = nearest.label();
 
   // marker
@@ -6005,7 +6109,7 @@ function update(dt, time){
   // cameras
   cine.k += ((cine.on ? 1 : 0) - cine.k)*Math.min(1, dt*3.2); cine.shake = Math.max(0, cine.shake - dt*1.6);
   const fx = player.pos.x + (cine.focus.x - player.pos.x)*cine.k, fz = player.pos.z + (cine.focus.z - player.pos.z)*cine.k, shx = (Math.random()-.5)*cine.shake, shy = (Math.random()-.5)*cine.shake;
-  if(view === 'iso'){ const [ix, iz] = place.isoSide || ISO_SE; isoCam.position.set(fx+50*ix+shx, 50+shy, fz+50*iz); isoCam.lookAt(fx+shx, 1+shy, fz);
+  if(view === 'iso'){ const [ix, iz] = place.isoSide || ISO_SE, cy = climbCamY(dt); isoCam.position.set(fx+50*ix+shx, 50+shy+cy, fz+50*iz); isoCam.lookAt(fx+shx, 1+shy+cy, fz);
     if(cine.k > .004){ isoZoom = cine.z0 + (cine.zoom - cine.z0)*cine.k; setIso(); cine.zooming = true; } else if(cine.zooming){ cine.zooming = false; isoZoom = cine.z0; setIso(); } }
   else { if(cine.on){ let d = Math.atan2(cine.focus.x-player.pos.x, cine.focus.z-player.pos.z) - player.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); player.yaw += d*Math.min(1, dt*3); pitch += ((cine.pitch === undefined ? -.22 : cine.pitch) - pitch)*Math.min(1, dt*3); }
     fpCam.position.set(player.pos.x + shx*.5, player.pos.y + 1.68 - dream.drop - .72*player.cr + Math.abs(Math.sin(player.walk*.5))*(player.run ? .09 : .04), player.pos.z); fpCam.rotation.set(pitch, player.yaw + Math.PI, (player.roll || 0) + dream.roll); }
@@ -6351,15 +6455,15 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
   const flat = (mat, x, z, w, d, y=0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w,d), mat); m.rotation.x = -Math.PI/2; m.position.set(x,y,z); m.receiveShadow = true; root.add(m); return m; };
   const pine = (x, y, z, s) => { cyl(.12*s, .18*s, 2.4*s, C.bark, x, y + 1.2*s, z, root, 6); for(const [r, h, k] of [[1.3, 2.6, 2.2], [.95, 2.2, 3.4], [.55, 1.6, 4.4]]) { const c = new THREE.Mesh(new THREE.ConeGeometry(r*s, h*s, 7), C.pine); c.position.set(x, y + k*s, z); c.castShadow = true; root.add(c); } };
   const barrel = (x, z, r=.4, h=1) => { cyl(r, r, h, C.wood, x, h/2, z, root, 10); collide(x-r, z-r, x+r, z+r); };
-  // night over an outdoor space: a graded dome, the moon, stars, and the light they give. Enough to see by once Agrippa shutters his lantern
-  const nightSky = (X, moonAt) => { const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; const g = cv.getContext('2d'), gr = g.createLinearGradient(0,0,0,256);
+  // night over an outdoor space: a graded dome, the moon, stars, and the light they give (bare: the dome and the light only; the quarry draws its own moon and stars). Enough to see by once Agrippa shutters his lantern
+  const nightSky = (X, moonAt, bare) => { const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; const g = cv.getContext('2d'), gr = g.createLinearGradient(0,0,0,256);
     gr.addColorStop(0,'#04060c'); gr.addColorStop(.4,'#0b1020'); gr.addColorStop(.5,'#1c2538'); gr.addColorStop(.56,'#29324c'); gr.addColorStop(1,'#141a26'); g.fillStyle = gr; g.fillRect(0,0,4,256);
-    const sk = new THREE.Mesh(new THREE.SphereGeometry(215,20,14), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv), side:THREE.BackSide, depthWrite:false})); sk.position.set(X,-8,0); sk.renderOrder = -5; root.add(sk); noHatch.push(sk); pl.hide.push(sk);
-    const mn = new THREE.Mesh(new THREE.CircleGeometry(5,24), new THREE.MeshBasicMaterial({color:0xe4e7ee})); mn.position.set(X+moonAt[0], moonAt[1], moonAt[2]); mn.lookAt(X,0,0); root.add(mn); noHatch.push(mn); pl.hide.push(mn);
-    const hl = new THREE.Mesh(new THREE.CircleGeometry(15,24), new THREE.MeshBasicMaterial({color:0x8fa0c8, transparent:true, opacity:.13, depthWrite:false})); hl.position.set(X+moonAt[0]*.995, moonAt[1]*.995, moonAt[2]*.995); hl.lookAt(X,0,0); root.add(hl); noHatch.push(hl); pl.hide.push(hl);
+    const sk = new THREE.Mesh(new THREE.SphereGeometry(215,20,14), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv), side:THREE.BackSide, depthWrite:false})); sk.position.set(X,-8,0); sk.renderOrder = -5; root.add(sk); noHatch.push(sk); pl.hide.push(sk); let mn, hl, st; if(!bare){
+    mn = new THREE.Mesh(new THREE.CircleGeometry(5,24), new THREE.MeshBasicMaterial({color:0xe4e7ee})); mn.position.set(X+moonAt[0], moonAt[1], moonAt[2]); mn.lookAt(X,0,0); root.add(mn); noHatch.push(mn); pl.hide.push(mn);
+    hl = new THREE.Mesh(new THREE.CircleGeometry(15,24), new THREE.MeshBasicMaterial({color:0x8fa0c8, transparent:true, opacity:.13, depthWrite:false})); hl.position.set(X+moonAt[0]*.995, moonAt[1]*.995, moonAt[2]*.995); hl.lookAt(X,0,0); root.add(hl); noHatch.push(hl); pl.hide.push(hl);
     let s = 91; const rnd = () => (s = (s*16807)%2147483647)/2147483647, sp = new Float32Array(260*3);
     for(let i=0;i<260;i++){ const a = rnd()*6.283, e = .2 + rnd()*1.25; sp[i*3] = X + Math.cos(a)*Math.cos(e)*205; sp[i*3+1] = Math.sin(e)*205 - 8; sp[i*3+2] = Math.sin(a)*Math.cos(e)*205; }
-    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp,3)); const st = new THREE.Points(sg, new THREE.PointsMaterial({color:0xdfe6f4, size:1.1, sizeAttenuation:false})); root.add(st); noHatch.push(st); pl.hide.push(st);
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp,3)); st = new THREE.Points(sg, new THREE.PointsMaterial({color:0xdfe6f4, size:1.1, sizeAttenuation:false})); root.add(st); noHatch.push(st); pl.hide.push(st); }
     const hemi = new THREE.HemisphereLight(0x6a7c9a, 0x221a14, .34); root.add(hemi);
     const ml = new THREE.DirectionalLight(0xaec2de, .6); ml.position.set(X + moonAt[0]*.4, moonAt[1]*.4, moonAt[2]*.4); ml.target.position.set(X,0,0); ml.castShadow = true; ml.shadow.mapSize.set(1024,1024);
     Object.assign(ml.shadow.camera, { left:-48, right:48, top:48, bottom:-48, near:1, far:200 }); ml.shadow.bias = -.0008; root.add(ml, ml.target); return { ml, hemi, sk, mn, hl, st }; };
@@ -6384,7 +6488,7 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
 
   /* ---- B1. The quarry: a cut-rock bowl 40 by 30, one way in from the south. The city on its hill over the south-west rim (section 6), the fort a black block at its highest corner ---- */
   make('fortQuarry', { bounds:[VQX-19.5,VQX+19.5,-14.5,18], zoom:13, title:'Tarragona', sub:'June 1508' }, () => { const X = VQX, Q = FORT.q;
-    Q.night = nightSky(X, [60, 80, -150]);
+    Q.night = nightSky(X, [-96, 82, 128], true); Q.moonAt = [-96, 82, 128];   // the moon over the city to the south-west, so that from the top of the Needle (brief L2-02) the moon and the fort are seen together
     floor(C.path, X, 16.5, 5, 3.5); flat(C.earth, X, 0, 300, 300, -.04);
     // the floor and the faces, and the quarry's furniture, are in 799d-quarry-dress.js (the first visual pass)
     door('fortQuarry', X, 16.6, 'Go down to the wall', 'fortWall', VWX+32, -3, -Math.PI/2);
@@ -6410,20 +6514,12 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
       // 20 m: a lit lantern on a post
       { const x = x0-20; cyl(.07,.08,2.2,C.wood,x,1.1,z-.5,root,6); box(.06,.06,.6,C.wood,x,2.15,z-.25,root,false); const ln = box(.2,.3,.2,glow(0xffd9a0),x,1.85,z,root,false);
         const ll = new THREE.PointLight(0xffd0a0, 6, 0, 2); ll.position.set(x,1.85,z+.2); root.add(ll); Q.lantern = ln; Q.lanternLight = ll; collide(x-.15,z-.65,x+.15,z-.35); } }
-    // over the south-west rim, far off (section 6: the city lies south and west of the quarry): the city hill and its wall against the sky, and the fort at the highest corner. Flat, unhatched, a silhouette.
-    // Built facing north from the act's opening spot, then turned there to face south-west
-    // Built at 140 m from where the act opens and scaled out half as far again, past 200 m, where the picture stops cutting far things lighter
-    { const ink = new THREE.MeshBasicMaterial({color:0x07080d}), black = new THREE.MeshBasicMaterial({color:0x000000}), sil = new THREE.Group(), Z = -162, crest = x => 72 - Math.pow((x-25)/62, 2)*62;
-      sil.position.set(X+7, 1.68, -3); sil.rotation.y = Math.PI*.75; sil.scale.setScalar(1.5); root.add(sil); pl.hide.push(sil);
-      const add = (geo, mat, x, y, z, sx=1, sy=1, sz=1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); sil.add(m); noHatch.push(m); return m; }, dome = new THREE.SphereGeometry(1,24,12,0,6.283,0,1.57);
-      add(dome, ink, 25, 10, Z, 66, 62, 10); add(dome, ink, -40, 6, Z+4, 70, 30, 8);
-      for(let x = -30; x < 24; x += 3){ const y = crest(x+1.5); add(new THREE.BoxGeometry(3.2,5,2), ink, x+1.5, y+1.5, Z+12); if(x % 12 === 0) add(new THREE.BoxGeometry(3.5,9,3.5), ink, x+1.5, y+3.5, Z+12); }
-      add(new THREE.BoxGeometry(16,15,12), black, 27, crest(27)+6, Z+14); add(new THREE.BoxGeometry(5,5,5), black, 32, crest(27)+15, Z+14); }
+    // the city on its hill over the south-west rim, the forest round the quarry, and the quarry's own moon, cloud and stars are in 799h-quarry-vista.js
   });
 
   /* ---- B2. Under the wall: a strip 70 by 14 along the wall foot. Megalithic base to 3 m, masonry to the sentries' walk at 9 m, the alarm bell on the corner tower, the outflow two thirds along ---- */
   make('fortWall', { bounds:[VWX-34.5,VWX+34.5,-6.4,6.6], zoom:12, title:'Under the Wall', sub:'Tarragona, the north-east corner', turn:'mirror', cx:VWX, store:FORT.w }, () => { const X = VWX, W = FORT.w;
-    nightSky(X, [-50, 90, 160]);
+    W.night = nightSky(X, [-50, 90, 160], true);   // the dome and the light; the moon, stars and cloud are in 799i-wall-dress.js
     floor(C.earth, X, 0, 70, 14); flat(C.earth, X, 0, 300, 300, -.04);
     let s = 17; const rnd = () => (s = (s*16807)%2147483647)/2147483647;
     // the goat path, wandering a little, east to west
@@ -6737,6 +6833,7 @@ FORT.targets = [];       // { place, live(), hit(a, b) -> distance along a->b or
     if(e.code === 'KeyR'){ XB.held = 0; XB.wasUp = XB.up; raise(); return true; }
     if(e.code === 'KeyV' && XB.up){ XB.from = 'iso'; lower(); return true; }
     return false; });
+  LV.climb.push(() => { if(XB.up) lower(); });                         // taking hold of a ladder, he puts the bow away (255-climb)
   LV.atk = () => { if(!XB.up) return false; if(XB.loaded && XB.span >= 1) loose(); return true; };
   LV.cast = () => XB.up;
   LV.slow = () => !XB.up ? 1 : XB.held >= TAP && !XB.loaded ? 0 : .6;
@@ -6819,7 +6916,7 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
   // can he walk straight from a to b? No wall, no step over .34 (the rule Agrippa's feet keep), no water over the way
   const reach = (a, b) => { const d = Math.hypot(b.x - a.x, b.z - a.z); if(d > REACH) return false; const n = Math.max(1, Math.ceil(d/.2)); let h0 = floorAt(a.x, a.z);
     for(let i = 1; i <= n; i++){ const x = a.x + (b.x - a.x)*i/n, z = a.z + (b.z - a.z)*i/n, h = floorAt(x, z); if(blocked(x, z) || Math.abs(h - h0) > .34 || wet(x, z)) return false; h0 = h; } return true; };
-  const here = () => fort.order ? fort.order.place === place.key : !!(metSeb && place.follow && seb.g.parent === place.group);
+  const here = () => place.sebStays ? false : fort.order ? fort.order.place === place.key : !!(metSeb && place.follow && seb.g.parent === place.group);
   // ---- what he is looking at
   const sph = new THREE.Sphere(), hitAt = new V3(), rc = new THREE.Raycaster();
   const look = () => { let r; if(view === 'fp'){ rc.set(fpCam.getWorldPosition(new V3()), new V3(0,0,-1).applyQuaternion(fpCam.quaternion)); } else rc.setFromCamera(mouse, isoCam); r = rc.ray;
@@ -6868,7 +6965,7 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
       if(q.x < B[0]+.5 || q.x > B[1]-.5 || q.z < B[2]+.5 || q.z > B[3]-.5) continue; const x = q.x, z = q.z; resolve(q, .4); if(Math.hypot(q.x - x, q.z - z) < .05 && !(place.heightAt && place.heightAt(q.x, q.z) < -.1)){ s.copy(q); return; } } });
   LV.tick.push((dt, time) => { if(!L2) return; if(metSeb) live();
     // following, he keeps to the floor's height as Agrippa does (the stairs, the cistern steps): Level 1's code puts him at 0
-    if(!fort.order && metSeb && seb.g.parent === place.group && place.heightAt) seb.g.position.y += place.heightAt(seb.g.position.x, seb.g.position.z);
+    if(!fort.order && metSeb && seb.g.parent === place.group && place.heightAt && !place.ladders) seb.g.position.y += place.heightAt(seb.g.position.x, seb.g.position.z);
     if(ringT > 0){ ringT -= dt; ring.material.opacity = Math.min(1, ringT*2); ring.visible = ringT > 0 && ring.position.distanceTo(player.pos) < 60; } });
 }
 /* ================= Level 2, Act I: the buckler and the block lesson (stage C5 of docs/briefs/L2-01-black-fort.md) =================
@@ -7180,26 +7277,38 @@ build(places.fortQuarry, pl => { const X = VQX, V3 = THREE.Vector3, R = IK.rng(1
   const rocks = heap(rockM), rocksH = heap(rockM, true), scrub = heap(greenM), scrubH = heap(greenM, true), stoneG = new THREE.DodecahedronGeometry(1, 0), leafG = new THREE.IcosahedronGeometry(1, 0);
   const pile = (h, x, z, n, spread, big) => { for(let k=0;k<n;k++){ const a = R()*6.283, d = Math.sqrt(R())*spread, s = rr(.12, big), y = Math.max(0, (1 - d/spread)*big*1.6) + s*.4; h.add(stoneG, X+x+Math.cos(a)*d, y, z+Math.sin(a)*d, R()*3, R()*3, R()*3, s*rr(.9,1.4), s*rr(.5,.9), s*rr(.8,1.2)); } };
   const tuft = (h, x, y, z, s) => { for(let k=0;k<4;k++) h.add(leafG, x+rr(-.5,.5)*s, y+rr(.1,.4)*s, z+rr(-.5,.5)*s, R()*3, R()*3, 0, s*rr(.35,.6), s*rr(.25,.45), s*rr(.35,.6)); };
-  const cypress = (x, y, z, s, hide) => { const t = cyl(.08*s, .12*s, 1*s, oakD, x, y + .5*s, z, root, 5), c = new THREE.Mesh(new THREE.ConeGeometry(.75*s, 4.2*s, 7), cypM), c2 = new THREE.Mesh(new THREE.ConeGeometry(.55*s, 2.2*s, 7), cypM);
-    c.position.set(x, y + 2.9*s, z); c2.position.set(x, y + 4.6*s, z); c.castShadow = c2.castShadow = true; root.add(c, c2); if(hide) pl.hide.push(t, c, c2); };
+  // trees as lobes of leaf on a trunk, many to one mesh: kind 0 a cypress (a plump spire), 1 a stone pine (a flat crown on a tall bare trunk), 2 a holm oak (a round head).
+  // lv and tk are heaps (tk may be null: no trunk); far ones (lod) take fewer lobes, and may be given a plainer lobe. Its own run of numbers, so adding trees never moves the stone
+  const K_leaf = leafG, trunkG = new THREE.CylinderGeometry(.5, .7, 1, 5), cyp = heap(cypM), cypH = heap(cypM, true), trk = heap(oakD), trkH = heap(oakD, true); let ts = 77; const TR = () => (ts = (ts*16807)%2147483647)/2147483647;
+  const tree = (lv, tk, kind, x, y, z, s, lod, leafG = K_leaf) => {
+    if(kind === 0){ if(tk) tk.add(trunkG, x, y + .4*s, z, 0, 0, 0, .2*s, .8*s, .2*s); const n = lod ? 3 : 5;
+      for(let i=0;i<n;i++){ const f = i/(n-1), r = (.8 - .52*f)*s*(.9 + TR()*.25); lv.add(leafG, x + (TR()-.5)*.25*s, y + (1 + f*4.3)*s, z + (TR()-.5)*.25*s, 0, TR()*6, 0, r, (lod ? 1.7 : 1.1)*s*(1 - .3*f), r); } }
+    else if(kind === 1){ if(tk) tk.add(trunkG, x, y + 2.2*s, z, 0, 0, (TR()-.5)*.14, .2*s, 4.4*s, .2*s); const n = lod ? 2 : 5;
+      for(let i=0;i<n;i++){ const a = i/n*6.283 + TR(), k = 1.25*s; lv.add(leafG, x + Math.cos(a)*k, y + (4.7 + TR()*.5)*s, z + Math.sin(a)*k, 0, TR()*6, 0, s*(1.25 + TR()*.4), s*.72, s*(1.25 + TR()*.4)); }
+      lv.add(leafG, x, y + 5.35*s, z, 0, TR()*6, 0, 1.7*s, .8*s, 1.7*s); }
+    else { if(tk) tk.add(trunkG, x, y + .8*s, z, 0, 0, 0, .26*s, 1.6*s, .26*s); const n = lod ? 2 : 4;
+      for(let i=0;i<n;i++) lv.add(leafG, x + (TR()-.5)*1.7*s, y + (2.1 + TR()*1.1)*s, z + (TR()-.5)*1.7*s, TR()*3, TR()*6, 0, s*(1.25 + TR()*.5), s*(1 + TR()*.3), s*(1.25 + TR()*.5)); } };
+  const cypress = (x, y, z, s, hide) => { const k = TR() < .62 ? 0 : 1; tree(hide ? cypH : cyp, hide ? trkH : trk, k, x, y, z, s*(k ? .8 : 1.05)); };
 
   // ---- the floor
   { const f = new THREE.Mesh(new THREE.PlaneGeometry(40, 30), groundM); f.rotation.x = -Math.PI/2; f.position.set(X, .002, 0); f.receiveShadow = true; root.add(f);
     for(let k=0;k<170;k++){ const x = rr(-19.5, 19.5), z = rr(-14.5, 14.5); if(z < -8.5 && z > -13.5 && x < 15) continue; const s = rr(.03, .08); rocks.add(stoneG, X+x, s*.3, z, R()*3, R()*3, R()*3, s*1.3, s*.6, s); } }
 
   // ---- the faces: two benches, the upper set back; blocks of the lower bench stand a little proud here and there. The south and east faces are drawn only in first person
-  const faces = [['n', -22, 22], ['w', -15, 15], ['e', -15, 15, true], ['s', -22, -2.5, true], ['s', 2.5, 22, true]];
+  const faces = [['n', -22, 22], ['w', -15, 15], ['e', -15, 15, true], ['s', -22, -2.5, true], ['s', 2.5, 22, true]], segs = FORT.q.segs = [];
+  // the view from the top of the Needle (799f): south-west, to the city. No cypress on the rim in front of it
+  const inView = (x, z) => { const dx = x + 1.8, dz = z + 4.8, d = Math.hypot(dx, dz); return (-.79*dx + .61*dz)/d > .8; };
   for(const [side, a0, a1, hide] of faces){ const rk = hide ? rocksH : rocks, sk = hide ? scrubH : scrub;
     // wall-local (a along the face, out = metres back from the pit's edge) to world
     const at = (a, out) => side === 'n' ? [a, -15 - out] : side === 's' ? [a, 15 + out] : side === 'w' ? [-20 - out, a] : [20 + out, a];
     const blk = (aA, aB, o0, o1, y0, y1, m) => { const [x0, z0] = at(aA, o0), [x1, z1] = at(aB, o1); return slab(Math.min(x0,x1), Math.min(z0,z1), Math.max(x0,x1), Math.max(z0,z1), y0, y1, m, 6, hide); };
     for(let a = a0; a < a1 - .01;){ const len = Math.min(a1 - a, rr(2.6, 5.2)), H = rr(8, 11.5), h1 = H*rr(.42, .62), back = rr(.5, 1.3), m = faceM[(R()*3)|0], keep = side === 'n' && ((a < 4.9 && a + len > 2.1) || (a < -13.4 && a + len > -15.6)), proud = !keep && R() < .3 ? rr(.15, .4) : 0;   // not where the painted mark and the banner hang
-      blk(a, a + len, -proud, 1.6, 0, h1, m); blk(a, a + len, back, back + 2, h1, H, faceM[(R()*3)|0]);
+      blk(a, a + len, -proud, 1.6, 0, h1, m); blk(a, a + len, back, back + 2, h1, H, faceM[(R()*3)|0]); segs.push({ side, a, len, proud, h1, H });
       if(proud){ const [cx0, cz0] = at(a, -proud), [cx1, cz1] = at(a + len, 0); collide(X + Math.min(cx0,cx1), Math.min(cz0,cz1), X + Math.max(cx0,cx1), Math.max(cz0,cz1)); }
       // the rim: earth over the top, scrub, a cypress now and then; spoil on the lower bench
       const [tx0, tz0] = at(a, back - .1), [tx1, tz1] = at(a + len, back + 2.4); slab(Math.min(tx0,tx1), Math.min(tz0,tz1), Math.max(tx0,tx1), Math.max(tz0,tz1), H, H + .18, topM, 2, hide);
       for(let k=0;k<2;k++){ const [sx, sz] = at(a + rr(.3, len - .3), back + rr(.3, 1.8)); tuft(sk, X+sx, H + .1, sz, rr(.7, 1.3)); }
-      if(R() < .45){ const [sx, sz] = at(a + rr(.5, len - .5), back + rr(.8, 1.6)); cypress(X+sx, H + .1, sz, rr(.8, 1.25), hide); }
+      if(R() < .45){ const [sx, sz] = at(a + rr(.5, len - .5), back + rr(.8, 1.6)), s = rr(.8, 1.25); if(!inView(sx, sz)) cypress(X+sx, H + .1, sz, s, hide); }
       { const [sx, sz] = at(a + len*R(), .3 + R()*(back - .3)); pile(rk, sx, sz, 5, .5, .22); for(const y of [h1]) rk.add(stoneG, X+sx, y + .1, sz, R()*3, R()*3, R()*3, .3, .15, .25); }
       if(R() < .22){ const [vx, vz] = at(a + rr(.4, len - .4), back - .02); for(let k=0;k<9;k++) sk.add(leafG, X+vx + (side === 'e' || side === 'w' ? 0 : rr(-.25,.25)), H - .2 - k*.32 - R()*.2, vz + (side === 'e' || side === 'w' ? rr(-.25,.25) : 0), R()*3, R()*3, 0, .24, .2, .24); }   // ivy hanging over the upper bench
       a += len; } }
@@ -7236,7 +7345,7 @@ build(places.fortQuarry, pl => { const X = VQX, V3 = THREE.Vector3, R = IK.rng(1
     const pick = new THREE.Group(); pick.position.set(X+tx-.6, 0, tz-.75); pick.rotation.set(0, .6, .32); root.add(pick); cyl(.025, .03, 1.05, oak, 0, .52, 0, pick, 5); const ph = box(.62, .05, .05, iron, 0, 1.02, 0, pick, false); ph.rotation.z = .12;
     for(let k=0;k<4;k++){ const c = new THREE.Mesh(new THREE.TorusGeometry(.28 - k*.04, .03, 4, 14), ropeM); c.rotation.x = Math.PI/2; c.position.set(X+tx+.4, .03 + k*.045, tz+1.35); root.add(c); } }
 
-  // ---- baskets of stone, barrels, a crate, a bucket, picks against the east face, a ladder
+  // ---- baskets of stone, barrels, a crate, a bucket, picks against the east face (the ladder that stood there went: the Needle's ladders are the ones that climb)
   const basket = (x, z) => { cyl(.34, .27, .38, weaveM, X+x, .19, z, root, 12); for(let k=0;k<7;k++) rocks.add(stoneG, X+x+rr(-.18,.18), .38 + R()*.08, z+rr(-.18,.18), R()*3, R()*3, R()*3, .1, .08, .1); collide(X+x-.3, z-.3, X+x+.3, z+.3); };
   basket(-15.0, 1.3); basket(16.9, -6.2); basket(-17.6, 7.2);
   const hoops = (o, r, h, n) => { for(let k=0;k<n;k++){ const t = new THREE.Mesh(new THREE.TorusGeometry(r*1.01, .02, 4, 16), iron); t.rotation.x = Math.PI/2; t.position.y = -h/2 + h*(k + .5)/n; o.add(t); } };
@@ -7246,7 +7355,6 @@ build(places.fortQuarry, pl => { const X = VQX, V3 = THREE.Vector3, R = IK.rng(1
     box(1.0, .03, .6, clothM, cx-.05, .815, cz, root, false); cyl(.08, .1, .22, L(0x6a4a2e), cx+.35, .93, cz-.1, root, 8); }                                                      // a jug on a cloth on the crate
   { const b = cyl(.2, .17, .32, oak, X-1.2, .16, 4.9, root, 10); hoops(b, .2, .32, 2); const hd = new THREE.Mesh(new THREE.TorusGeometry(.17, .012, 4, 12, Math.PI), iron); hd.position.set(X-1.2, .32, 4.9); root.add(hd); }
   for(const [z, ry] of [[-3.2, .2], [-2.6, -.15]]){ const p = new THREE.Group(); p.position.set(X+19.45, 0, z); p.rotation.set(-.05, ry, -.28); root.add(p); cyl(.025, .03, 1.05, oak, 0, .52, 0, p, 5); box(.05, .05, .6, iron, 0, 1.02, 0, p, false); }
-  { const lad = new THREE.Group(); lad.position.set(X+19.2, 0, -4.6); lad.rotation.z = -.2; root.add(lad); for(const dz of [-.26, .26]) box(.08, 4.6, .08, oak, 0, 2.3, dz, lad, true); for(let y=.35; y<4.5; y+=.38) box(.06, .05, .52, oak, 0, y, 0, lad, false); pl.hide.push(lad); }
 
   // ---- the torch on its pole before the north face, and the mark painted on the face behind it
   { const tx = X+3.5, tz = -14.2; cyl(.035, .045, 1.9, iron, tx, .95, tz, root, 6); cyl(.12, .06, .2, iron, tx, 1.95, tz, root, 8); FORT.q.torch = fire(tx, 1.98, tz, 16, 0xffa050, .38);
@@ -7278,8 +7386,502 @@ build(places.fortQuarry, pl => { const X = VQX, V3 = THREE.Vector3, R = IK.rng(1
     for(let k=0;k<4;k++){ const a = k/4*6.283 + .4, l = cyl(.06, .07, .9, oakD, fx + Math.cos(a)*.18, .12 + k*.03, fz + Math.sin(a)*.18, root, 6); l.rotation.order = 'YXZ'; l.rotation.set(Math.PI/2 - .25, a, 0); } }
   // the night here: the moon a little warmer on the pale stone and the sky's fill with it, so the quarry reads in the warm key of the mockups
   { const N = FORT.q.night; if(N){ N.ml.color.set(0xc8c0b0); N.ml.intensity *= 1.25; N.hemi.color.set(0x8a7e70); N.hemi.groundColor.set(0x3a2a1a); N.hemi.intensity *= 1.4; } }
-  rocks.done(true); rocksH.done(true); scrub.done(true); scrubH.done(true);
+  // what the quarry's next part (799f, the hub) builds with: the same stone, wood, rope and cloth, and the same run of chance
+  FORT.q.kit = { R, rr, sbox, slab, beam, rope, heap, pile, tuft, faceM, blockM, topM, groundM, oak, oakD, oakP, iron, ropeM, clothM, weaveM, stoneG, leafG, rockM, cypM, greenM, rocks, scrub, mat, tree, TR };
+  FORT.q.kitDone = () => { rocks.done(true); rocksH.done(true); scrub.done(true); scrubH.done(true); cyp.done(true); cypH.done(true); trk.done(true); trkH.done(true); };
 });
+/* ================= Level 2, Act I: the quarry as a hub (brief L2-02, stage Q-B). The quarry grows upward =================
+   The floor stays 40 by 30: everything new fits on it, so the bounds, the checkpoints and the lane are as they were.
+   The Needle: a pillar of uncut rock off the middle of the floor, about 6 by 5 at the base and 12 high. Three ladders, all on the faces the overhead camera sees:
+     the first up the east buttress to the first ledge (4 m), the second from there up the south buttress to the second ledge (8 m), the third up the pillar's south face to the top.
+     The top is about 4.4 by 3.6, its south-west corner broken away, toward the city.
+   Its height is the place's height map (engine/255-climb.js): no colliders, the ledges' edges are walls from below and drops he will not take from above.
+   Overhead, the Needle is cut off at 4 m while he is on the floor, as the tall inner walls are, so it does not hide a third of the quarry; climbing, he sees all of it.
+   The top is first person only: what it is for is the view to the city and the fort under the moon, which the overhead camera cannot show.
+   Also: the fire with a log for Sebastian and a stone for Landulph's bag; a quarryman's hut against the west face; an old empty shrine niche cut into the west face;
+   the horse lines with three mules; and on the lane, beyond the 20 m mark, a sack on a long rope from a gallows frame, which stage Q-D sets swinging.
+   Built with the dressing's own stone, wood and rope (FORT.q.kit, 799d). The people who stand at these places come in stage Q-C. */
+build(places.fortQuarry, pl => { const X = VQX, Q = FORT.q, K = Q.kit, V3 = THREE.Vector3, R = K.R, rr = K.rr, L2 = LEVEL.key === 'valencia';
+  const { sbox, slab, beam, rope, faceM, blockM, topM, oak, oakD, oakP, iron, ropeM, clothM, stoneG, rocks, scrub, leafG } = K;
+  const before = new Set(root.children);                                   // what was here before this part: the dressing, which it leaves as it is
+  const log = (a, b, r, m) => { const d = b.clone().sub(a), o = new THREE.Mesh(new THREE.CylinderGeometry(r, r*1.08, d.length(), 8), m); o.position.copy(a).add(b).multiplyScalar(.5);
+    o.quaternion.setFromUnitVectors(new V3(0,1,0), d.normalize()); o.castShadow = o.receiveShadow = true; root.add(o); return o; };
+
+  /* ---- the Needle. Local x (add X), world z. Core x -4..0.4, z -6.6..-3, to 12; east buttress x 0.4..1.9, z -6.6..-1.5, to 4; south buttress x -4..0.4, z -3..-1.5, to 8 */
+  const N = { core:[-4, -6.6, .4, -3], east:[.4, -6.6, 1.9, -1.5], south:[-4, -3, .4, -1.5], top:12, broke:1.3, brokeY:11.2 };
+  const high = new THREE.Group(); root.add(high); Q.needleHigh = high;                    // all of it above 4 m: drawn overhead only while he is up there
+  const part = (r, y0, y1, m, grp) => { const o = slab(r[0], r[1], r[2], r[3], y0, y1, m, 6); if(grp){ root.remove(o); grp.add(o); } return o; };
+  part(N.core, 0, 4, faceM[0]); part(N.core, 4, N.brokeY, faceM[0], high);
+  part(N.east, 0, 4, faceM[1]);
+  part(N.south, 0, 4, faceM[2]); part(N.south, 4, 8, faceM[2], high);
+  // the top, .8 thick over the core, its south-west corner broken off in a ragged line; the broken corner is left at 11.2
+  { const [x0, z0, x1, z1] = N.core, b = N.broke, pts = [[x0, z0], [x1, z0], [x1, z1], [x0 + b, z1]];
+    for(let k = 1; k < 5; k++){ const t = k/5; pts.push([x0 + b*(1 - t) + rr(-.12, .12), z1 - b*t + rr(-.12, .12)]); } pts.push([x0, z1 - b]);
+    const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z))), g = new THREE.ExtrudeGeometry(sh, { depth:N.top - N.brokeY, bevelEnabled:false });
+    g.rotateX(-Math.PI/2); g.translate(X, N.brokeY, 0); const uv = g.attributes.uv; for(let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i)/6, uv.getY(i)/6);
+    const top = new THREE.Mesh(g, faceM[1]); top.castShadow = top.receiveShadow = true; high.add(top);
+    // the broken corner: lumps of the fallen lip on the step below, and loose stones on the top
+    for(let k = 0; k < 7; k++){ const t = R(), x = x0 + b*.45*(1 - t), z = z1 - b*.45*t, s = rr(.18, .38); const m = new THREE.Mesh(stoneG, K.rockM); m.position.set(X + x + rr(-.15, .15), N.brokeY + s*.45, z + rr(-.15, .15)); m.rotation.set(R()*3, R()*3, R()*3); m.scale.set(s*1.2, s*.7, s); m.castShadow = true; high.add(m); }
+    for(let k = 0; k < 5; k++){ const m = new THREE.Mesh(stoneG, K.rockM), s = rr(.06, .14); m.position.set(X + rr(x0 + 1.6, x1 - .3), N.top + s*.3, rr(z0 + .3, z1 - .4)); m.scale.set(s*1.3, s*.6, s); high.add(m); }
+    for(let k = 0; k < 3; k++){ const m = new THREE.Mesh(leafG, L(0x2c3a22)), s = rr(.3, .5); m.position.set(X + rr(x0 + .4, x1 - .4), N.top + .05, rr(z0 + .3, z0 + 1.2)); m.scale.set(s, s*.6, s); high.add(m); } }
+  // the ledges' floors: loose spoil and a tuft or two, kept off where the ladders land
+  for(const [x, z, y, grp] of [[1.6, -6.1, 4, null], [1.5, -5.4, 4, null], [-3.6, -1.9, 8, high], [-3.2, -2.6, 8, high]]){ const m = new THREE.Mesh(stoneG, K.rockM), s = rr(.12, .22); m.position.set(X + x, y + s*.4, z); m.rotation.set(R()*3, R()*3, R()*3); m.scale.set(s*1.3, s*.7, s); m.castShadow = true; (grp || root).add(m); }
+  // rubble round its foot, not at the ladder
+  for(const [x, z, n, sp] of [[-4.4, -6.9, 10, .9], [-4.3, -2, 8, .8], [1.9, -6.9, 7, .7], [-1.5, -1.2, 6, .7]]) K.pile(rocks, x, z, n, sp, .25);
+  // its height. The top's broken corner is lower than the top by more than a step: he cannot walk onto it, or off the top that way
+  { const HF = heightField([[N.east[0], N.east[1], N.east[2], N.east[3], 4], [N.south[0], N.south[1], N.south[2], N.south[3], 8], [N.core[0], N.core[1], N.core[2], N.core[3], N.top]]);
+    pl.heightAt = (x, z) => { const lx = x - X, h = HF(lx, z); return h === N.top && (lx - N.core[0]) + (N.core[3] - z) < N.broke ? N.brokeY : h; }; }
+  // the three ladders: up the east buttress (climbed facing west), up the south buttress from the first ledge (facing west), up the pillar from the second (facing north)
+  Q.ladders = [ ladder('fortQuarry', new V3(X+1.97, 0, -4.2), new V3(X+1.92, 4, -4.2), -Math.PI/2, { mat:oakP }),
+                ladder('fortQuarry', new V3(X+.47, 4, -2.25), new V3(X+.42, 8, -2.25), -Math.PI/2, { mat:oakP }),
+                ladder('fortQuarry', new V3(X-2, 8, -2.93), new V3(X-2, 12, -2.98), Math.PI, { mat:oakP }) ];
+  for(const Ld of Q.ladders.slice(1)){ pl.group.remove(Ld.mesh); high.add(Ld.mesh); }
+  // lashings where each ladder's head meets the rock
+  for(const Ld of Q.ladders) for(const s of [-1, 1]){ const p = Ld.top.clone().add(new V3(Ld.d.z, 0, -Ld.d.x).multiplyScalar(s*.23)); const c = new THREE.Mesh(new THREE.TorusGeometry(.06, .018, 4, 8), ropeM); c.position.set(p.x, p.y + .15, p.z); (Ld === Q.ladders[0] ? root : high).add(c); }
+  Q.needleTop = new V3(X - 1.8, N.top, -4.8); Q.needleEdge = new V3(X + N.core[0] + .9, N.top, N.core[3] - .5);   // the middle of the top, and the broken edge facing the city (Monsieur, stage Q-C)
+
+  /* ---- the fire: a log on its west side where Sebastian sits, and a flat stone on its east where Landulph puts his bag */
+  { const f = Q.fire.position, fx = f.x, fz = f.z;
+    log(new V3(fx-1.55, .2, fz-.55), new V3(fx-1.3, .2, fz+.75), .19, oakD); collide(fx-1.85, fz-.7, fx-1.05, fz+.9, .4);
+    Q.sebSeat = { pos:new V3(fx-1.42, 0, fz+.1), yaw:Math.PI/2 };                          // seated, facing the fire
+    const st = sbox(.62, .12, .5, blockM, fx+1.75, .06, fz+1.15, 1.6); st.rotation.y = .3; Q.bagSpot = new V3(fx+1.75, .12, fz+1.15); }
+
+  /* ---- the quarryman's hut against the west face: dry-stone walls, a lean-to roof of boards weighted with stones, the door on the east */
+  { const x0 = -20, x1 = -17.2, z0 = 7.6, z1 = 11, t = .3, h = 2.3, dz0 = 8.85, dz1 = 9.75;
+    slab(x0, z0, x1, z0 + t, 0, h, blockM); slab(x0, z1 - t, x1, z1, 0, h, blockM);
+    slab(x1 - t, z0, x1, dz0, 0, h, blockM); slab(x1 - t, dz1, x1, z1, 0, h, blockM); slab(x1 - t, dz0, x1, dz1, 1.85, h, blockM);
+    const dark = new THREE.Mesh(new THREE.PlaneGeometry(dz1 - dz0, 1.85), new THREE.MeshLambertMaterial({ color:0x120d0a })); dark.position.set(X + x1 - t - .05, .925, (dz0 + dz1)/2); dark.rotation.y = Math.PI/2; root.add(dark);
+    const door = box(.05, 1.8, .85, oakD, X + x1 + .35, .9, dz1 + .1, root, true); door.rotation.y = -1.15;       // the door, standing open
+    const roof = new THREE.Group(); roof.position.set(X + (x0 + x1)/2, 2.55, (z0 + z1)/2); roof.rotation.z = -.22; root.add(roof);
+    for(let k = 0; k < 7; k++) box(3.4, .06, .52, k % 2 ? oakD : oak, 0, 0, -1.6 + k*.53, roof, true);
+    for(let k = 0; k < 6; k++){ const m = new THREE.Mesh(stoneG, K.rockM), s = rr(.14, .22); m.position.set(rr(-1.2, 1.2), .08 + s*.3, rr(-1.4, 1.4)); m.scale.set(s*1.3, s*.6, s); roof.add(m); }
+    collide(X + x0, z0, X + x1, z1); Q.hutDoor = new V3(X + x1 + .9, 0, (dz0 + dz1)/2);
+    // a little outside it: a chopping block, a stack of split wood
+    log(new V3(X + x1 + .7, 0, 11.6), new V3(X + x1 + .7, .45, 11.6), .22, oak); collide(X + x1 + .45, 11.35, X + x1 + .95, 11.85);
+    for(let k = 0; k < 9; k++){ const y = .1 + Math.floor(k/3)*.18, z = 7.0 + (k % 3)*.2 - (k >= 6 ? .1 : 0); log(new V3(X + x1 - .9, y, z), new V3(X + x1 + .1, y, z), .08, k % 2 ? oak : oakD); } collide(X + x1 - 1, 6.8, X + x1 + .2, 7.5); }
+
+  /* ---- the shrine niche, cut into the west face at head height: old, worn, empty */
+  { const z = -8, sg = Q.segs.find(s => s.side === 'w' && s.a <= z - .6 && s.a + s.len >= z + .6) || { proud:0 }, fx = -20 + sg.proud;
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(.66, .86), new THREE.MeshLambertMaterial({ color:0x1e1712 })); back.position.set(X + fx + .012, 1.98, z); back.rotation.y = Math.PI/2; root.add(back);
+    for(const s of [-1, 1]) sbox(.1, 1.02, .14, blockM, X + fx + .05, 1.98, z + s*.4, 1.6);                         // the jambs, worn round
+    sbox(.12, .14, .98, blockM, X + fx + .06, 2.5, z, 1.6);                                                    // the lintel
+    const sill = sbox(.2, .07, .9, blockM, X + fx + .1, 1.52, z, 1.6); sill.rotation.x = .04;                  // the sill, dished where things once stood
+    Q.niche = new V3(X + fx + 1.3, 0, z + .5); }
+
+  /* ---- the horse lines in the south-east: a picket rope on three posts, three mules tied to it, hay along it */
+  { const z = 11.4, xs = [6.5, 10, 13.5], muleM = [L(0x5d4b3c), L(0x4b3d31), L(0x6a5a4a)], dk = L(0x2a221c);
+    for(const x of xs){ log(new V3(X + x, 0, z), new V3(X + x, 1.4, z), .07, oakD); }
+    rope(new V3(X + xs[0], 1.25, z), new V3(X + xs[2], 1.25, z), .018);
+    for(let k = 0; k < 9; k++){ const m = new THREE.Mesh(new THREE.SphereGeometry(.4, 8, 5), L(0xa8915a)); m.position.set(X + 7.2 + k*.72 + rr(-.1, .1), .08, z + .45); m.scale.set(1, .32, .8); root.add(m); }
+    Q.mules = [];
+    for(const [k, x] of [[0, 7.9], [1, 10.1], [2, 12.3]]){ const g = new THREE.Group(), m = muleM[k]; g.position.set(X + x, 0, 9.85); g.rotation.y = rr(-.12, .12); root.add(g);
+      box(.56, .62, 1.45, m, 0, 1.08, 0, g, true);                                                           // barrel
+      for(const [lx, lz] of [[-.17, -.55], [.17, -.55], [-.17, .52], [.17, .52]]) cyl(.06, .05, .8, m, lx, .4, lz, g, 5);
+      const nk = new THREE.Group(); nk.position.set(0, 1.25, .66); g.add(nk);                                  // neck and head on a pivot at the withers
+      const n = box(.26, .64, .3, m, 0, .24, .12, nk, true); n.rotation.x = .75;
+      const hd = box(.24, .28, .56, m, 0, .5, .5, nk, true); hd.rotation.x = .45; box(.2, .16, .1, dk, 0, .38, .76, nk, false);
+      for(const s of [-1, 1]){ const e = box(.06, .34, .08, m, s*.09, .76, .3, nk, false); e.rotation.z = s*.3; }   // the long ears
+      const tl = new THREE.Group(); tl.position.set(0, 1.25, -.72); g.add(tl); cyl(.03, .05, .7, dk, 0, -.35, 0, tl, 5);
+      if(k === 1){ box(.62, .3, .7, oakD, 0, 1.5, -.05, g, true); box(.7, .05, .9, clothM, 0, 1.4, -.05, g, false); }   // a pack saddle on the middle one
+      Q.mules.push({ nk, tl, ph:R()*6 }); }
+    collide(X + 6.3, 9.0, X + 13.7, 11.7); Q.horseLines = new V3(X + 10, 0, 8.3); Q.apart = new V3(X + 15.4, 0, 7.6); }
+
+  /* ---- on the lane, at 22 m beyond the lantern: a gallows frame with a sack on a long rope. At rest it hangs still; Q.swing.push(v) sets it going (stage Q-D, the wager) */
+  { const x = X - 8, z = -11, h = 4.4, len = 2.8;
+    for(const dz of [-2.6, 2.6]){ log(new V3(x, 0, z + dz), new V3(x, h, z + dz), .09, oakD); collide(x - .15, z + dz - .15, x + .15, z + dz + .15); }
+    beam(new V3(x, h - .05, z - 2.75), new V3(x, h - .05, z + 2.75), .16, oak);
+    for(const s of [-1, 1]) beam(new V3(x, h - .8, z + s*2.6), new V3(x, h - .1, z + s*1.9), .08, oak);           // the braces
+    const g = new THREE.Group(); g.position.set(x, h - .12, z); root.add(g);
+    const rp = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, len, 5), ropeM); rp.position.y = -len/2; g.add(rp);
+    const sk = new THREE.Mesh(new THREE.CylinderGeometry(.24, .3, .72, 8), L(0x9a8a68)); sk.position.y = -len - .3; sk.castShadow = true; g.add(sk);
+    Q.swing = { g, sack:sk, len, ang:0, vel:0, push(v){ this.vel += v; } }; }
+
+  // ---- each frame in the quarry: the Needle overhead, the top in first person only, the sack on its rope, the mules
+  let topFp = false;
+  if(L2) LV.key.push(e => e.code === 'KeyV' && place === pl && !player.climb && (player.hy || 0) > 11);     // on the top, V does nothing: it is a first-person place
+  if(L2) LV.tick.push((dt, time) => { if(place !== pl) return;
+    const up = !!player.climb || (player.hy || 0) > 3.5;
+    high.visible = view === 'fp' || up;
+    const onTop = !player.climb && (player.hy || 0) > 11;
+    if(onTop && view === 'iso' && !trans.on){ toggleView(); topFp = true; }
+    else if(topFp && !onTop){ topFp = false; if(view === 'fp') toggleView(); }
+    const S = Q.swing; if(Math.abs(S.ang) > 1e-4 || Math.abs(S.vel) > 1e-4){ S.vel += (-9.8/S.len*Math.sin(S.ang) - .06*S.vel)*dt; S.ang += S.vel*dt; S.g.rotation.x = S.ang; }
+    for(const m of Q.mules){ m.nk.rotation.x = .1*Math.sin(time*.45 + m.ph) - .04; m.tl.rotation.z = .25*Math.sin(time*1.3 + m.ph*2); } });
+
+  /* ---- one draw call per material for everything here that never moves: the many small pieces (boards, stones, logs, legs) would otherwise each be one.
+     Not the sack and its rope, nor the mules' heads and tails, which move. The Needle above 4 m is merged on its own, so it can still be hidden overhead */
+  const bake = (list, into) => { const by = new Map();
+    for(const o of list){ o.updateWorldMatrix(true, false); const m = o.material, k = m.type + m.color.getHex() + (m.map ? m.map.uuid : '') + m.side;
+      if(!by.has(k)) by.set(k, { m, P:[], N:[], U:[], sh:false }); const b = by.get(k), g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
+      b.P.push(...g.attributes.position.array); b.N.push(...g.attributes.normal.array); const uv = g.attributes.uv; if(uv) b.U.push(...uv.array); else b.U.push(...new Float32Array(g.attributes.position.count*2));
+      b.sh = b.sh || o.castShadow; g.dispose(); o.parent.remove(o); }
+    for(const b of by.values()){ const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.U, 2));
+      g.translate(-into.position.x, -into.position.y, -into.position.z); const mesh = new THREE.Mesh(g, b.m); mesh.castShadow = b.sh; mesh.receiveShadow = true; into.add(mesh); } };
+  { const low = [], hi = [], moving = new Set([Q.swing.g, ...Q.mules.flatMap(m => [m.nk, m.tl])]);
+    const take = (o, out) => { if(moving.has(o)) return; if(o.isMesh && !o.material.transparent) out.push(o); else if(o.isGroup) for(const c of o.children) take(c, out); };
+    for(const o of root.children) if(!before.has(o) && o !== high) take(o, low);
+    for(const o of high.children) take(o, hi);
+    bake(low, root); bake(hi, high); }
+
+  Q.kitDone();
+});
+/* ================= Level 2, Act I: the people of the quarry (brief L2-02, stage Q-C) =================
+   Placeholder figures until Matt's rigged models come: Level 1's robed figure and a plain boxed man, each told from the rest at a glance by build, height
+   or one mark of dress. Each stands at his place (FORT.q, set by 799f) and turns to face Agrippa when he comes close or is spoken to (set .talk; stage Q-D).
+     Sebastian    the fire, seated on the log. Level 1's own figure. In the quarry he does not follow and takes no orders: he stays at the fire.
+     Juanetin     the sand table      a lord: crimson and gold, a cloak, a plumed cap, a sword
+     Landulph     the sand table      young; a scholar's dark gown and square cap over a soldier's buff coat
+     Barrientos   by the horses       the tallest; plain grey, bare-headed, armed
+     Ruprecht     the wagon           broad; a leather apron, a hammer
+     Perotti      the shrine niche    a Franciscan: grey habit, cowl, white cord
+     Guillem      the horse lines     a muleteer: short cloak, wide hat, staff
+     Pau          his hut             old and stooped, white-haired, on a stick
+     Stephen      near the wagon      a boy, a head shorter than the men
+     Monsieur     the top of the Needle, at the broken edge, facing the fort: the black dog of the dream (standDog), sitting
+   The speakers' names, each one constant, so a rename is one line (Ruprecht and Barrientos are placeholders). */
+const JUANETIN = 'Juanetin', LANDULPH = 'Landulph', RUPRECHT = 'Ruprecht', BARRIENTOS = 'Barrientos', PEROTTI = 'Brother Perotti', GUILLEM = 'Guillem', PAU = 'Old Pau', STEPHEN = 'Stephen';
+FORT.people = {};
+build(places.fortQuarry, pl => { const X = VQX, Q = FORT.q, P = FORT.people, V3 = THREE.Vector3, L2 = LEVEL.key === 'valencia', dkM = M.dark, steel = L(0xb8b4a8);
+  // a plain man: coat, hose, arms, head; o.hat 'flat' | 'wide' | 'none'; o.hair for a bare head. Returns the group; parts hang on it by name
+  const man = o => { const g = new THREE.Group(), coat = L(o.coat), hose = L(o.hose || 0x1c1814);
+    box(.58, .7, .34, coat, 0, 1.16, 0, g); box(.6, .1, .36, L(o.belt || 0x1c1814), 0, .84, 0, g, false);
+    for(const s of [-1, 1]){ box(.22, .82, .25, hose, s*.16, .41, 0, g); const a = new THREE.Group(); a.position.set(s*.4, 1.46, 0); g.add(a); box(.16, .62, .16, coat, 0, -.3, 0, a); g['arm' + s] = a; }
+    const h = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), M.skin); h.position.y = 1.72; h.castShadow = true; g.add(h);
+    if(o.hat === 'flat') cyl(.3, .34, .1, L(o.hatC || 0x1c1814), 0, 1.9, 0, g, 10).rotation.z = .12;
+    else if(o.hat === 'wide'){ cyl(.44, .44, .05, L(o.hatC || 0x3a3026), 0, 1.88, 0, g, 12); cyl(.2, .23, .16, L(o.hatC || 0x3a3026), 0, 1.97, 0, g, 10); }
+    else { const hr = new THREE.Mesh(new THREE.SphereGeometry(.215, 10, 8, 0, 6.283, 0, 1.7), L(o.hair || 0x2a1e14)); hr.position.set(0, 1.74, -.03); g.add(hr); }
+    g.scale.set((o.wide || 1)*(o.tall || 1), o.tall || 1, (o.wide || 1)*(o.tall || 1)); root.add(g); return g; };
+  const sword = g => { const s = box(.05, .78, .03, steel, -.36, .62, -.08, g, false); s.rotation.x = .5; box(.16, .04, .05, M.iron, -.36, .98, .1, g, false); };
+  // put a figure at its place: where it stands, the way it faces when left alone, a small collider
+  const stand = (key, who, g, at, yaw, o={}) => { g.position.set(at.x, at.y || 0, at.z); g.rotation.y = yaw; const c = o.col === false ? null : collide(at.x - .3, at.z - .3, at.x + .3, at.z + .3);
+    return P[key] = Object.assign({ key, who, g, home:new V3(at.x, at.y || 0, at.z), yaw, col:c, talk:false, ph:Math.random()*6 }, o); };
+  const at = (x, z) => new V3(X + x, 0, z);
+
+  // Juanetin: the best-dressed man here
+  { const g = man({ coat:0x7a1f24, hose:0x2a1c1c, belt:0xc9a23a, hat:'flat', hatC:0x3a1014, tall:1.02 }), gold = L(0xc9a23a);
+    box(.6, .05, .36, gold, 0, 1.5, 0, g, false); box(.6, .05, .36, gold, 0, .92, 0, g, false); box(.08, .56, .36, gold, 0, 1.2, 0, g, false);           // gold at the collar, the hem and down the front
+    const ck = box(.72, 1.0, .07, L(0x232a4a), 0, 1.05, -.21, g, true); ck.rotation.x = -.06;                                                                    // a cloak
+    const pl2 = box(.04, .3, .1, L(0xe6e0d0), .16, 2.05, -.06, g, false); pl2.rotation.set(-.5, 0, -.3); sword(g);                                             // the plume
+    stand('juanetin', JUANETIN, g, at(.3, 2.2), 0); }
+  // Landulph: a scholar's gown over a soldier's coat
+  { const g = robed({ robe:L(0x20222e), tall:.98 }), buff = L(0x9a7a4a);
+    const fr = box(.2, 1.0, .05, buff, 0, .78, .33, g, false); fr.rotation.x = -.17; box(.24, .07, .06, dkM, 0, .98, .34, g, false);                        // the buff coat showing where the gown hangs open, and its belt
+    box(.36, .07, .36, dkM, 0, 1.97, 0, g, false).rotation.y = .78; box(.05, .2, .03, M.iron, -.28, .95, .2, g, false);                                      // the square cap; a hilt at his side
+    stand('landulph', LANDULPH, g, at(1.2, 4.85), Math.PI); }
+  // Barrientos: tall, plain, armed. He does not sit
+  { const g = man({ coat:0x4d463c, hose:0x26221c, hat:'none', hair:0x18120e, tall:1.13 }); box(.6, .34, .36, L(0x6a665e), 0, 1.3, 0, g, false); sword(g);       // a plain steel breast over the coat
+    stand('barrientos', BARRIENTOS, g, new V3(Q.apart.x, 0, Q.apart.z), -Math.PI/2); }
+  // Ruprecht: broad, a leather apron, a hammer in his hand
+  { const g = man({ coat:0x6a5a48, hose:0x2a221c, hat:'none', hair:0x3a2a1c, wide:1.28, tall:.98 }), lea = L(0x5c3a22);
+    box(.5, .9, .04, lea, 0, .98, .19, g, false); box(.06, .3, .04, lea, -.2, 1.5, .18, g, false); box(.06, .3, .04, lea, .2, 1.5, .18, g, false);
+    cyl(.02, .02, .42, M.wood, 0, -.66, .1, g['arm-1'], 5).rotation.x = Math.PI/2; box(.08, .08, .16, M.iron, 0, -.66, .3, g['arm-1'], false);
+    stand('ruprecht', RUPRECHT, g, at(13.6, 4.35), -Math.PI/2); }
+  // Brother Perotti: a Franciscan's grey habit, its cowl, the white cord with its knots
+  { const grey = L(0x77736c), cord = L(0xe0dccf), g = robed({ robe:grey, tall:1 });
+    const cw = new THREE.Mesh(new THREE.SphereGeometry(.26, 10, 8, 0, 6.283, 0, 1.9), grey); cw.position.set(0, 1.8, -.05); g.add(cw);
+    const t = new THREE.Mesh(new THREE.TorusGeometry(.345, .022, 5, 16), cord); t.rotation.x = Math.PI/2; t.position.y = .95; g.add(t);
+    cyl(.018, .018, .5, cord, .2, .7, .3, g, 5); for(const y of [.62, .52, .42]) box(.05, .04, .05, cord, .2, y, .3, g, false);
+    const n = Q.niche; stand('perotti', PEROTTI, g, new V3(n.x, 0, n.z), Math.atan2(-1.3, -.5)); }                                                              // turned to the niche
+  // Guillem: a muleteer, short cloak, wide hat, staff
+  { const g = man({ coat:0x5b5a3a, hose:0x33291e, hat:'wide', tall:.97 }); box(.8, .46, .44, L(0x3c3226), 0, 1.33, 0, g, true);
+    cyl(.025, .03, 1.85, M.wood, -.5, .93, .14, g, 5);
+    stand('guillem', GUILLEM, g, new V3(Q.horseLines.x, 0, Q.horseLines.z), Math.PI); }
+  // Old Pau: stooped, white-haired, leaning on a stick
+  { const g = man({ coat:0x6a6258, hose:0x3a342c, hat:'none', hair:0xd8d4c8, tall:.9 }); g.rotation.order = 'YXZ'; g.rotation.x = .2; cyl(.02, .025, 1.1, M.wood, -.46, .56, .3, g, 5).rotation.x = -.2;
+    stand('pau', PAU, g, new V3(Q.hutDoor.x, 0, Q.hutDoor.z), Math.PI/2, { lean:.2 }); }
+  // Stephen: a boy
+  { const g = man({ coat:0x7a6a44, hose:0x3a2e22, hat:'none', hair:0x5a3e24, tall:.68 }); stand('stephen', STEPHEN, g, at(12.9, -.5), .31); }
+  // Monsieur: on the top of the Needle, sitting at the broken edge, looking at the fort. Drawn with the Needle's upper part, so he is not left in the air overhead
+  { const d = standDog(), g = d.g, e = Q.needleEdge, toFort = Math.atan2(-.61, -.79); root.remove(g); Q.needleHigh.add(g);
+    g.rotation.order = 'YXZ'; g.position.set(e.x, e.y - .1, e.z); g.rotation.set(0, toFort, .52);                    // haunches down, chest up
+    d.legs[0].rotation.z = d.legs[1].rotation.z = -.52; d.legs[2].rotation.z = d.legs[3].rotation.z = 1.0; d.hd.rotation.z = -.5; d.tail.rotation.z = -1.5;
+    P.monsieur = { key:'monsieur', who:MONS, g, d, home:new V3(e.x, e.y, e.z), yaw:toFort, col:collide(e.x - .35, e.z - .35, e.x + .35, e.z + .35), talk:false, dog:true }; }
+
+  // ---- Sebastian in the quarry: seated on the log by the fire. He does not follow here and takes no orders (798 asks place.sebStays)
+  pl.sebStays = true; P.sebastian = { key:'sebastian', who:SB, g:seb.g, home:Q.sebSeat.pos.clone(), yaw:Q.sebSeat.yaw, talk:false, seated:true };
+  if(L2){ const prev = LV.seb, S = P.sebastian, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+    LV.seb = (dt, time) => { const g = seb.g;
+      if(place !== pl || !metSeb || S.away){ if(g.scale.y !== 1){ g.scale.setScalar(1); } return prev ? prev(dt, time) : false; }
+      if(g.parent !== pl.group){ pl.group.add(g); g.traverse(o => { o.matrixAutoUpdate = true; }); } g.visible = true; seb.away = false; fort.order = null;
+      g.position.set(S.home.x, .1, S.home.z); g.scale.set(1, .8, 1); seb.arm.rotation.x += (0 - seb.arm.rotation.x)*Math.min(1, dt*7);
+      const dx = player.pos.x - S.home.x, dz = player.pos.z - S.home.z, near = S.talk || (Math.hypot(dx, dz) < 2.8 && Math.abs(player.pos.y) < 1);
+      g.rotation.y += wrap((near ? Math.atan2(dx, dz) : S.yaw) - g.rotation.y)*Math.min(1, dt*4); return true; }; }
+
+  // ---- each frame: whoever Agrippa stands close to, or is speaking with, turns to him; left alone, each turns back to what he was looking at
+  if(L2) LV.tick.push((dt, time) => { if(place !== pl) return; const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+    for(const k in P){ const p = P[k]; if(p.seated || !p.g.visible) continue; const dx = player.pos.x - p.home.x, dz = player.pos.z - p.home.z, near = p.talk || (Math.hypot(dx, dz) < 2.8 && Math.abs(player.pos.y - p.home.y) < 1);
+      if(p.dog){ const a = near ? clamp(wrap(Math.atan2(dx, dz) - Math.PI/2 - p.yaw), -1.2, 1.2) : 0; p.d.hd.rotation.y += (a - p.d.hd.rotation.y)*Math.min(1, dt*3); continue; }   // the dog turns only his head
+      p.g.rotation.y += wrap((near ? Math.atan2(dx, dz) : p.yaw) - p.g.rotation.y)*Math.min(1, dt*4);
+      p.g.rotation.z = .012*Math.sin(time*.8 + p.ph); } });
+});
+/* ================= Level 2, Act I: the quarry's country and its sky. First person only; the overhead camera draws none of it =================
+   The quarry is a pit cut down into a hillside, so the land outside it stands at the height of its rim and rises away. From the nearest outward:
+     the land        a skirt of ground from the back of the rim to 200 m, rolling, with a cutting where the road leaves by the south
+     the forest      cypress, stone pine and holm oak on that ground (the trees of 799d), thick enough to close the country in
+     the far woods   three painted bands past 220 m: a wooded ridge, higher hills behind it, and far hills that fall away toward the sea in the south-east
+     the city        Matt's painting of the fort on its hill (game/fort-vista.png, made by tools/vista.py), on a curved card to the south-west, its foot in the woods, as a film's matte painting stands behind its set; torches burn on it
+     the sky         stars that keep still and tremble, a moon that goes slowly down the west toward the fort, a little cloud drifting over it
+   Past 200 m the picture is shown as supplied, with no ink and no hatching (engine/030-renderer.js), so everything far is painted in its own night colours.
+   The first-person camera sees 260 m and no further. The far things stand between 220 and 236 m from the middle of the quarry; the sky goes with his eye, at 258 to 260 m. */
+build(places.fortQuarry, pl => { const X = VQX, Q = FORT.q, K = Q.kit, V3 = THREE.Vector3, L2 = LEVEL.key === 'valencia';
+  let sd = 4242; const R = () => (sd = (sd*16807)%2147483647)/2147483647, sm = (a, b, x) => { const t = clamp((x-a)/(b-a), 0, 1); return t*t*(3-2*t); };
+  const far = o => { root.add(o); noHatch.push(o); pl.hide.push(o); o.matrixAutoUpdate = true; return o; };
+  // noise that comes round again in x (period px), for things painted round the horizon; and plain noise over the ground
+  const tab = Array.from({length:4096}, () => R()), hsh = (i, j) => tab[((i*73 + j*179) % 4096 + 4096) % 4096];
+  const vn = (x, y, px) => { const i = Math.floor(x), j = Math.floor(y), fx = x-i, fy = y-j, u = fx*fx*(3-2*fx), v = fy*fy*(3-2*fy), w = k => px ? ((k % px) + px) % px : k;
+    return (hsh(w(i), j)*(1-u) + hsh(w(i+1), j)*u)*(1-v) + (hsh(w(i), j+1)*(1-u) + hsh(w(i+1), j+1)*u)*v; };
+  const fbm = (x, y, px, oct=4) => { let s = 0, a = .5, n = 0; for(let o=0;o<oct;o++){ s += a*vn(x, y + o*17, px); n += a; x *= 2; y *= 2; px *= 2; a *= .5; } return s/n; };
+  const darkM = new THREE.MeshBasicMaterial({color:0x04060a});   // ground and far trees at night: no light on them, so the cut makes them dark masses with a pale line at their edges
+  const FB = [-.79, .61], thK = Math.atan2(FB[0], FB[1]);   // the way to the fort's keep from the top of the Needle, and its bearing
+
+  // ---- the land outside: from inside the rim's upper blocks outward. Rings of a rectangle pushed out along its radii
+  const HX = 21.6, HZ = 16.6, out = (x, z) => Math.max(Math.abs(x) - HX, Math.abs(z) - HZ, 0);
+  const land = (x, z) => { const d = out(x, z), h = 7.7 + Math.min(d, 210)*.036 + (fbm(x/42 + 9, z/42 + 9, 0, 3) - .45)*Math.min(11, d*.09);
+    return z > 12 ? h*sm(3.2, 10, Math.abs(x)) : h; };                                                             // the road's cutting, south
+  { const N = 132, D = [0, 2, 5, 9, 15, 23, 34, 48, 66, 88, 114, 145, 180, 203], P = [], U = [], I = [], per = 4*(HX + HZ);
+    for(let k=0;k<N;k++){ let s = k/N*per, x, z; if(s < 2*HX){ x = -HX + s; z = -HZ; } else if((s -= 2*HX) < 2*HZ){ x = HX; z = -HZ + s; } else if((s -= 2*HZ) < 2*HX){ x = HX - s; z = HZ; } else { s -= 2*HX; x = -HX; z = HZ - s; }
+      const l = Math.hypot(x, z); for(const d of D){ const px = x + x/l*d, pz = z + z/l*d; P.push(X + px, land(px, pz), pz); U.push(px/8, pz/8); } }
+    for(let k=0;k<N;k++) for(let j=0;j<D.length-1;j++){ const a = k*D.length + j, b = ((k+1)%N)*D.length + j; I.push(a, b, a+1, b, b+1, a+1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, darkM); root.add(m); pl.hide.push(m); Q.land = m; }
+
+  // ---- the forest on it. Nothing tall where it would stand between Agrippa and the fort, seen from where the act opens or from the top of the Needle
+  { const octG = new THREE.OctahedronGeometry(1, 0), lvN = K.heap(K.cypM, true), lvF = K.heap(darkM, true), oakN = K.heap(K.greenM, true), oakF = lvF, tk = K.heap(K.oakD, true);
+    const eyes = [[7, 1.7, -3, .27], [-1.8, 13.6, -4.8, .11]], clear = (x, y, z) => eyes.every(([ex, ey, ez, lim]) => { const dx = x - ex, dz = z - ez, d = Math.hypot(dx, dz); return (dx*FB[0] + dz*FB[1])/d < .8 || (y - ey)/d < lim; });
+    let n = 0, nn = 0; for(let k=0; k<4000 && n<900; k++){ const a = R()*6.283, r0 = 22 + Math.pow(R(), 1.9)*190, x = Math.sin(a)*r0*1.12, z = Math.cos(a)*r0, d = out(x, z); if(d < 3.2 || d > 196) continue;
+      if(z > 12 && Math.abs(x) < 11) continue; const kind = R() < .36 ? 0 : R() < .55 ? 1 : 2, s = (.9 + R()*.5)*(1 + d/260), y = land(x, z) - .15, top = y + [5.6, 6.2, 4.4][kind]*s;
+      if(!clear(x, top, z)) continue; const near = d < 28 && nn < 150; if(near) nn++; K.tree(kind === 2 ? (near ? oakN : oakF) : (near ? lvN : lvF), near || d < 70 ? tk : null, kind, X + x, y, z, s, !near, near ? undefined : octG); n++; }   // the far ones plain: eight faces to a lobe
+    lvN.done(true); oakN.done(true); tk.done(true); lvF.done(false); }
+
+  // ---- the far woods: painted bands round the whole horizon. A ridge line, crowns along it, and the moon's edge on the crowns within
+  const paint = (W, H, fn) => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; fn(cv.getContext('2d'), W, H); const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+  const woods = (g, W, H, o) => { const ry = []; for(let x=0;x<W;x++) ry.push(H*(1 - o.ridge(x/W, fbm(x/W*o.f + o.seed, o.seed, o.f, 4))));
+    g.fillStyle = o.base; g.beginPath(); g.moveTo(0, H); for(let x=0;x<W;x++) g.lineTo(x, ry[x]); g.lineTo(W, H); g.fill(); if(!o.trees) return;
+    const el = (x, y, a, b, c) => { for(const dx of [-W, 0, W]){ g.fillStyle = c; g.beginPath(); g.ellipse(x + dx, y, a, b, 0, 0, 7); g.fill(); } };
+    const crown = (x, y, r, kind) => { const lit = (cx, cy, a, b) => { el(cx - a*.14, cy - b*.16, a, b, o.lit); el(cx + a*.12, cy + b*.14, a*.97, b*.97, o.base); };
+      if(kind === 0) lit(x, y - r*1.5, r*.36, r*1.7); else if(kind === 1){ g.fillStyle = o.base; g.fillRect(x - 1, y - r*1.5, 2.2, r*1.6); lit(x, y - r*1.6, r*1.35, r*.5); } else lit(x, y - r*.45, r, r*.82); };
+    for(let x = 0; x < W; x += 3 + R()*8){ const xi = Math.min(W-1, x|0); crown(x, ry[xi] + 3, o.r*(.6 + R()*.7), R() < .22 ? 0 : R() < .3 ? 1 : 2); }
+    for(let k=0;k<o.trees;k++){ const x = R()*W, y0 = ry[x|0], y = y0 + 6 + R()*R()*(H - y0); crown(x, y, o.r*(.5 + R()*1.1), R() < .15 ? 0 : 2); } };
+  const band = (r, y0, h, rep, tex) => { const t = paint(2048, 256, tex); t.repeat.x = rep; const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 72, 1, true), new THREE.MeshBasicMaterial({map:t, alphaTest:.5, side:THREE.BackSide}));
+    m.position.set(X, y0 + h/2, 0); return far(m); };
+  band(220, 2, 40, 3, (g, W, H) => woods(g, W, H, { seed:3, f:9, r:15, trees:230, base:'#05080b', lit:'#0d151d', ridge:(u, n) => .42 + n*.42 }));
+  band(234.5, 6, 62, 2, (g, W, H) => woods(g, W, H, { seed:11, f:6, r:9, trees:170, base:'#0a0f17', lit:'#111a26', ridge:(u, n) => .3 + n*.6 }));
+  band(236, 8, 84, 1, (g, W, H) => woods(g, W, H, { seed:23, f:7, base:'#111a29', ridge:(u, n) => { const a = Math.min(Math.abs(u - .125), 1 - Math.abs(u - .125))*6.283;   // low toward the sea (south-east)
+    return .12 + n*(.18 + .62*sm(.5, 1.7, a)); } }));
+
+  // ---- the city: the painting on a curved card, its keep on the fort's bearing; a wooded foothill before its foot
+  { const A = 62*Math.PI/180, r = 224, h = r*A*682/2048, y0 = 17, seg = (rr, th0, len, yy, hh, map) => { const g = new THREE.CylinderGeometry(rr, rr, hh, 40, 1, true, th0, len), uv = g.attributes.uv; for(let i=0;i<uv.count;i++) uv.setX(i, 1 - uv.getX(i));   // seen from inside, so turned to read the right way round
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({map, alphaTest:.5, side:THREE.BackSide})); m.position.set(X, yy + hh/2, 0); return far(m); };
+    const t = new THREE.TextureLoader().load('fort-vista.png'); t.anisotropy = 8; Q.city = seg(r, thK - .28*A, A, y0, h, t);
+    const fh = paint(1024, 256, (g, W, H) => woods(g, W, H, { seed:31, f:5, r:17, trees:120, base:'#05080b', lit:'#0d151d', ridge:(u, n) => (.3 + n*.5)*sm(0, .16, u)*sm(1, .84, u) })); fh.wrapS = THREE.ClampToEdgeWrapping;
+    seg(222, thK - .28*A - .12, A + .24, 2, 46, fh); }
+
+  // ---- torches at the fort: the watch is awake. Small warm lights on the painting, at the gate, on the tower heads, along the wall walk and in the keep's windows, each guttering in its own time.
+  // Placed by where they fall on Matt's original painting, in its own pixels (2108 by 746), so they can be moved by looking at it
+  { const T = [[1158,322,1],[1236,322,1], [552,436,.9],[782,364,.9],[974,284,.9],[1240,188,.9], [1402,50,1],[1640,46,1], [660,452,.6],[880,383,.6],[1090,316,.6], [1416,152,.5],[1504,150,.5],[1508,232,.5]];
+    const A = 62*Math.PI/180, r = 223.2, h = 224*A*682/2048, y0 = 17, n = T.length, P = new Float32Array(n*3), S = new Float32Array(n), F = new Float32Array(n);
+    T.forEach(([px, py, k], i) => { const u = (px - 8)/2099, v = (py - 25)/699, th = thK + .72*A - u*A; P[i*3] = X + Math.sin(th)*r; P[i*3+1] = y0 + (1 - v)*h; P[i*3+2] = Math.cos(th)*r; S[i] = k; F[i] = R(); });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aS', new THREE.BufferAttribute(S, 1)); g.setAttribute('aF', new THREE.BufferAttribute(F, 1));
+    const m = new THREE.ShaderMaterial({ uniforms:{ uT:{value:0}, uPx:{value:DPR} }, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+      vertexShader:`attribute float aS, aF; uniform float uT, uPx; varying float vK; void main(){ float t = uT*(5. + aF*4.) + aF*90.; vK = aS*(.72 + .16*sin(t) + .12*sin(t*2.7 + 1.3)*sin(t*.37)); gl_PointSize = (9. + 7.*aS)*uPx; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }`,
+      fragmentShader:`varying float vK; void main(){ float d = length(gl_PointCoord - .5)*2.; float core = smoothstep(.28, .0, d), halo = pow(max(1. - d, 0.), 2.2); gl_FragColor = vec4((vec3(1., .78, .42)*core + vec3(1., .46, .14)*halo*.55)*vK, 1.); }` });
+    const pts = new THREE.Points(g, m); pts.frustumCulled = false; far(pts); Q.torches = pts; }
+
+  // ---- the sky. It goes with his eye, so none of it is ever nearer or further than the rest. One maker, so the act's other outdoor places have the same sky (799i).
+  // o.drift: how far the moon goes in all, [bearing, height] in radians, over about eighteen minutes; o.seed: which clouds
+  const mkSky = (plc, X0, moonAt, o={}) => { const sky = new THREE.Group(), seed = o.seed || 0, drift = o.drift || [-.12, -.035], S = { sky, t:0 }; plc.group.add(sky); noHatch.push(sky); plc.hide.push(sky); sky.position.set(X0, 0, 0);
+    // stars: of several sizes and tints, a band of faint ones across the top (the Milky Way), each trembling in its own time
+    { const N = 1700, P = new Float32Array(N*3), Sz = new Float32Array(N), F = new Float32Array(N), C = new Float32Array(N*3), ax = new V3(.5, .55, -.67).normalize(), e1 = new V3(1, 0, 0).cross(ax).normalize(), e2 = ax.clone().cross(e1), v = new V3();
+      for(let i=0;i<N;i++){ const mw = i >= 1050;
+        do { if(mw){ const a = R()*6.283, q = (R() + R() + R() - 1.5)*.2; v.copy(e1).multiplyScalar(Math.cos(a)).addScaledVector(e2, Math.sin(a)).addScaledVector(ax, q).normalize(); } else { const a = R()*6.283, y = R(); v.set(Math.cos(a)*Math.sqrt(1 - y*y), y, Math.sin(a)*Math.sqrt(1 - y*y)); } } while(v.y < .05);
+        P[i*3] = v.x*259.5; P[i*3+1] = v.y*259.5; P[i*3+2] = v.z*259.5; const b = mw ? .25 + R()*.3 : Math.pow(R(), 3); Sz[i] = mw ? 1.1 + R()*.5 : 1.2 + b*2.6; F[i] = R();
+        const w = R(), k = mw ? .5 : .55 + .45*b; C[i*3] = k*(w < .2 ? 1 : .86); C[i*3+1] = k*(w < .2 ? .9 : .92); C[i*3+2] = k*(w < .2 ? .76 : 1); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aS', new THREE.BufferAttribute(Sz, 1)); g.setAttribute('aF', new THREE.BufferAttribute(F, 1)); g.setAttribute('aC', new THREE.BufferAttribute(C, 3));
+      const m = new THREE.ShaderMaterial({ uniforms:{ uT:{value:0}, uPx:{value:DPR} }, transparent:true, depthWrite:false,
+        vertexShader:`attribute float aS, aF; attribute vec3 aC; uniform float uT, uPx; varying vec3 vC; void main(){ vC = aC*(.8 + .2*sin(uT*(1.2 + aF*2.4) + aF*60.)); gl_PointSize = aS*uPx; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }`,
+        fragmentShader:`varying vec3 vC; void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(vC, smoothstep(.5, .12, d)); }` });
+      const st = new THREE.Points(g, m); st.frustumCulled = false; st.renderOrder = -4; sky.add(st); S.stars = st; }
+    // the moon: a full disc with its seas, a soft edge, and a glow round it
+    { const disc = paint(256, 256, (g, W) => { const c = W/2, gr = g.createRadialGradient(c - 14, c - 14, 10, c, c, c - 3); gr.addColorStop(0, '#f6f4ea'); gr.addColorStop(.75, '#e4e4de'); gr.addColorStop(.97, '#c9ccd2'); gr.addColorStop(1, 'rgba(201,204,210,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill(); g.save(); g.beginPath(); g.arc(c, c, c - 5, 0, 7); g.clip(); g.filter = 'blur(5px)';
+        for(const [x, y, a, b, r, k] of [[92, 78, 34, 26, .3, .3], [128, 60, 20, 16, 0, .26], [150, 92, 30, 22, -.4, .28], [100, 128, 28, 36, .2, .24], [78, 110, 16, 22, 0, .22], [168, 126, 16, 12, 0, .2], [120, 170, 22, 14, .5, .16], [186, 70, 12, 14, 0, .2]]){ g.fillStyle = `rgba(86,96,118,${k})`; g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); g.fill(); }
+        g.filter = 'blur(1.5px)'; for(const [x, y, r] of [[150, 190, 7], [70, 160, 5], [190, 150, 4], [112, 206, 4]]){ g.fillStyle = 'rgba(255,255,250,.5)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } g.restore(); });
+      const halo = paint(128, 128, (g, W) => { const c = W/2, gr = g.createRadialGradient(c, c, 0, c, c, c); gr.addColorStop(0, 'rgba(150,170,215,.5)'); gr.addColorStop(.22, 'rgba(120,140,190,.26)'); gr.addColorStop(.55, 'rgba(90,110,160,.08)'); gr.addColorStop(1, 'rgba(80,100,150,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, W); });
+      const mk = (map, r, ro) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2*r, 2*r), new THREE.MeshBasicMaterial({map, transparent:true, depthWrite:false})); m.renderOrder = ro; sky.add(m); return m; }, mr = o.moonR || 13.5;
+      S.moon = { disc:mk(disc, mr, -2), halo:mk(halo, mr*4.15, -3), az:Math.atan2(moonAt[0], moonAt[2]), el:Math.atan2(moonAt[1], Math.hypot(moonAt[0], moonAt[2])) }; }
+    // cloud: two thin layers of it low in the sky, each drifting its own way
+    { const tex = (sd0, cut) => paint(1024, 256, (g, W, H) => { const im = g.createImageData(W, H), d = im.data; for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const n = fbm(x/W*7 + sd0, y/H*5 + sd0, 7, 5), v = y/H, a = sm(cut, cut + .2, n)*sm(0, .3, v)*sm(1, .6, v), i = (y*W + x)*4;
+          d[i] = 58 + n*40; d[i+1] = 70 + n*42; d[i+2] = 104 + n*44; d[i+3] = a*150; } g.putImageData(im, 0, 0); });
+      const mk = (r, el0, el1, rep, t, ro) => { t.repeat.x = rep; const m = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 6, 0, 6.2832, Math.PI/2 - el1, el1 - el0), new THREE.MeshBasicMaterial({map:t, transparent:true, depthWrite:false, side:THREE.BackSide})); m.renderOrder = ro; sky.add(m); return m; };
+      S.clouds = [mk(258.3, .16, .62, 2, tex(5 + seed, .5), -1), mk(258.6, .3, .95, 1, tex(40 + seed, .56), -1)]; S.clouds[0].rotation.y = seed; S.clouds[1].rotation.y = seed*2.3; }
+    const placeMoon = () => { const mo = S.moon, k = Math.min(1, S.t/1100), az = mo.az + drift[0]*k, el = mo.el + drift[1]*k, c = Math.cos(el);
+      for(const [q, r] of [[mo.disc, 259], [mo.halo, 259.2]]){ q.position.set(Math.sin(az)*c*r, Math.sin(el)*r, Math.cos(az)*c*r); q.lookAt(sky.position); } };
+    placeMoon();
+    // each frame: the sky to his eye; the stars' time; the moon a little further on; the cloud across
+    S.tick = (dt, time) => { sky.position.set(player.pos.x, 0, player.pos.z); S.stars.material.uniforms.uT.value = time; S.t += dt; placeMoon(); S.clouds[0].rotation.y += dt*.0011; S.clouds[1].rotation.y -= dt*.0006; };
+    return S; };
+  Q.skyKit = mkSky(pl, X, Q.moonAt);   // the moon goes slowly down the west toward the fort, and stops well short of the keep
+  FORT.vista = { mkSky, paint, woods, fbm, sm, darkM, R };
+  if(L2) LV.tick.push((dt, time) => { if(place !== pl || view !== 'fp') return; Q.skyKit.tick(dt, time); Q.torches.material.uniforms.uT.value = time; });
+});
+/* ================= Level 2, Act I: under the wall, the first visual pass (after Matt's mock-up, docs/Visual/Level-1/Level-2/OutsideQuarry-Mockup-1st-Person.png) =================
+   Nothing a man can walk into has moved: the bounds, the colliders, the ditch, the outflow, the sentries and their lamps are 795's and 799b's, untouched.
+   The space was built and then mirrored (795, section 6), so here the wall stands to the south (+z), the path runs at about z = -2.6, and the open country is north (-z).
+     the wall      its great base blocks and its coursed masonry painted as stone; run on east and west past the ends of the strip, to the vanishing point
+     torches       four iron cressets on the wall face. One burns, near the east end; three are out. They are dressing: a sentry sees by his own lamp, as before
+     the ground    earth and dry grass in place of the flat colour; the goat path a rutted dirt road; grass at the wall foot, ivy on the wall, stones
+     the scrub     each bush a clump of leaf in place of a ball, on the same spot with the same collider
+     the country   north of the path the ground rises into forest (first person only): the ten pines are now full trees (no longer drawn overhead, where they stood between the camera and the path), with some hundreds behind them,
+                   and two very large old trees by the path, one near where he comes down, one half way along
+     owls          three, each on a bough of a great tree or a tree top; now and then one flies to another perch
+     the sky       the quarry's (799h): stars, a moon in the north-west that goes slowly on, two layers of cloud; the moonlight moved to come from the moon
+   The overhead camera looks from the north, so the forest, the great trees and the owls are drawn in first person only; overhead shows the wall, ground, road, scrub and torches. */
+build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, VS = FORT.vista, V3 = THREE.Vector3, L2 = LEVEL.key === 'valencia', R = VS.R, sm = VS.sm, fbm = VS.fbm, rr = (a, b) => a + R()*(b - a);
+  const tex = (w, h, fn, rx=1, ry=1) => { const t = VS.paint(w, h, fn); t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; }, lam = (map, o) => new THREE.MeshLambertMaterial(Object.assign({map}, o));
+  const pathZ = x => -(2.6 + Math.sin(x*.21)*.9);
+
+  // ---- stone. A great block: one stone to a face, worn at its edges, stained and cracked. Masonry: courses of dressed blocks, twelve to the wall's height
+  const megaT = (seed, c) => tex(256, 256, (g, S) => { let s = seed; const r = () => (s = (s*16807)%2147483647)/2147483647; g.fillStyle = `rgb(${c})`; g.fillRect(0, 0, S, S);
+    for(let i=0;i<70;i++){ g.fillStyle = r() < .6 ? `rgba(60,48,34,${.04 + r()*.09})` : `rgba(255,244,214,${.04 + r()*.08})`; g.beginPath(); g.ellipse(r()*S, r()*S, 6 + r()*40, 4 + r()*22, r()*3, 0, 7); g.fill(); }
+    for(let i=0;i<5;i++){ g.strokeStyle = `rgba(30,22,14,${.35 + r()*.3})`; g.lineWidth = 1 + r()*1.4; g.beginPath(); let x = r()*S, y = r()*S; g.moveTo(x, y); for(let k=0;k<6;k++){ x += (r()-.5)*40; y += 10 + r()*26; g.lineTo(x, y); } g.stroke(); }
+    const e = g.createLinearGradient(0, 0, 0, S); e.addColorStop(0, 'rgba(255,246,220,.18)'); e.addColorStop(.12, 'rgba(0,0,0,0)'); e.addColorStop(.86, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(20,14,8,.5)'); g.fillStyle = e; g.fillRect(0, 0, S, S);
+    g.strokeStyle = 'rgba(18,12,8,.85)'; g.lineWidth = 7; g.strokeRect(0, 0, S, S); });
+  const masonT = (seed, c) => tex(1024, 640, (g, Wd, H) => { let s = seed; const r = () => (s = (s*16807)%2147483647)/2147483647, rows = 12, rh = H/rows; g.fillStyle = 'rgb(26,20,14)'; g.fillRect(0, 0, Wd, H);
+    for(let j=0;j<rows;j++) for(let x = -r()*90; x < Wd;){ const w = 62 + r()*92, k = .82 + r()*.3; g.fillStyle = `rgb(${c.map(v => Math.round(v*k))})`; g.fillRect(x + 1.5, j*rh + 1.5, w - 3, rh - 3);
+        g.fillStyle = 'rgba(255,244,214,.12)'; g.fillRect(x + 1.5, j*rh + 1.5, w - 3, 4); g.fillStyle = 'rgba(20,14,8,.22)'; g.fillRect(x + 1.5, (j+1)*rh - 7, w - 3, 5.5);
+        if(r() < .3){ g.fillStyle = `rgba(40,34,22,${.1 + r()*.14})`; g.beginPath(); g.ellipse(x + w/2, j*rh + rh/2, w*.3, rh*.3, 0, 0, 7); g.fill(); } x += w; }
+    for(let i=0;i<26;i++){ const x = r()*Wd, y0 = r()*H*.5; g.fillStyle = `rgba(24,20,14,${.05 + r()*.09})`; g.fillRect(x, y0, 8 + r()*30, H - y0); } });   // weather running down from the walk
+  const megaM = [lam(megaT(3, '176,164,138')), lam(megaT(9, '160,148,124')), lam(megaT(21, '186,172,146'))], masonM = [lam(masonT(5, [150,138,116])), lam(masonT(8, [132,122,104]))], topM = L(0x6a645a);
+  // ---- earth: dry ground with grass in it and small stones; the road, two ruts and a grown middle
+  const groundT = (rx, ry) => tex(512, 512, (g, S) => { let s = 41; const r = () => (s = (s*16807)%2147483647)/2147483647; g.fillStyle = 'rgb(104,90,64)'; g.fillRect(0, 0, S, S);
+    for(let i=0;i<260;i++){ g.fillStyle = r() < .5 ? `rgba(60,66,38,${.1 + r()*.2})` : `rgba(150,128,92,${.08 + r()*.14})`; g.beginPath(); g.ellipse(r()*S, r()*S, 8 + r()*46, 6 + r()*26, r()*3, 0, 7); g.fill(); }
+    for(let i=0;i<1500;i++){ const x = r()*S, y = r()*S; g.strokeStyle = r() < .6 ? `rgba(70,80,44,${.35 + r()*.4})` : `rgba(170,150,96,${.3 + r()*.4})`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r()-.5)*5, y - 3 - r()*7); g.stroke(); }
+    for(let i=0;i<120;i++){ g.fillStyle = `rgba(${150 + r()*50|0},${140 + r()*40|0},${116 + r()*30|0},.8)`; g.beginPath(); g.ellipse(r()*S, r()*S, 1.5 + r()*4, 1 + r()*3, r()*3, 0, 7); g.fill(); } }, rx, ry);
+  const roadT = tex(512, 128, (g, S, H) => { let s = 7; const r = () => (s = (s*16807)%2147483647)/2147483647; g.fillStyle = 'rgb(138,118,84)'; g.fillRect(0, 0, S, H);
+    for(let i=0;i<220;i++){ g.fillStyle = r() < .5 ? `rgba(90,74,50,${.08 + r()*.14})` : `rgba(186,164,122,${.08 + r()*.12})`; g.beginPath(); g.ellipse(r()*S, r()*H, 6 + r()*30, 2 + r()*7, 0, 0, 7); g.fill(); }
+    for(const y of [34, 94]){ g.fillStyle = 'rgba(60,46,30,.42)'; g.fillRect(0, y - 9, S, 18); g.fillStyle = 'rgba(30,22,14,.3)'; g.fillRect(0, y - 3, S, 6); }
+    for(let i=0;i<420;i++){ const x = r()*S, e = r() < .5, y = e ? (r() < .5 ? r()*12 : H - r()*12) : 56 + r()*16; g.strokeStyle = `rgba(74,84,46,${.4 + r()*.4})`; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r()-.5)*5, y - 4 - r()*6); g.stroke(); }
+    for(let i=0;i<60;i++){ g.fillStyle = 'rgba(176,160,128,.8)'; g.beginPath(); g.ellipse(r()*S, r()*H, 1.5 + r()*3, 1 + r()*2, 0, 0, 7); g.fill(); } });
+  roadT.wrapS = THREE.RepeatWrapping;
+
+  // ---- what 795 built, taken in hand: stone painted, the flat ground painted, the zigzag path and the cone pines taken away, the ball scrub remade
+  const col = o => o.material && o.material.color ? o.material.color.getHex() : -1, pines = [], balls = [];
+  for(const o of root.children.slice()){ if(!o.isMesh) continue; const c = col(o), gt = o.geometry.type, z = o.position.z;
+    if(gt === 'BoxGeometry' && z > 3.5 && (c === 0xa39a86 || c === 0x9a8f78)){ const m = megaM[(R()*3)|0]; o.material = [m, m, topM, topM, m, m]; }
+    else if(gt === 'BoxGeometry' && z > 3.5 && (c === 0x6f6a60 || c === 0x5f5a52)){ const m = o.geometry.parameters.height > 3 ? masonM[c === 0x6f6a60 ? 0 : 1] : megaM[1]; o.material = [m, m, topM, topM, m, m]; }
+    else if(gt === 'BoxGeometry' && c === 0x7a6c55 && o.geometry.parameters.height < .05) root.remove(o);
+    else if(gt === 'PlaneGeometry' && c === 0x5c5040){ const w = o.geometry.parameters.width; o.material = lam(groundT(w/5, o.geometry.parameters.height/5), { side:THREE.DoubleSide }); }   // both sides: the mirror turned these planes face down
+    else if(gt === 'SphereGeometry' && c === 0x2e3424){ balls.push([o.position.x, o.position.z, o.geometry.parameters.radius]); root.remove(o); }
+    else if(gt === 'ConeGeometry' && z < -8){ if(o.geometry.parameters.radius > 1.1) pines.push([o.position.x, z, o.geometry.parameters.radius/1.3]); root.remove(o); }
+    else if(gt === 'CylinderGeometry' && z < -8 && c === 0x3a2c1e) root.remove(o); }
+
+  // ---- the wall run on past both ends, and the road with it. Boxes to one mesh for each stone
+  const boxes = (list, mat, hide) => { const P = [], N = [], U = []; for(const [w, h, d, x, y, z] of list){ const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(); g.translate(x, y, z); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array); g.dispose(); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; root.add(m); if(hide) pl.hide.push(m); return m; };
+  { const mg = [[], [], []], ms = [[], []], ml = [];
+    for(const [a, b] of [[-150, -35], [35, 150]]){ for(let x = a; x < b;){ const len = Math.min(b - x, rr(2.4, 4.8)), h = rr(2.6, 3.2), out = R()*.25; mg[(R()*3)|0].push([len - .08, h, 2.5 + out, X + x + len/2, h/2, 8.25 - out/2]); x += len; }
+      for(let x = a, k = 0; x < b - .1; x += 10, k++) ms[k % 2].push([Math.min(10, b - x), 6.2, 2.3, X + x + Math.min(10, b - x)/2, 5.9, 8.35]);
+      for(let x = a + .5; x < b - 1; x += 2) ml.push([1.1, 1, .4, X + x + .55, 9.5, 7.4]); }
+    mg.forEach((l, k) => boxes(l, megaM[k], true)); ms.forEach((l, k) => boxes(l, masonM[k], true)); boxes(ml, megaM[1], true); }
+  { const P = [], U = [], I = [], x0 = -150, x1 = 150, n = 300; for(let k=0;k<=n;k++){ const x = x0 + (x1 - x0)*k/n, z = pathZ(x), dz = -Math.cos(x*.21)*.9*.21, l = Math.hypot(1, dz), nx = -dz/l*1.25, nz = 1/l*1.25;
+      P.push(X + x + nx, .022, z + nz, X + x - nx, .022, z - nz); U.push(x/4, 0, x/4, 1); if(k < n){ const a = k*2; I.push(a, a+2, a+1, a+1, a+2, a+3); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, lam(roadT)); m.receiveShadow = true; root.add(m); if(g.attributes.normal.getY(0) < 0) g.scale(1, 1, 1) && (m.material.side = THREE.DoubleSide); }
+
+  // ---- torches on the wall: an iron cresset on a bracket. The one near the east end burns; the others are cold
+  W.torches = [21, 6, -9, -24].map((x, k) => { const y = 5.3, z = 6.62, g = new THREE.Group(); g.position.set(X + x, y, z); root.add(g);
+    box(.06, .06, .62, M.iron, 0, 0, .3, g, false); const st = box(.05, .05, .6, M.iron, 0, -.3, .36, g, false); st.rotation.x = .85; box(.06, .7, .04, M.iron, 0, -.2, .58, g, false);
+    const bk = new THREE.Mesh(new THREE.CylinderGeometry(.24, .15, .36, 8, 1, true), new THREE.MeshLambertMaterial({color:0x26221e, side:THREE.DoubleSide})); bk.position.y = .22; g.add(bk); cyl(.15, .15, .04, M.iron, 0, .05, 0, g, 8);
+    for(let i=0;i<3;i++){ const c = box(.09, .3, .09, M.dark, (i - 1)*.1, .32, (i % 2)*.08 - .04, g, false); c.rotation.z = (i - 1)*.3; }
+    const lit = k === 0; let f = null; if(lit){ f = fire(X + x, y + .3, z, 16, 0xff9a50, .6); box(.5, 1.5, .02, new THREE.MeshBasicMaterial({color:0x0a0806, transparent:true, opacity:.45, depthWrite:false}), 0, 1.4, .575, g, false); }
+    return { x:X + x, g, lit, f }; });
+
+  // ---- growth: scrub as clumps of leaf (same spots, same colliders); ivy up the wall; dry grass at the wall foot and along the road; stones
+  { const sc = K.heap(K.greenM), ivy = K.heap(K.cypM), straw = K.heap(L(0x6e6642)), strawH = K.heap(L(0x6e6642), true), st = K.heap(K.rockM), stH = K.heap(K.rockM, true), blade = new THREE.ConeGeometry(.022, 1, 3);
+    for(const [x, z, r] of balls){ const n = 4 + (r*4|0); for(let k=0;k<n;k++){ const a = R()*6.283, d = R()*r*.55; sc.add(K.leafG, x + Math.cos(a)*d, r*rr(.3, .75), z + Math.sin(a)*d, R()*3, R()*6, 0, r*rr(.5, .8), r*rr(.4, .62), r*rr(.5, .8)); } }
+    for(const x of [27, 14, 1.5, -4, -17, -29]){ const top = rr(4.5, 7.5); for(let y = .3; y < top; y += .3){ const w = .9*(1 - y/top*.6); ivy.add(K.leafG, X + x + rr(-w, w) + Math.sin(y*1.3)*.4, y, 6.86 + (y > 3 ? .3 : 0), R()*3, R()*3, 0, rr(.2, .34), rr(.18, .3), .1); } }
+    const tuft = (h, x, z, s) => { for(let k=0;k<7;k++){ const hh = rr(.22, .42)*s; h.add(blade, x + rr(-.12, .12)*s, hh*.48, z + rr(-.12, .12)*s, rr(-.3, .3), R()*6, rr(-.3, .3), s, hh, s); } };
+    for(let k=0;k<150;k++){ const x = rr(-34, 34); tuft(straw, X + x, k % 3 ? rr(6.2, 6.8) : pathZ(x) + (R() < .5 ? -1 : 1)*rr(1.3, 1.9), rr(.8, 1.5)); }
+    for(let k=0;k<260;k++){ const x = rr(-80, 80), z = -rr(7, 30); tuft(strawH, X + x, z, rr(.9, 1.8)); }
+    for(let k=0;k<26;k++){ const x = rr(-34, 34), s = rr(.12, .3); st.add(K.stoneG, X + x, s*.3, k % 2 ? rr(6.1, 6.7) : pathZ(x) + (R() < .5 ? -1 : 1)*rr(1.4, 2.2), R()*3, R()*3, R()*3, s*1.3, s*.7, s); }
+    for(let k=0;k<70;k++){ const x = rr(-90, 90), z = -rr(7.2, 40), s = rr(.2, .9); stH.add(K.stoneG, X + x, s*.25 + Math.max(0, -z - 7)*.055, z, R()*3, R()*3, R()*3, s*1.4, s*.7, s); }
+    sc.done(true); ivy.done(false); straw.done(false); strawH.done(false); st.done(true); stH.done(false); }
+
+  // ---- the country to the north: the ground rising from the strip's edge, bright by the road and dark under the trees
+  const land = (x, z) => { const d = Math.max(0, -z - 7); return d*.055 + (fbm(x/40 + 3, z/40 + 3, 0, 3) - .45)*Math.min(10, d*.13); };
+  { const xs = [], zs = [-7, -9, -12, -16, -22, -30, -40, -55, -75, -100, -130, -165, -205], P = [], U = [], C = [], I = []; for(let x = -230; x <= 230; x += 10) xs.push(x);
+    for(const z of zs) for(const x of xs){ P.push(X + x, land(x, z), z); U.push(x/5, z/5); const c = 1 - .97*sm(-18, -52, z); C.push(c, c, c); }
+    for(let j=0;j<zs.length-1;j++) for(let i=0;i<xs.length-1;i++){ const a = j*xs.length + i, b = a + xs.length; I.push(a, a+1, b, b, a+1, b+1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, lam(groundT(1, 1), { vertexColors:true })); m.material.map.wrapS = THREE.RepeatWrapping; m.receiveShadow = true; root.add(m); pl.hide.push(m); W.land = m; }
+
+  // ---- trees. The ten that were pines, where they stood; the forest behind them; two great old trees by the path
+  const perch = [];
+  { const lv = K.heap(K.cypM, true), oak = K.heap(K.greenM, true), tk = K.heap(K.oakD, true), lvN = K.heap(K.cypM, true), oakN = K.heap(K.greenM, true), tkN = K.heap(K.oakD, true), farT = K.heap(VS.darkM, true), octG = new THREE.OctahedronGeometry(1, 0);
+    const big = [[25, -10.2, 1], [-9, -11.6, 1.12]], clearOf = (x, z, d) => big.every(([bx, bz]) => Math.hypot(x - bx, z - bz) > d);
+    for(const [x, z, s] of pines){ const k = R() < .5 ? 1 : R() < .5 ? 0 : 2; if(!clearOf(x - X, z, 5)) continue; K.tree(k === 2 ? oak : lv, tk, k, x, land(x - X, z) - .1, z, s*1.25); if(k === 1) perch.push(new V3(x, land(x - X, z) + 6.3*s*1.25, z)); }
+    let n = 0, nn = 0; for(let k=0; k<5000 && n<620; k++){ const x = rr(-225, 225), z = -8.5 - Math.pow(R(), 1.7)*190; if(!clearOf(x, z, 6.5)) continue; const near = z > -42 && Math.abs(x) < 75 && nn < 170, kind = R() < .3 ? 0 : R() < .6 ? 1 : 2, s = rr(1, 1.7)*(1 + -z/300), y = land(x, z) - .15;
+      if(near) nn++; K.tree(near ? (kind === 2 ? oakN : lvN) : farT, near || z > -80 ? tkN : null, kind, X + x, y, z, s, !near, near ? undefined : octG); n++; if(near && kind === 1 && z > -24 && R() < .4) perch.push(new V3(X + x, y + 6.3*s, z)); }
+    // a great tree: a leaning, thickening trunk of several lengths, roots spread at its foot, four or five boughs, each ending in a mass of leaf
+    const limbG = new THREE.CylinderGeometry(.72, 1, 1, 8), up = new V3(0, 1, 0), q = new THREE.Quaternion(), e = new THREE.Euler(), bark = K.heap(K.oakD, true), crown = K.heap(K.greenM, true);
+    const limb = (a, b, r) => { const d = b.clone().sub(a), l = d.length(); q.setFromUnitVectors(up, d.normalize()); e.setFromQuaternion(q); bark.add(limbG, (a.x + b.x)/2, (a.y + b.y)/2, (a.z + b.z)/2, e.x, e.y, e.z, r, l*1.06, r); };
+    for(const [bx, bz, s] of big){ const lean = R()*6.283, p = new V3(X + bx, -.3, bz), sp = [p.clone()]; let r = 1.25*s;
+      for(let k=0;k<5;k++){ const nx = p.clone().add(new V3(Math.cos(lean + k*.5)*.5*s, 1.35*s, Math.sin(lean + k*.5)*.5*s)); limb(p, nx, r); p.copy(nx); sp.push(p.clone()); r *= .86; }
+      for(let k=0;k<7;k++){ const a = k/7*6.283 + R()*.5, f = sp[0].clone().add(new V3(0, .5, 0)), t = f.clone().add(new V3(Math.cos(a)*rr(2, 3.2)*s, -.7, Math.sin(a)*rr(2, 3.2)*s)); limb(f, t, .42*s); }
+      const nb = 5; for(let k=0;k<nb;k++){ const a = k/nb*6.283 + R()*.7 + (k === 0 ? 0 : 0), from = sp[3 + (k % 2)], len = rr(4.5, 7)*s, mid = from.clone().add(new V3(Math.cos(a)*len*.5, rr(1.4, 2.4)*s, Math.sin(a)*len*.5)), end = from.clone().add(new V3(Math.cos(a)*len, rr(2, 3.6)*s, Math.sin(a)*len));
+        limb(from, mid, .5*s); limb(mid, end, .3*s); perch.push(mid.clone().add(new V3(0, .5*s + .2, 0)));
+        for(let j=0;j<5;j++) crown.add(K.leafG, end.x + rr(-1.6, 1.6)*s, end.y + rr(-.3, 1.5)*s, end.z + rr(-1.6, 1.6)*s, R()*3, R()*6, 0, rr(1.7, 2.6)*s, rr(1.1, 1.6)*s, rr(1.7, 2.6)*s); }
+      for(let j=0;j<6;j++) crown.add(K.leafG, p.x + rr(-2, 2)*s, p.y + rr(2, 4)*s, p.z + rr(-2, 2)*s, R()*3, R()*6, 0, rr(2, 2.8)*s, rr(1.3, 1.8)*s, rr(2, 2.8)*s); }
+    lv.done(true); oak.done(true); tk.done(true); lvN.done(true); oakN.done(true); tkN.done(true); farT.done(false); bark.done(true); crown.done(true); }
+
+  // ---- the sky: the quarry's, with the moon in the north-west over the trees, and the moonlight brought round to come from it. Far wooded hills go with the sky
+  { const mAt = [-125, 85, -115], S = W.sky = VS.mkSky(pl, X, mAt, { seed:3.7, drift:[.09, -.03] }), ml = W.night.ml; ml.position.set(X - 30, 62, -28); ml.target.position.set(X, 0, 0);   // from the moon's quarter but steeper than the moon stands, or the forest's shadow would lie over the whole strip
+    const band = (r, y0, h, rep, o) => { const t = VS.paint(2048, 256, (g, Wd, H) => VS.woods(g, Wd, H, o)); t.repeat.x = rep; const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 72, 1, true), new THREE.MeshBasicMaterial({map:t, alphaTest:.5, side:THREE.BackSide})); m.position.y = y0 + h/2; S.sky.add(m); };
+    band(248, -6, 44, 3, { seed:51, f:9, r:15, trees:230, base:'#05080b', lit:'#0d151d', ridge:(u, n) => .36 + n*.4 });
+    band(252, -4, 70, 2, { seed:57, f:6, r:9, trees:170, base:'#0a0f17', lit:'#111a26', ridge:(u, n) => .3 + n*.55 });
+    band(255, 0, 90, 1, { seed:63, f:7, base:'#111a29', ridge:(u, n) => .14 + n*.6 }); }
+
+  // ---- owls. Each sits on a perch, turning its head; now and then it drops off, flies to another on slow wings, and settles
+  { const brown = L(0x5c4a34), pale = L(0xc8b690), owls = W.owls = []; if(perch.length < 4) return;
+    for(let k=0;k<3;k++){ const g = new THREE.Group(), body = new THREE.Mesh(K.leafG, brown), hd = new THREE.Group(), wings = []; body.scale.set(.2, .3, .2); body.position.y = .3; g.add(body);
+      hd.position.y = .66; g.add(hd); const h = new THREE.Mesh(K.leafG, brown); h.scale.setScalar(.17); hd.add(h); const fc = new THREE.Mesh(new THREE.CircleGeometry(.13, 10), pale); fc.position.z = .15; hd.add(fc);
+      for(const sx of [-1, 1]){ box(.035, .035, .02, M.dark, sx*.055, .02, .16, hd, false); box(.05, .11, .05, brown, sx*.09, .17, 0, hd, false); const w = new THREE.Group(); w.position.set(sx*.14, .42, 0); g.add(w); box(.62, .03, .3, brown, sx*.31, 0, 0, w, false); box(.5, .012, .24, pale, sx*.3, -.02, 0, w, false); wings.push(w); }
+      g.scale.setScalar(1.5); g.rotation.order = 'YXZ'; root.add(g); pl.hide.push(g); g.traverse(o => { o.castShadow = false; });
+      const o = { g, hd, wings, at:(k*5 + 1) % perch.length, to:-1, t:0, wait:5 + k*9 + R()*6, look:0, lookT:0 }; g.position.copy(perch[o.at]); g.rotation.y = R()*6.283; owls.push(o); }
+    const A = new V3(), B = new V3(), C2 = new V3(), P0 = new V3(), P1 = new V3();
+    if(L2) LV.tick.push((dt, time) => { if(place !== pl || view !== 'fp') return; W.sky.tick(dt, time);
+      for(const o of owls){ if(o.to < 0){ o.wait -= dt; for(const [i, w] of o.wings.entries()) w.rotation.z += ((i ? -1 : 1)*1.35 - w.rotation.z)*Math.min(1, dt*6);   // folded
+          o.lookT -= dt; if(o.lookT < 0){ o.lookT = 1.5 + Math.random()*4; o.look = (Math.random() - .5)*2.6; } o.hd.rotation.y += (o.look - o.hd.rotation.y)*Math.min(1, dt*5); o.g.rotation.x *= 1 - Math.min(1, dt*4);
+          if(o.wait < 0){ let j; do { j = (Math.random()*perch.length)|0; } while(j === o.at || owls.some(q => q !== o && (q.at === j || q.to === j))); o.to = j; o.t = 0; o.len = perch[o.at].distanceTo(perch[j]); } continue; }
+        A.copy(perch[o.at]); B.copy(perch[o.to]); C2.copy(A).add(B).multiplyScalar(.5); C2.y = Math.min(A.y, B.y) - 1.2 - o.len*.05; o.t += dt*7.5/Math.max(4, o.len); const t = Math.min(1, o.t), bz = (out, tt) => out.copy(A).multiplyScalar((1-tt)*(1-tt)).addScaledVector(C2, 2*(1-tt)*tt).addScaledVector(B, tt*tt);
+        bz(P0, t); bz(P1, Math.min(1, t + .02)); o.g.position.copy(P0); if(t < .98){ o.g.rotation.y = Math.atan2(P1.x - P0.x, P1.z - P0.z); o.g.rotation.x = clamp(-(P1.y - P0.y)/Math.max(.01, Math.hypot(P1.x - P0.x, P1.z - P0.z)), -.6, .6) + .9; }
+        const flap = t > .86 ? .5 + .5*Math.sin(time*13) : Math.sin(time*8.5)*(t > .35 && t < .7 ? .12 : .75); for(const [i, w] of o.wings.entries()) w.rotation.z = (i ? -1 : 1)*-flap; o.hd.rotation.y *= .9;
+        if(o.t >= 1){ o.at = o.to; o.to = -1; o.wait = 9 + Math.random()*24; } } }); }
+});
+/* ================= A test place for ladders and ledges (brief L2-02, stage Q-A) =================
+   One ladder up one ledge, to try the engine's ladders (engine/255-climb.js) before the Needle uses them. Built only in a development build playing Level 2:
+   ?level=valencia&at=climb. It is not part of the act and no door leads to it.
+   The ledge is a block 4 by 4 and 3 high, shaped by the height map, with no collider: from the floor its edge is a wall, from the top a drop he will not take.
+   On it a crate whose collider has a top, so it would not stop a man below its top's height; and a step of .3 at its east side, which he walks up as before. */
+const VTX = 22500;
+if(DEV && LEVEL.key === 'valencia'){
+  mkPlace('climbTest', { bounds:[VTX-9, VTX+9, -9, 9], zoom:13, label:'A ladder (test)', title:'A ladder', sub:'test place', music:'file', follow:true });
+  build(places.climbTest, pl => { const X = VTX, stone = L(0x9a8f78), stoneD = L(0x80765f), earth = L(0x6a5c48), wood = M.wood;
+    root.add(new THREE.HemisphereLight(0xb8c4d4, 0x4a3a2a, 1.6));
+    const sun = new THREE.DirectionalLight(0xffe2c0, 2.2); sun.position.set(X+20, 30, 14); sun.target.position.set(X, 0, 0); root.add(sun, sun.target);
+    floor(earth, X, 0, 18, 18);
+    // the ledge: x X-2..X+2, z -6..-2, 3 high; the ladder on its south face, climbed facing north
+    box(4, 3, 4, stone, X, 1.5, -4);
+    box(.9, .3, 1.2, stoneD, X+2.45, .15, -4);                                  // a step he can walk up
+    box(.8, .8, .8, wood, X-1.1, 3.4, -5.1); collide(X-1.5, -5.5, X-.7, -4.7, 3.8);  // a crate on the ledge
+    pl.heightAt = heightField([[X-2, -6, X+2, -2, 3], [X+2, -4.6, X+2.9, -3.4, .3]]);
+    FORT.climbTest = ladder('climbTest', new THREE.Vector3(X+.6, 0, -1.93), new THREE.Vector3(X+.6, 3, -1.98), Math.PI);
+    // the walls of the space, so the overhead view has an edge
+    for(const [x0, z0, x1, z1] of [[-9, -9.4, 9, -9], [-9.4, -9, -9, 9]]) { box(x1-x0, 2, z1-z0, stoneD, X+(x0+x1)/2, 1, (z0+z1)/2); }
+  });
+  FORT.tests = { climb:{ place:'climbTest', x:VTX+.6, z:1.5, yaw:Math.PI, quest:'Test place: one ladder and one ledge.' } };
+}
 const Death = { on:false, t:0, slow:1, inAt:null, mode:'save',
   start(){ if(this.on) return; this.on = true; this.t = 0; this.slow = .35; for(const k in keys) keys[k] = false; if(document.pointerLockElement) document.exitPointerLock(); cine.shake = Math.max(cine.shake, .5);
     const d = SAVE.read(), ok = d && d.sig === SAVE.sig; this.mode = SAVE.inDream() ? 'dream' : ok ? 'save' : 'new';
@@ -7329,7 +7931,7 @@ document.addEventListener('pointerlockchange', () => { if(!document.pointerLockE
 
 // The night is kept as: the plain values of the game's own state, every scene object that has moved, shown or hidden itself since the start, the walls that have opened, and what the panels say.
 const SAVE = (() => { const KEY = LEVEL.key === 'cologne' ? 'agrippaSave1' : 'agrippaSave1-' + LEVEL.key,   // each level keeps its own save
-  NAMES = ["$", "clamp", "postScene", "postCam", "postMat", "hatchMat", "isoCam", "fpCam", "view", "isoZoom", "pitch", "glow", "winMat", "_c0", "cathG", "cathBoxes", "fires", "smokes", "key", "keyAmt", "pitFires", "gate", "moon", "sergeant", "abbot", "cowl", "marg", "hair", "player", "pm", "sword3", "swordFP", "lantern", "enemies", "barsEl", "media", "stage", "stair", "fall", "ambush", "bath", "webTex", "marker", "interactables", "marks", "journal", "sq", "found", "study", "brun", "spade3", "dig", "picTex", "spinners", "look", "lock", "hasLore", "metSeb", "bookDone", "tavernDoor", "sebBark", "got", "pageCount", "bookReady", "sq1", "sebT", "baltT", "tv", "seb", "alleyMark", "life", "leafA", "leafB", "bone", "barkM", "barkL", "leafC", "leafD", "firA", "firB", "tRnd", "elm", "garb", "hats", "tintMat", "metLambert", "river", "jq", "jakobMark", "mkJakob", "jakobA", "jakobC", "jakobB", "side2", "banters", "bWait", "press", "pr", "pshop", "dream", "ray", "groundPlane", "tmp", "bolts", "coinText", "stairPos", "stairMen", "stairBand", "konrad", "lanePos", "rup", "laneMen", "laneExtra", "laneBand", "notaryMet", "sight", "hatchPos", "hatch", "sewerMen", "sewerBand", "sw", "seen", "oldWall", "oc", "ocIn", "wolf", "rg", "side3", "oh", "spot", "ou", "oa", "ovz", "ovBand", "oc2", "lib", "ol", "globe", "readMs", "raduFP", "pn", "seenIt", "pass", "ps", "turban", "raid", "hol", "hl", "row", "chap", "campNight", "cp", "cstl", "cSnow", "cShell", "cSteps", "cSleeper", "cRnd", "rockH", "sleepers", "wardH", "rmH", "ovCorbels", "ovHang", "ci", "vl", "bossUI", "chapCol", "chapC2", "libIn", "v3", "uncState", "fin", "finOpen", "fort"], DREAM = { poenari:1, pass:1, hollow:1, row:1, rock:1, ward:1, garr:1, hall:1, lord:1, kitch:1, prison:1, ramp:1, cave:1, vroom:1, chapel:1 };
+  NAMES = ["$", "clamp", "postScene", "postCam", "postMat", "hatchMat", "isoCam", "fpCam", "view", "isoZoom", "pitch", "glow", "winMat", "_c0", "cathG", "cathBoxes", "fires", "smokes", "key", "keyAmt", "pitFires", "gate", "moon", "sergeant", "abbot", "cowl", "marg", "hair", "player", "pm", "sword3", "swordFP", "lantern", "enemies", "barsEl", "media", "stage", "stair", "fall", "ambush", "bath", "webTex", "marker", "interactables", "marks", "journal", "sq", "found", "study", "brun", "spade3", "dig", "picTex", "spinners", "look", "lock", "hasLore", "metSeb", "bookDone", "tavernDoor", "sebBark", "got", "pageCount", "bookReady", "sq1", "sebT", "baltT", "tv", "seb", "alleyMark", "life", "leafA", "leafB", "bone", "barkM", "barkL", "leafC", "leafD", "firA", "firB", "tRnd", "elm", "garb", "hats", "tintMat", "metLambert", "river", "jq", "jakobMark", "mkJakob", "jakobA", "jakobC", "jakobB", "side2", "banters", "bWait", "press", "pr", "pshop", "dream", "ray", "groundPlane", "tmp", "bolts", "coinText", "stairPos", "stairMen", "stairBand", "konrad", "lanePos", "rup", "laneMen", "laneExtra", "laneBand", "notaryMet", "sight", "hatchPos", "hatch", "sewerMen", "sewerBand", "sw", "seen", "oldWall", "oc", "ocIn", "wolf", "rg", "side3", "oh", "spot", "ou", "oa", "ovz", "ovBand", "oc2", "lib", "ol", "globe", "readMs", "raduFP", "pn", "seenIt", "pass", "ps", "turban", "raid", "hol", "hl", "row", "chap", "campNight", "cp", "cstl", "cSnow", "cShell", "cSteps", "cSleeper", "cRnd", "rockH", "sleepers", "wardH", "rmH", "ovCorbels", "ovHang", "ci", "vl", "bossUI", "chapCol", "chapC2", "libIn", "v3", "uncState", "fin", "finOpen", "fort", "topicsHeard"], DREAM = { poenari:1, pass:1, hollow:1, row:1, rock:1, ward:1, garr:1, hall:1, lord:1, kitch:1, prison:1, ramp:1, cave:1, vroom:1, chapel:1 };
   const get = n => { try { return eval(n); } catch(e){ return undefined; } }, plain = o => o && typeof o === 'object' && (Array.isArray(o) || Object.getPrototypeOf(o) === Object.prototype);
   const prim = v => v === null || typeof v === 'boolean' || typeof v === 'string' || (typeof v === 'number' && isFinite(v));
   const snap = (o, d) => { if(prim(o)) return o; if(o && o.isVector3) return { __v:[+o.x.toFixed(3), +o.y.toFixed(3), +o.z.toFixed(3)] }; if(!plain(o) || d > 4) return undefined;
@@ -7342,7 +7944,7 @@ const SAVE = (() => { const KEY = LEVEL.key === 'cologne' ? 'agrippaSave1' : 'ag
   const objs = []; scene.traverse(o => { if(!o.isBone && !o.isCamera){ o.userData.sid = objs.length; objs.push(o); } });
   const rowOf = o => [o.visible || o.userData.lp ? 1 : 0, o.position.x, o.position.y, o.position.z, o.rotation.x, o.rotation.y, o.rotation.z, o.scale.x, o.scale.y, o.scale.z, o.isLight ? o.intensity : 0];
   const base = objs.map(rowOf), sig = objs.length + ':' + objs.reduce((h, o) => (h*31 + o.type.length + o.children.length) % 1000003, 7);
-  const quiet = () => started && !ended && !Death.on && player.hp > 0 && !dlg.lines && !modal && !trans.on && !cine.on && !seq.length && !DREAM[place.key] && !document.body.classList.contains('dreaming') && !document.body.classList.contains('radu') && !(typeof fin !== 'undefined' && fin.st) && !enemies.some(e => !e.dead && ['chase','windup','recover','stagger','flee'].includes(e.state));
+  const quiet = () => started && !ended && !Death.on && player.hp > 0 && !dlg.lines && !modal && !player.climb && !trans.on && !cine.on && !seq.length && !DREAM[place.key] && !document.body.classList.contains('dreaming') && !document.body.classList.contains('radu') && !(typeof fin !== 'undefined' && fin.st) && !enemies.some(e => !e.dead && ['chase','windup','recover','stagger','flee'].includes(e.state));
   let last = 0, want = 0, clock = 0, when = 0, ms = 0;
   function write(){ if(!quiet()) return false; const w0 = performance.now(); try { const vars = {}, st = {}; for(const n of NAMES){ const v = get(n); if(v === undefined) continue; if(prim(v)) vars[n] = v; else { const q = snap(v, 0); if(q !== undefined) st[n] = q; } }
       const sc = [], E = .0015, ab = Math.abs; for(let i=0;i<objs.length;i++){ const o = objs[i], b = base[i], p = o.position, r = o.rotation, c = o.scale; if((o.visible || o.userData.lp ? 1 : 0) !== b[0] || ab(p.x-b[1]) > E || ab(p.y-b[2]) > E || ab(p.z-b[3]) > E || ab(r.x-b[4]) > E || ab(r.y-b[5]) > E || ab(r.z-b[6]) > E || ab(c.x-b[7]) > E || ab(c.y-b[8]) > E || ab(c.z-b[9]) > E || (o.isLight && ab(o.intensity-b[10]) > E)) sc.push([i, ...rowOf(o).map(v => +v.toFixed(3))]); }
@@ -7382,8 +7984,9 @@ if(LEVEL.key === 'valencia'){
     player.letter = !!p.letter; player.rubbing = !!p.rubbing; dream.done = !!p.dream; lib.alc = !!p.library; player.coin = p.coin || 0; player.flask = p.flask || 0;
     player.ambush = !!p.ambush;                                         // learned in the dream; it is not what lets him kill in the fort (brief 9.1)
     if(p.seb){ metSeb = true; seb.g.visible = true; seb.away = true; } };   // Sebastian is in the main story, so every profile has met him
-  let cpName = LEVEL.at || 'quarry'; if(!FORT.checkpoints[cpName]){ console.warn('No checkpoint called "' + cpName + '". Starting at quarry.'); cpName = 'quarry'; }
-  const cp = FORT.checkpoints[cpName];
+  const CPS = Object.assign({}, FORT.checkpoints, FORT.tests);           // FORT.tests: places for trying a system, development builds only (799e-climb-test)
+  let cpName = LEVEL.at || 'quarry'; if(!CPS[cpName]){ console.warn('No checkpoint called "' + cpName + '". Starting at quarry.'); cpName = 'quarry'; }
+  const cp = CPS[cpName];
   if(LEVEL.profile){ const p = PROFILES_VALENCIA[LEVEL.profile]; if(p) applyProfile(p); else console.warn('No profile called "' + LEVEL.profile + '". Known: ' + Object.keys(PROFILES_VALENCIA).join(', ') + '.'); }
   FORT.setup(cpName);
   LEVEL.quest = () => { $('qTitle').textContent = 'The Black Fort'; $('qText').textContent = cp.quest; };

@@ -7,6 +7,7 @@ function updateSeb(dt, time){
   { const grp = place.key === 'town' ? town : place.group; if(seb.g.parent !== grp){ grp.add(seb.g); seb.away = true;
     // he was made inside whichever place was being built at the time, and Perf froze his matrix there; moved, he must be redrawn where he stands
     seb.g.traverse(o => { o.matrixAutoUpdate = true; }); } }
+  if(climbSeb(dt, time)) return;                                      // a place with ladders and ledges (255-climb); none in Level 1
   const s = seb.g.position;
   if(seb.hold){ s.copy(seb.hold); seb.away = false; seb.g.rotation.y = seb.holdYaw; seb.arm.rotation.x = -1.25; return; }
   if(seb.away || Math.hypot(s.x-player.pos.x, s.z-player.pos.z) > 30){ s.set(player.pos.x-1.2,0,player.pos.z+1.2); resolve(s,.4); seb.away = false; }

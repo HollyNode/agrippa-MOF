@@ -20,4 +20,7 @@ function agPose(dt, time, a, dig){ const R = AGR, moving = Math.abs(Math.sin(pla
   P[35] = arm[0]; P[36] = arm[1]; P[37] = arm[2];
   if(held){ for(let f=43;f<58;f++) P[f] = [0, 0, 1.2]; for(let f=39;f<42;f++) P[f] = [.5, -.5, 0]; } else { for(let f=43;f<58;f++) P[f] = [0, 0, .35]; for(let f=39;f<42;f++) P[f] = [.2, -.3, 0]; }
   sword3.visible = player.sword && !dig && held; R.hip.visible = player.sword && !sword3.visible;
+  if(player.climb){ const c = Math.sin(player.walk*1.6);              // on a ladder (255-climb): hands up on the rails and feet on the rungs, one side then the other
+    P[35] = [-2.1 + c*.35, 0, D*.3]; P[36] = [0, .9, 0]; P[37] = [0, 0, 0]; P[10] = [-2.1 - c*.35, 0, -D*.3]; P[11] = [0, -.9, 0];
+    P[63] = [-.8 - c*.45, 0, -.03]; P[64] = [1.2 + c*.45, 0, 0]; P[58] = [-.8 + c*.45, 0, .03]; P[59] = [1.2 - c*.45, 0, 0]; P[2] = [.12, 0, 0]; sword3.visible = false; R.hip.visible = !!player.sword; }
   R.pose(P, Math.min(1, dt*(a >= 0 ? 30 : 14))); const drop = (1 - Math.cos(cr*1.05))*.52 + cr*.3 + Math.abs(Math.sin(ph))*.035*amp; R.root.position.y = -drop*1.13; }

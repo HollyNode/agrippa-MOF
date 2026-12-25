@@ -25,15 +25,15 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
   const flat = (mat, x, z, w, d, y=0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w,d), mat); m.rotation.x = -Math.PI/2; m.position.set(x,y,z); m.receiveShadow = true; root.add(m); return m; };
   const pine = (x, y, z, s) => { cyl(.12*s, .18*s, 2.4*s, C.bark, x, y + 1.2*s, z, root, 6); for(const [r, h, k] of [[1.3, 2.6, 2.2], [.95, 2.2, 3.4], [.55, 1.6, 4.4]]) { const c = new THREE.Mesh(new THREE.ConeGeometry(r*s, h*s, 7), C.pine); c.position.set(x, y + k*s, z); c.castShadow = true; root.add(c); } };
   const barrel = (x, z, r=.4, h=1) => { cyl(r, r, h, C.wood, x, h/2, z, root, 10); collide(x-r, z-r, x+r, z+r); };
-  // night over an outdoor space: a graded dome, the moon, stars, and the light they give. Enough to see by once Agrippa shutters his lantern
-  const nightSky = (X, moonAt) => { const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; const g = cv.getContext('2d'), gr = g.createLinearGradient(0,0,0,256);
+  // night over an outdoor space: a graded dome, the moon, stars, and the light they give (bare: the dome and the light only; the quarry draws its own moon and stars). Enough to see by once Agrippa shutters his lantern
+  const nightSky = (X, moonAt, bare) => { const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256; const g = cv.getContext('2d'), gr = g.createLinearGradient(0,0,0,256);
     gr.addColorStop(0,'#04060c'); gr.addColorStop(.4,'#0b1020'); gr.addColorStop(.5,'#1c2538'); gr.addColorStop(.56,'#29324c'); gr.addColorStop(1,'#141a26'); g.fillStyle = gr; g.fillRect(0,0,4,256);
-    const sk = new THREE.Mesh(new THREE.SphereGeometry(215,20,14), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv), side:THREE.BackSide, depthWrite:false})); sk.position.set(X,-8,0); sk.renderOrder = -5; root.add(sk); noHatch.push(sk); pl.hide.push(sk);
-    const mn = new THREE.Mesh(new THREE.CircleGeometry(5,24), new THREE.MeshBasicMaterial({color:0xe4e7ee})); mn.position.set(X+moonAt[0], moonAt[1], moonAt[2]); mn.lookAt(X,0,0); root.add(mn); noHatch.push(mn); pl.hide.push(mn);
-    const hl = new THREE.Mesh(new THREE.CircleGeometry(15,24), new THREE.MeshBasicMaterial({color:0x8fa0c8, transparent:true, opacity:.13, depthWrite:false})); hl.position.set(X+moonAt[0]*.995, moonAt[1]*.995, moonAt[2]*.995); hl.lookAt(X,0,0); root.add(hl); noHatch.push(hl); pl.hide.push(hl);
+    const sk = new THREE.Mesh(new THREE.SphereGeometry(215,20,14), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv), side:THREE.BackSide, depthWrite:false})); sk.position.set(X,-8,0); sk.renderOrder = -5; root.add(sk); noHatch.push(sk); pl.hide.push(sk); let mn, hl, st; if(!bare){
+    mn = new THREE.Mesh(new THREE.CircleGeometry(5,24), new THREE.MeshBasicMaterial({color:0xe4e7ee})); mn.position.set(X+moonAt[0], moonAt[1], moonAt[2]); mn.lookAt(X,0,0); root.add(mn); noHatch.push(mn); pl.hide.push(mn);
+    hl = new THREE.Mesh(new THREE.CircleGeometry(15,24), new THREE.MeshBasicMaterial({color:0x8fa0c8, transparent:true, opacity:.13, depthWrite:false})); hl.position.set(X+moonAt[0]*.995, moonAt[1]*.995, moonAt[2]*.995); hl.lookAt(X,0,0); root.add(hl); noHatch.push(hl); pl.hide.push(hl);
     let s = 91; const rnd = () => (s = (s*16807)%2147483647)/2147483647, sp = new Float32Array(260*3);
     for(let i=0;i<260;i++){ const a = rnd()*6.283, e = .2 + rnd()*1.25; sp[i*3] = X + Math.cos(a)*Math.cos(e)*205; sp[i*3+1] = Math.sin(e)*205 - 8; sp[i*3+2] = Math.sin(a)*Math.cos(e)*205; }
-    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp,3)); const st = new THREE.Points(sg, new THREE.PointsMaterial({color:0xdfe6f4, size:1.1, sizeAttenuation:false})); root.add(st); noHatch.push(st); pl.hide.push(st);
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp,3)); st = new THREE.Points(sg, new THREE.PointsMaterial({color:0xdfe6f4, size:1.1, sizeAttenuation:false})); root.add(st); noHatch.push(st); pl.hide.push(st); }
     const hemi = new THREE.HemisphereLight(0x6a7c9a, 0x221a14, .34); root.add(hemi);
     const ml = new THREE.DirectionalLight(0xaec2de, .6); ml.position.set(X + moonAt[0]*.4, moonAt[1]*.4, moonAt[2]*.4); ml.target.position.set(X,0,0); ml.castShadow = true; ml.shadow.mapSize.set(1024,1024);
     Object.assign(ml.shadow.camera, { left:-48, right:48, top:48, bottom:-48, near:1, far:200 }); ml.shadow.bias = -.0008; root.add(ml, ml.target); return { ml, hemi, sk, mn, hl, st }; };
@@ -58,7 +58,7 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
 
   /* ---- B1. The quarry: a cut-rock bowl 40 by 30, one way in from the south. The city on its hill over the south-west rim (section 6), the fort a black block at its highest corner ---- */
   make('fortQuarry', { bounds:[VQX-19.5,VQX+19.5,-14.5,18], zoom:13, title:'Tarragona', sub:'June 1508' }, () => { const X = VQX, Q = FORT.q;
-    Q.night = nightSky(X, [60, 80, -150]);
+    Q.night = nightSky(X, [-96, 82, 128], true); Q.moonAt = [-96, 82, 128];   // the moon over the city to the south-west, so that from the top of the Needle (brief L2-02) the moon and the fort are seen together
     floor(C.path, X, 16.5, 5, 3.5); flat(C.earth, X, 0, 300, 300, -.04);
     // the floor and the faces, and the quarry's furniture, are in 799d-quarry-dress.js (the first visual pass)
     door('fortQuarry', X, 16.6, 'Go down to the wall', 'fortWall', VWX+32, -3, -Math.PI/2);
@@ -84,20 +84,12 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
       // 20 m: a lit lantern on a post
       { const x = x0-20; cyl(.07,.08,2.2,C.wood,x,1.1,z-.5,root,6); box(.06,.06,.6,C.wood,x,2.15,z-.25,root,false); const ln = box(.2,.3,.2,glow(0xffd9a0),x,1.85,z,root,false);
         const ll = new THREE.PointLight(0xffd0a0, 6, 0, 2); ll.position.set(x,1.85,z+.2); root.add(ll); Q.lantern = ln; Q.lanternLight = ll; collide(x-.15,z-.65,x+.15,z-.35); } }
-    // over the south-west rim, far off (section 6: the city lies south and west of the quarry): the city hill and its wall against the sky, and the fort at the highest corner. Flat, unhatched, a silhouette.
-    // Built facing north from the act's opening spot, then turned there to face south-west
-    // Built at 140 m from where the act opens and scaled out half as far again, past 200 m, where the picture stops cutting far things lighter
-    { const ink = new THREE.MeshBasicMaterial({color:0x07080d}), black = new THREE.MeshBasicMaterial({color:0x000000}), sil = new THREE.Group(), Z = -162, crest = x => 72 - Math.pow((x-25)/62, 2)*62;
-      sil.position.set(X+7, 1.68, -3); sil.rotation.y = Math.PI*.75; sil.scale.setScalar(1.5); root.add(sil); pl.hide.push(sil);
-      const add = (geo, mat, x, y, z, sx=1, sy=1, sz=1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); sil.add(m); noHatch.push(m); return m; }, dome = new THREE.SphereGeometry(1,24,12,0,6.283,0,1.57);
-      add(dome, ink, 25, 10, Z, 66, 62, 10); add(dome, ink, -40, 6, Z+4, 70, 30, 8);
-      for(let x = -30; x < 24; x += 3){ const y = crest(x+1.5); add(new THREE.BoxGeometry(3.2,5,2), ink, x+1.5, y+1.5, Z+12); if(x % 12 === 0) add(new THREE.BoxGeometry(3.5,9,3.5), ink, x+1.5, y+3.5, Z+12); }
-      add(new THREE.BoxGeometry(16,15,12), black, 27, crest(27)+6, Z+14); add(new THREE.BoxGeometry(5,5,5), black, 32, crest(27)+15, Z+14); }
+    // the city on its hill over the south-west rim, the forest round the quarry, and the quarry's own moon, cloud and stars are in 799h-quarry-vista.js
   });
 
   /* ---- B2. Under the wall: a strip 70 by 14 along the wall foot. Megalithic base to 3 m, masonry to the sentries' walk at 9 m, the alarm bell on the corner tower, the outflow two thirds along ---- */
   make('fortWall', { bounds:[VWX-34.5,VWX+34.5,-6.4,6.6], zoom:12, title:'Under the Wall', sub:'Tarragona, the north-east corner', turn:'mirror', cx:VWX, store:FORT.w }, () => { const X = VWX, W = FORT.w;
-    nightSky(X, [-50, 90, 160]);
+    W.night = nightSky(X, [-50, 90, 160], true);   // the dome and the light; the moon, stars and cloud are in 799i-wall-dress.js
     floor(C.earth, X, 0, 70, 14); flat(C.earth, X, 0, 300, 300, -.04);
     let s = 17; const rnd = () => (s = (s*16807)%2147483647)/2147483647;
     // the goat path, wandering a little, east to west

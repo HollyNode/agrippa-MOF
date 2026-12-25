@@ -4,7 +4,8 @@ function update(dt, time){
   player.digT = Math.max(0, player.digT - dt);
   // player movement
   let mx = 0, mz = 0;
-  if(!dlg.lines && !modal && !locked && player.digT <= 0 && !cine.on && !seq.length){
+  if(player.climb){ climbStep(dt, !dlg.lines && !modal && !locked && !cine.on && !seq.length); player.guard = false; }   // on a ladder (255-climb)
+  else if(!dlg.lines && !modal && !locked && player.digT <= 0 && !cine.on && !seq.length){
     const f = (keys.KeyW?1:0) - (keys.KeyS?1:0), s = (keys.KeyD?1:0) - (keys.KeyA?1:0);
     if(view === 'iso'){ const [ix, iz] = place.isoSide || ISO_SE; mx = (-ix*f + iz*s)*.7071; mz = (-iz*f - ix*s)*.7071; }   // W is up the screen, D to its right, from whichever side the camera looks
     else {
@@ -20,7 +21,7 @@ function update(dt, time){
       if(view === 'iso' && player.atkT < 0){ let d = Math.atan2(mx,mz) - player.yaw; d = Math.atan2(Math.sin(d),Math.cos(d)); player.yaw += d*Math.min(1,dt*14); } }
     else { player.walk = 0; player.run = false; }
     resolve(player.pos, .45);
-    if(place.heightAt){ const H = place.heightAt, hy = player.hy || 0, ok = (x, z) => Math.abs(H(x,z) - hy) <= .34, nx = player.pos.x, nz = player.pos.z;      // a step is climbed one riser at a time; anything taller is a wall
+    if(place.heightAt){ const H = place.heightAt, hy = player.hy || 0, ok = (x, z) => stepOk(x, z, hy), nx = player.pos.x, nz = player.pos.z;      // a step is climbed one riser at a time; anything taller is a wall
       if(!ok(nx,nz)){ if(ok(nx,oz)) player.pos.z = oz; else if(ok(ox,nz)) player.pos.x = ox; else { player.pos.x = ox; player.pos.z = oz; } }
       player.hy = H(player.pos.x, player.pos.z); player.pos.y += (player.hy - player.pos.y)*Math.min(1, dt*12); }
     else if(player.pos.y || player.hy){ player.pos.y = 0; player.hy = 0; }
@@ -122,7 +123,7 @@ function update(dt, time){
   nearest = null; let best = 1e9;
   for(const m of marks){ m.rotation.y = time*1.6; m.position.y = m.userData.y + Math.sin(time*2.4 + m.userData.y)*.12; }
   for(const sp of spinners) sp.rotation.y += dt*.4;
-  if(!dlg.lines && !modal && !ended && !trans.on && !cine.on && !seq.length && (!dream.st || (dream.st === 4 && dream.ph === 1))) for(const it of interactables){ if((it.place || 'town') !== place.key) continue; if(it.on && !it.on()) continue; const d = Math.hypot(it.pos.x-player.pos.x, it.pos.z-player.pos.z); if(d < it.r && d < best){ best = d; nearest = it; } }
+  if(!dlg.lines && !modal && !ended && !trans.on && !cine.on && !seq.length && !player.climb && (!dream.st || (dream.st === 4 && dream.ph === 1))) for(const it of interactables){ if((it.place || 'town') !== place.key) continue; if(it.on && !it.on()) continue; const d = Math.hypot(it.pos.x-player.pos.x, it.pos.z-player.pos.z); if(d < it.r && d < best){ best = d; nearest = it; } }
   $('prompt').style.display = nearest ? 'block' : 'none'; if(nearest) $('pText').textContent = nearest.label();
 
   // marker
@@ -132,7 +133,7 @@ function update(dt, time){
   // cameras
   cine.k += ((cine.on ? 1 : 0) - cine.k)*Math.min(1, dt*3.2); cine.shake = Math.max(0, cine.shake - dt*1.6);
   const fx = player.pos.x + (cine.focus.x - player.pos.x)*cine.k, fz = player.pos.z + (cine.focus.z - player.pos.z)*cine.k, shx = (Math.random()-.5)*cine.shake, shy = (Math.random()-.5)*cine.shake;
-  if(view === 'iso'){ const [ix, iz] = place.isoSide || ISO_SE; isoCam.position.set(fx+50*ix+shx, 50+shy, fz+50*iz); isoCam.lookAt(fx+shx, 1+shy, fz);
+  if(view === 'iso'){ const [ix, iz] = place.isoSide || ISO_SE, cy = climbCamY(dt); isoCam.position.set(fx+50*ix+shx, 50+shy+cy, fz+50*iz); isoCam.lookAt(fx+shx, 1+shy+cy, fz);
     if(cine.k > .004){ isoZoom = cine.z0 + (cine.zoom - cine.z0)*cine.k; setIso(); cine.zooming = true; } else if(cine.zooming){ cine.zooming = false; isoZoom = cine.z0; setIso(); } }
   else { if(cine.on){ let d = Math.atan2(cine.focus.x-player.pos.x, cine.focus.z-player.pos.z) - player.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); player.yaw += d*Math.min(1, dt*3); pitch += ((cine.pitch === undefined ? -.22 : cine.pitch) - pitch)*Math.min(1, dt*3); }
     fpCam.position.set(player.pos.x + shx*.5, player.pos.y + 1.68 - dream.drop - .72*player.cr + Math.abs(Math.sin(player.walk*.5))*(player.run ? .09 : .04), player.pos.z); fpCam.rotation.set(pitch, player.yaw + Math.PI, (player.roll || 0) + dream.roll); }

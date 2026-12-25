@@ -17,7 +17,7 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
   // can he walk straight from a to b? No wall, no step over .34 (the rule Agrippa's feet keep), no water over the way
   const reach = (a, b) => { const d = Math.hypot(b.x - a.x, b.z - a.z); if(d > REACH) return false; const n = Math.max(1, Math.ceil(d/.2)); let h0 = floorAt(a.x, a.z);
     for(let i = 1; i <= n; i++){ const x = a.x + (b.x - a.x)*i/n, z = a.z + (b.z - a.z)*i/n, h = floorAt(x, z); if(blocked(x, z) || Math.abs(h - h0) > .34 || wet(x, z)) return false; h0 = h; } return true; };
-  const here = () => fort.order ? fort.order.place === place.key : !!(metSeb && place.follow && seb.g.parent === place.group);
+  const here = () => place.sebStays ? false : fort.order ? fort.order.place === place.key : !!(metSeb && place.follow && seb.g.parent === place.group);
   // ---- what he is looking at
   const sph = new THREE.Sphere(), hitAt = new V3(), rc = new THREE.Raycaster();
   const look = () => { let r; if(view === 'fp'){ rc.set(fpCam.getWorldPosition(new V3()), new V3(0,0,-1).applyQuaternion(fpCam.quaternion)); } else rc.setFromCamera(mouse, isoCam); r = rc.ray;
@@ -66,6 +66,6 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
       if(q.x < B[0]+.5 || q.x > B[1]-.5 || q.z < B[2]+.5 || q.z > B[3]-.5) continue; const x = q.x, z = q.z; resolve(q, .4); if(Math.hypot(q.x - x, q.z - z) < .05 && !(place.heightAt && place.heightAt(q.x, q.z) < -.1)){ s.copy(q); return; } } });
   LV.tick.push((dt, time) => { if(!L2) return; if(metSeb) live();
     // following, he keeps to the floor's height as Agrippa does (the stairs, the cistern steps): Level 1's code puts him at 0
-    if(!fort.order && metSeb && seb.g.parent === place.group && place.heightAt) seb.g.position.y += place.heightAt(seb.g.position.x, seb.g.position.z);
+    if(!fort.order && metSeb && seb.g.parent === place.group && place.heightAt && !place.ladders) seb.g.position.y += place.heightAt(seb.g.position.x, seb.g.position.z);
     if(ringT > 0){ ringT -= dt; ring.material.opacity = Math.min(1, ringT*2); ring.visible = ringT > 0 && ring.position.distanceTo(player.pos) < 60; } });
 }
