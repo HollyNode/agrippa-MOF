@@ -136,7 +136,8 @@ function renderSheet(){
     ${it(player.key, 'key', 'The Unicorn key', 'Balthasar\'s side door, in the alley off the west row.', '', 'Key')}
     ${it(player.letter, 'letter', 'A letter for Tuviah', 'From Jakob ben Asher to his uncle, a ship\'s pilot in Valencia.', '', 'Letter')}
     ${it(player.flask > 0, 'wine', 'Spiced wine ×' + player.flask, 'Mother Griet\'s. Press H to drink; mends 30 health.', '', 'Provision')}
-    ${it(jq >= 1, 'paper', 'Der Judenspiegel', 'Pfefferkorn\'s pamphlet, taken from Jakob to read.', 'spiegel.jpg', 'Paper')}`;
+    ${it(jq >= 1, 'paper', 'Der Judenspiegel', 'Pfefferkorn\'s pamphlet, taken from Jakob to read.', 'spiegel.jpg', 'Paper')}
+    ${player.shellStone ? it(true, 'stone', 'A shell-stone from the quarry', '', '', 'Stone') : ''}`;
   const arts = `<h3>Arts</h3>
     ${it(player.sigil, 'art', 'Sigil of Mars', 'Taught by Trithemius. A bolt of force. Press F.', '', 'First art')}
     ${it(player.jupiter || player.maxMp >= 85, 'art', 'Table of Jupiter', 'The magic square from the crypt. Deepens the will.', '', 'Planetary table')}

@@ -43,7 +43,7 @@ build(places.fortQuarry, pl => { const X = VQX, Q = FORT.q, P = FORT.people, V3 
     stand('landulph', LANDULPH, g, at(1.2, 4.85), Math.PI); }
   // Barrientos: tall, plain, armed. He does not sit
   { const g = man({ coat:0x4d463c, hose:0x26221c, hat:'none', hair:0x18120e, tall:1.13 }); box(.6, .34, .36, L(0x6a665e), 0, 1.3, 0, g, false); sword(g);       // a plain steel breast over the coat
-    stand('barrientos', BARRIENTOS, g, new V3(Q.apart.x, 0, Q.apart.z), -Math.PI/2); }
+    stand('barrientos', BARRIENTOS, g, at(2.7, 3.5), -Math.PI/2); }                                                       // at the table until fort-01 is done; then apart, by the horses (799j)
   // Ruprecht: broad, a leather apron, a hammer in his hand
   { const g = man({ coat:0x6a5a48, hose:0x2a221c, hat:'none', hair:0x3a2a1c, wide:1.28, tall:.98 }), lea = L(0x5c3a22);
     box(.5, .9, .04, lea, 0, .98, .19, g, false); box(.06, .3, .04, lea, -.2, 1.5, .18, g, false); box(.06, .3, .04, lea, .2, 1.5, .18, g, false);
@@ -76,13 +76,24 @@ build(places.fortQuarry, pl => { const X = VQX, Q = FORT.q, P = FORT.people, V3 
     LV.seb = (dt, time) => { const g = seb.g;
       if(place !== pl || !metSeb || S.away){ if(g.scale.y !== 1){ g.scale.setScalar(1); } return prev ? prev(dt, time) : false; }
       if(g.parent !== pl.group){ pl.group.add(g); g.traverse(o => { o.matrixAutoUpdate = true; }); } g.visible = true; seb.away = false; fort.order = null;
+      if(S.mode){ g.scale.setScalar(1); g.position.y = 0;   // on his feet: 'with' walks at Agrippa's shoulder; 'go' walks S.way, point by point, back to the log
+        const way = S.mode === 'go' ? S.way : null, tx = way ? way[0].x : player.pos.x - Math.sin(player.yaw)*1.0 + Math.cos(player.yaw)*1.0, tz = way ? way[0].z : player.pos.z - Math.cos(player.yaw)*1.0 - Math.sin(player.yaw)*1.0;
+        const mx = tx - g.position.x, mz = tz - g.position.z, d = Math.hypot(mx, mz), st = (way ? 1.9 : 3.2)*dt; if(d > 14){ g.position.x = tx; g.position.z = tz; }
+        else if(d > (way ? st : .45)){ if(way || (player.hy || 0) < 1){ g.position.x += mx/d*Math.min(st, d); g.position.z += mz/d*Math.min(st, d); g.rotation.y += wrap(Math.atan2(mx, mz) - g.rotation.y)*Math.min(1, dt*8); } }
+        else if(way){ way.shift(); if(!way.length){ S.mode = null; S.way = null; } } else g.rotation.y += wrap(Math.atan2(player.pos.x - g.position.x, player.pos.z - g.position.z) - g.rotation.y)*Math.min(1, dt*4);
+        seb.arm.rotation.x += (0 - seb.arm.rotation.x)*Math.min(1, dt*7); return true; }
       g.position.set(S.home.x, .1, S.home.z); g.scale.set(1, .8, 1); seb.arm.rotation.x += (0 - seb.arm.rotation.x)*Math.min(1, dt*7);
       const dx = player.pos.x - S.home.x, dz = player.pos.z - S.home.z, near = S.talk || (Math.hypot(dx, dz) < 2.8 && Math.abs(player.pos.y) < 1);
       g.rotation.y += wrap((near ? Math.atan2(dx, dz) : S.yaw) - g.rotation.y)*Math.min(1, dt*4); return true; }; }
 
+  // a figure put at a place: where he stands, the way he faces left alone, his collider with him
+  FORT.settle = (p, x, z, yaw) => { p.home.set(x, p.home.y, z); p.g.position.x = x; p.g.position.z = z; p.yaw = yaw; if(p.col){ p.col.x0 = x - .3; p.col.x1 = x + .3; p.col.z0 = z - .3; p.col.z1 = z + .3; p.col.off = false; } };
   // ---- each frame: whoever Agrippa stands close to, or is speaking with, turns to him; left alone, each turns back to what he was looking at
   if(L2) LV.tick.push((dt, time) => { if(place !== pl) return; const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-    for(const k in P){ const p = P[k]; if(p.seated || !p.g.visible) continue; const dx = player.pos.x - p.home.x, dz = player.pos.z - p.home.z, near = p.talk || (Math.hypot(dx, dz) < 2.8 && Math.abs(player.pos.y - p.home.y) < 1);
+    for(const k in P){ const p = P[k]; if(p.seated || !p.g.visible) continue;
+      if(p.go){ const to = p.go[0], mx = to.x - p.g.position.x, mz = to.z - p.g.position.z, d = Math.hypot(mx, mz), st = 1.5*dt; if(p.col) p.col.off = true;   // walking to a new place (799j)
+        if(d <= st){ p.go.shift(); if(!p.go.length){ p.go = null; FORT.settle(p, to.x, to.z, p.goYaw); } } else { p.g.position.x += mx/d*st; p.g.position.z += mz/d*st; p.g.rotation.y += wrap(Math.atan2(mx, mz) - p.g.rotation.y)*Math.min(1, dt*8); } continue; }
+      const dx = player.pos.x - p.home.x, dz = player.pos.z - p.home.z, near = p.talk || (Math.hypot(dx, dz) < 2.8 && Math.abs(player.pos.y - p.home.y) < 1);
       if(p.dog){ const a = near ? clamp(wrap(Math.atan2(dx, dz) - Math.PI/2 - p.yaw), -1.2, 1.2) : 0; p.d.hd.rotation.y += (a - p.d.hd.rotation.y)*Math.min(1, dt*3); continue; }   // the dog turns only his head
       p.g.rotation.y += wrap((near ? Math.atan2(dx, dz) : p.yaw) - p.g.rotation.y)*Math.min(1, dt*4);
       p.g.rotation.z = .012*Math.sin(time*.8 + p.ph); } });

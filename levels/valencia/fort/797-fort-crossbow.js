@@ -6,7 +6,8 @@
    Aim (section 8.1 of the brief): once spanned, four ticks show the shot's spread and the bolt goes somewhere inside them; they open with
    spanning and moving and close over about a second when he is still, tightest crouched. Over a man, a lamp or a taut rope the ticks turn to
    an X with a dot. At range a small mark below the centre shows where the bolt will fall. Holding the right mouse button zooms modestly. */
-const XB = { up:false, loaded:false, span:0, held:-1, from:'iso', fp:null, anchors:{}, flying:[] };
+const XB = { STRING:.8,   // Ruprecht's better string (the wager's prize, L2-02): spanning takes this share of the time. Matt to confirm the number
+  up:false, loaded:false, span:0, held:-1, from:'iso', fp:null, anchors:{}, flying:[] };
 FORT.targets = [];       // { place, live(), hit(a, b) -> distance along a->b or null, act(point, dir) }
 { const L2 = LEVEL.key === 'valencia', V3 = THREE.Vector3, G9 = 2, SPEED = 55, SPAN = 1.5, TAP = .25;
   const wood = L(0x5c4128), dark = L(0x2a2018), steel = L(0x8a8a90), cord = L(0xcfc4aa);
@@ -87,7 +88,7 @@ FORT.targets = [];       // { place, live(), hit(a, b) -> distance along a->b or
   { const W = FORT.w; FORT.targets.push({ place:'fortWall', live:() => !fort.bellCut, hit:FORT.hitRope(W.ropeEnds[0], W.ropeEnds[1], .09), act(){ fort.bellCut = true; } }); }
   LV.tick.push((dt, time) => { if(!L2) return;
     // R held: past a tap, on an empty bow, it spans; let go short and the span is lost; a tap on a raised bow lowers it
-    if(XB.held >= 0){ if(keys.KeyR){ XB.held += dt; if(XB.up && !XB.loaded && XB.held >= TAP && fort.bolts > 0 && !dlg.lines && !trans.on){ XB.span = Math.min(1, XB.span + dt/SPAN); if(XB.span >= 1){ XB.loaded = true; fort.bolts--; XB.spread = SPREAD.wide; } } }
+    if(XB.held >= 0){ if(keys.KeyR){ XB.held += dt; if(XB.up && !XB.loaded && XB.held >= TAP && fort.bolts > 0 && !dlg.lines && !trans.on){ XB.span = Math.min(1, XB.span + dt/(SPAN*(fort.string ? XB.STRING : 1))); if(XB.span >= 1){ XB.loaded = true; fort.bolts--; XB.spread = SPREAD.wide; } } }
       else { if(XB.held < TAP && XB.wasUp) lower(); else if(!XB.loaded) XB.span = 0; XB.held = -1; } }
     if(XB.up && (dlg.lines || trans.on || Death.on || view !== 'fp')) lower();
     // the bow in his hands: held to the eye; while spanning, down at the stirrup and drawn back; a kick when it looses

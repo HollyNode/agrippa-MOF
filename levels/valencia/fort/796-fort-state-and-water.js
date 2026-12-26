@@ -3,7 +3,9 @@
    the rest is the act's own working state. Visuals are set from it every frame, so a save taken up again looks right without further work. */
 const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
   lv:1, p:0, route:null, sA:false, sB:false, pit:0, loud:false, gateUp:0,      // the water: level, penstock opening, the first sluice opened, each sluice, the counterweight pit, the ditch heard; the gate
-  xbow:false, buckler:false, brig:false, bolts:0, held:null, blockTips:0, ambushTip:false, dawn:false };                 // the arms from Ruprecht's wagon (scene 2), and what Sebastian holds
+  xbow:false, buckler:false, brig:false, bolts:0, held:null, blockTips:0, ambushTip:false, dawn:false,
+  // the quarry (brief L2-02, stage Q-D): which conversations have played; the wager (0 not tried, 1 lost, 2 won) and its prize; Monsieur (0 there, 1 spoken to, 2 gone); the crouch tip shown
+  said:{ 'quarry-01':false, 'fort-01':false, 'fort-02':false, 'fort-03':false, 'quarry-02':false, 'fort-04':false, 'quarry-07':false, 'quarry-08':false, 'quarry-09':false, 'quarry-10':false, 'quarry-11':false, 'quarry-12':false, 'quarry-13':false, 'quarry-14':false, 'quarry-15':false, 'quarry-16':false }, wager:0, string:false, dog:0, steadyTip:false };                 // the arms from Ruprecht's wagon (scene 2), and what Sebastian holds
 { const Cn = FORT.c, Y = FORT.y, L2 = LEVEL.key === 'valencia';
   const R = { drain:.067, rise:.0285, creep:.2, crank:.5 };                    // per second: level fall at full opening, level rise when shut, penstock creep back, cranking
   const flooded = () => Cn.yAt(fort.lv) > Cn.walkY - .05;
