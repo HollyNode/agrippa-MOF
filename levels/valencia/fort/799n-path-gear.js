@@ -58,7 +58,7 @@
     WG.onBlast.push(x => { const g = G(); if(g.raid) return; g.raid = true; g.scat = {}; const wx = WG.g.position.x, wz = WG.g.position.z; for(const k in LAND) g.scat[k] = [+(wx + LAND[k][0]).toFixed(2), +clamp(wz + LAND[k][1], -6.5, 5.6).toFixed(2)]; });
     LV.tick.push(() => { const g = G();
       if(shownR !== g.r){ shownR = g.r; for(const s of sets) for(const k in s) s[k].visible = k === g.r; if(player.sword) $('gArm').textContent = (ITEMS[g.r] || ITEMS.dussack).name; }
-      if(place === pl && WG.g.visible) tail.set(-3.7, 0, 0).applyMatrix4(WG.g.matrixWorld).setY(0);
+      if(place === pl && WG.g.visible) tail.set(WG.at.search[0] - .55, 0, 0).applyMatrix4(WG.wg.matrixWorld).setY(0);
       if(place === pl) for(const k in lying){ const at = g.scat && g.scat[k]; lying[k].visible = !!at; if(at) lying[k].position.set(at[0], 0, at[1]); } });
 
     // ---- the effects sheet: what is in each hand, what is carried, and the buttons

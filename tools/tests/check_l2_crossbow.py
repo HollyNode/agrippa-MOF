@@ -39,7 +39,7 @@ async def main():
             t0 = await g.ev('FORT.clock')
             while await g.ev('XB.spread') > (await g.ev('player.crouch ? XB.SPREAD.crouched : XB.SPREAD.still'))*1.15 and await g.ev('FORT.clock') - t0 < 4: await g.wait(150)
         async def shoot_at(expr, hold=True):
-            await g.ev(f"{{ const p = {HOLD if hold else ''}({expr}); ({AIM})(p.x, p.y, p.z); }}"); await settle()
+            await g.ev(f"{{ const p = {HOLD if hold else ''}({expr}); ({AIM})(p.x, p.y, p.z); }}"); await g.wait(150); await settle()   # a frame or two, so the camera has turned before the bolt is loosed
             await g.page.keyboard.press('Space'); await game_wait(1.2)
         async def aim_state(): return await g.ev(AIMSTATE)
 

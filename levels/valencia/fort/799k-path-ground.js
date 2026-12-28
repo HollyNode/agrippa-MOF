@@ -56,7 +56,7 @@ build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, V3 = T
   W.ptorch = [19, 3.5, -21].map(x => { const z = pathZ(x) - 1.75, g = new THREE.Group(); g.position.set(X + x, 0, z); root.add(g);
     cyl(.045, .06, 2.5, M.iron, 0, 1.25, 0, g, 6); cyl(.12, .16, .08, M.iron, 0, .04, 0, g, 6);
     const bk = new THREE.Mesh(new THREE.CylinderGeometry(.2, .12, .3, 8, 1, true), new THREE.MeshLambertMaterial({color:0x26221e, side:THREE.DoubleSide})); bk.position.y = 2.62; g.add(bk);
-    collide(X + x - .12, z - .12, X + x + .12, z + .12); fire(X + x, 2.85, z, 15, 0xff9a50, .55); return { x:X + x, y:2.85, z, r:4.5 }; });
+    collide(X + x - .12, z - .12, X + x + .12, z + .12); fire(X + x, 2.85, z, 15, 0xff9a50, .55); torchFlame(pl, X + x, 2.72, z, .4); return { x:X + x, y:2.85, z, r:4.5 }; });
 
   // ---- under the trees he sees through his own eyes
   let forced = false; const under = () => place === pl && player.pos.z < EDGE + .2;

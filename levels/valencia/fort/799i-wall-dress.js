@@ -68,7 +68,7 @@ build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, VS = F
     box(.06, .06, .62, M.iron, 0, 0, .3, g, false); const st = box(.05, .05, .6, M.iron, 0, -.3, .36, g, false); st.rotation.x = .85; box(.06, .7, .04, M.iron, 0, -.2, .58, g, false);
     const bk = new THREE.Mesh(new THREE.CylinderGeometry(.24, .15, .36, 8, 1, true), new THREE.MeshLambertMaterial({color:0x26221e, side:THREE.DoubleSide})); bk.position.y = .22; g.add(bk); cyl(.15, .15, .04, M.iron, 0, .05, 0, g, 8);
     for(let i=0;i<3;i++){ const c = box(.09, .3, .09, M.dark, (i - 1)*.1, .32, (i % 2)*.08 - .04, g, false); c.rotation.z = (i - 1)*.3; }
-    const lit = k === 0; let f = null; if(lit){ f = fire(X + x, y + .3, z, 16, 0xff9a50, .6); box(.5, 1.5, .02, new THREE.MeshBasicMaterial({color:0x0a0806, transparent:true, opacity:.45, depthWrite:false}), 0, 1.4, .575, g, false); }
+    const lit = k === 0; let f = null; if(lit){ f = fire(X + x, y + .3, z, 16, 0xff9a50, .6); torchFlame(pl, X + x, y + .34, z, .42); box(.5, 1.5, .02, new THREE.MeshBasicMaterial({color:0x0a0806, transparent:true, opacity:.45, depthWrite:false}), 0, 1.4, .575, g, false); }
     return { x:X + x, g, lit, f }; });
 
   // ---- growth: scrub as clumps of leaf (same spots, same colliders); ivy up the wall; dry grass at the wall foot and along the road; stones

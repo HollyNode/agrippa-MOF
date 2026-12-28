@@ -45,6 +45,7 @@
     'quarry-15': [[AGR, `A shell. A sea-shell, whole, shut in the rock. And another. The stone is made of them.`],
       [AGR, `Sixty feet above the floor of a quarry, two leagues from the water. The priests will say the Flood left them. The Flood did not lay them down in beds, one age upon another.`], [AGR, `Somebody ought to write that down. Not tonight.`]],
     'quarry-16': [[RUPRECHT, `Three standing marks. A child could. See the sack on the long rope? I'll set it swinging. Cut it down before I count twenty, and I'll find you a better string and a half-dozen bolts I was keeping for someone I like.`]],
+    'quarry-17': [[RUPRECHT, `There were two wagons. This one, and the one with the powder in it.`], [AGR, `Where is the other?`], [RUPRECHT, `Somebody else's, since Thursday. They took it off the coast road, Emperor's eagle and all. If you see it, don't stand near it with a light.`]],
     'quarry-16w': [[RUPRECHT, `Hm. I like you a little. Don't tell the others.`]],
     'quarry-16l': [[RUPRECHT, `Twenty. Keep the string you have. It's the string you deserve.`]] };
   FORT.lines = L;
@@ -71,8 +72,9 @@
   use(Q.table, 2.4, 'The sand table', () => said('quarry-01') && !said('fort-01') && floorOnly(), () => { handed = 0; play('fort-01', [P.juanetin, P.landulph, P.barrientos], () => {
     rollHeld(); P.landulph.go = [new V3(bagStand[0], 0, bagStand[1])]; P.landulph.goYaw = bagStand[2]; P.barrientos.go = [new V3(apart[0], 0, apart[1])]; P.barrientos.goYaw = apart[2]; S.mode = 'with'; }); });
   let handed = -1;                                                                    // the roll passing from Agrippa to the Captain, on Agrippa's second line: 0 to 1 over a little under a second
-  use(P.ruprecht.home, 2.3, 'Speak with Ruprecht', () => floorOnly() && !wager.on && (said('fort-02') && !said('fort-03') || said('fort-04') && fort.wager < 2), () => {
+  use(P.ruprecht.home, 2.3, 'Speak with Ruprecht', () => floorOnly() && !wager.on && (said('fort-02') && !said('fort-03') || said('fort-04') && (fort.wager < 2 || !said('quarry-17'))), () => {
     if(!said('fort-03')) return play('fort-03', [P.ruprecht], () => { fort.xbow = fort.buckler = fort.brig = true; fort.bolts = 10; });
+    if(!said('quarry-17')) return play('quarry-17', [P.ruprecht]);   // the stolen wagon (brief L2-03, section 13): it plays first; the next use begins the wager
     if(!said('quarry-16')) play('quarry-16', [P.ruprecht], startWager); else startWager(); });
   // leaving: the south path, once the bow is his. It asks, because he does not come back tonight
   for(const it of interactables) if(it.place === QK && it.label() === 'Go down to the wall'){ const go = it.act; it.on = () => said('fort-04') && !wager.on;

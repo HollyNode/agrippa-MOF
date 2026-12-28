@@ -12,6 +12,8 @@ function animFlames(pl, time){ const cam = view === 'iso' ? isoCam : fpCam; cam.
     f.position.x = f.userData.ox + rx*f.userData.dx; f.position.z = f.userData.oz + rz*f.userData.dx; f.rotation.y = yw; f.scale.set(sx, 1 + Math.sin(w)*.09 + Math.sin(w*2.7)*.05, 1); f.material.opacity = (j ? .8 : 1) - Math.abs(Math.sin(w*.9))*.12; });
   (pl.glws || []).forEach(g => { g.rotation.y = yw; g.material.opacity = .75 + Math.sin(time*7)*.12 + Math.sin(time*17)*.06; });
   if(pl.lanGlow){ pl.lanGlow.rotation.y = yw; pl.lanGlow.material.opacity = .7 + Math.sin(time*9.3)*.1 + Math.sin(time*23)*.05; } }
+// a torch or cresset: the painted flame in place of the cone of the fire() just made; the fire keeps its light, and remembers its flame so both can be put out together
+function torchFlame(pl, x, y, z, s){ const n = (pl.flames || []).length; paintFire(pl, x, y, z, s); const fr = fires[fires.length - 1]; fr.f.visible = false; fr.paint = pl.flames.slice(n).concat(pl.glws.slice(-1)); return fr; }
 const AMBF = [], AMBH = [];
 function fire(x,y,z,intensity,color=0xffd6a6,size=1){ if(y <= 1 && intensity >= 20 && size >= .4) AMBF.push({ root, x, z, size });
   const l = new THREE.PointLight(color,intensity,0,2); l.position.set(x,y+.6*size,z); root.add(l);

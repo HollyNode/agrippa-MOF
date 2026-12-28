@@ -22,7 +22,7 @@ sc=np.abs(P).max()/32000; b64=lambda a:base64.b64encode(a.tobytes()).decode()
 print('uv range',UV.min(0),UV.max(0),'verts',len(P),'tris',len(I)//3)
 uq=np.round(np.clip(UV,0,1)*65535).astype('<u2')
 mat=j['materials'][0]; ti=j['textures'][mat['pbrMetallicRoughness']['baseColorTexture']['index']]['source']; bv=j['bufferViews'][j['images'][ti]['bufferView']]
-im=Image.open(io.BytesIO(B[bv.get('byteOffset',0):bv.get('byteOffset',0)+bv['byteLength']])).convert('RGB'); print('tex',im.size); im.save('/home/claude/work/vladtex_full.png')
+im=Image.open(io.BytesIO(B[bv.get('byteOffset',0):bv.get('byteOffset',0)+bv['byteLength']])).convert('RGB'); print('tex',im.size)
 im=im.resize((tex,tex),Image.LANCZOS); bio=io.BytesIO(); im.save(bio,'JPEG',quality=84); 
 d=dict(scale=sc,pos=b64(np.round(P/sc).astype('<i2')),uv=b64(uq),ji=b64(J.astype('u1')),jw=b64(W8.astype('u1')),idx=b64(I.astype('<u4') if len(P)>65535 else I.astype('<u2')),bones=bones,ibm=[[round(float(v),6) for v in m] for m in ibm],tex='data:image/jpeg;base64,'+base64.b64encode(bio.getvalue()).decode())
 open(out,'w').write('window.'+name+' = '+json.dumps(d,separators=(',',':'))+';\n'); import os; print(os.path.getsize(out)//1024,'KB')

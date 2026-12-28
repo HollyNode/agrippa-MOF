@@ -36,7 +36,7 @@
     // the sea takes the morning
     if(Y.sea){ if(N.sea === undefined) N.sea = [Y.sea.material.color.getHex(), Y.sea.material.emissive.getHex()]; Y.sea.material.color.set(on ? 0x5a7c92 : N.sea[0]); Y.sea.material.emissive.set(on ? 0x24343e : N.sea[1]); }
     // the torches are out
-    for(const f of fires0){ if(f.base0 === undefined) f.base0 = f.base; f.base = on ? 0 : f.base0; f.f.visible = !on; }
+    for(const f of fires0){ if(f.base0 === undefined) f.base0 = f.base; f.base = on ? 0 : f.base0; f.f.visible = !on && !f.paint; if(f.paint) for(const m of f.paint) m.visible = !on; }
     renderer.shadowMap.needsUpdate = true; }
   FORT.dawn = on => { fort.dawn = !!on; apply(fort.dawn); };
   if(L2) LV.tick.push(() => { if(!!fort.dawn !== shown) apply(!!fort.dawn); });

@@ -7,7 +7,7 @@
    Overhead, the Needle is cut off at 4 m while he is on the floor, as the tall inner walls are, so it does not hide a third of the quarry; climbing, he sees all of it.
    The top is first person only: what it is for is the view to the city and the fort under the moon, which the overhead camera cannot show.
    Also: the fire with a log for Sebastian and a stone for Landulph's bag; a quarryman's hut against the west face; an old empty shrine niche cut into the west face;
-   the horse lines with three mules; and on the lane, beyond the 20 m mark, a sack on a long rope from a gallows frame, which stage Q-D sets swinging.
+   the horse lines with three horses; and on the lane, beyond the 20 m mark, a sack on a long rope from a gallows frame, which stage Q-D sets swinging.
    Built with the dressing's own stone, wood and rope (FORT.q.kit, 799d). The people who stand at these places come in stage Q-C. */
 build(places.fortQuarry, pl => { const X = VQX, Q = FORT.q, K = Q.kit, V3 = THREE.Vector3, R = K.R, rr = K.rr, L2 = LEVEL.key === 'valencia';
   const { sbox, slab, beam, rope, faceM, blockM, topM, oak, oakD, oakP, iron, ropeM, clothM, stoneG, rocks, scrub, leafG } = K;
@@ -76,23 +76,14 @@ build(places.fortQuarry, pl => { const X = VQX, Q = FORT.q, K = Q.kit, V3 = THRE
     const sill = sbox(.2, .07, .9, blockM, X + fx + .1, 1.52, z, 1.6); sill.rotation.x = .04;                  // the sill, dished where things once stood
     Q.niche = new V3(X + fx + 1.3, 0, z + .5); }
 
-  /* ---- the horse lines in the south-east: a picket rope on three posts, three mules tied to it, hay along it */
-  { const z = 11.4, xs = [6.5, 10, 13.5], muleM = [L(0x5d4b3c), L(0x4b3d31), L(0x6a5a4a)], dk = L(0x2a221c);
+  /* ---- the horse lines in the south-east: a picket rope on three posts, three horses tied to it, hay along it */
+  { const z = 11.4, xs = [6.5, 10, 13.5];
     for(const x of xs){ log(new V3(X + x, 0, z), new V3(X + x, 1.4, z), .07, oakD); }
     rope(new V3(X + xs[0], 1.25, z), new V3(X + xs[2], 1.25, z), .018);
     for(let k = 0; k < 9; k++){ const m = new THREE.Mesh(new THREE.SphereGeometry(.4, 8, 5), L(0xa8915a)); m.position.set(X + 7.2 + k*.72 + rr(-.1, .1), .08, z + .45); m.scale.set(1, .32, .8); root.add(m); }
-    Q.mules = [];
-    for(const [k, x] of [[0, 7.9], [1, 10.1], [2, 12.3]]){ const g = new THREE.Group(), m = muleM[k]; g.position.set(X + x, 0, 9.85); g.rotation.y = rr(-.12, .12); root.add(g);
-      box(.56, .62, 1.45, m, 0, 1.08, 0, g, true);                                                           // barrel
-      for(const [lx, lz] of [[-.17, -.55], [.17, -.55], [-.17, .52], [.17, .52]]) cyl(.06, .05, .8, m, lx, .4, lz, g, 5);
-      const nk = new THREE.Group(); nk.position.set(0, 1.25, .66); g.add(nk);                                  // neck and head on a pivot at the withers
-      const n = box(.26, .64, .3, m, 0, .24, .12, nk, true); n.rotation.x = .75;
-      const hd = box(.24, .28, .56, m, 0, .5, .5, nk, true); hd.rotation.x = .45; box(.2, .16, .1, dk, 0, .38, .76, nk, false);
-      for(const s of [-1, 1]){ const e = box(.06, .34, .08, m, s*.09, .76, .3, nk, false); e.rotation.z = s*.3; }   // the long ears
-      const tl = new THREE.Group(); tl.position.set(0, 1.25, -.72); g.add(tl); cyl(.03, .05, .7, dk, 0, -.35, 0, tl, 5);
-      if(k === 1){ box(.62, .3, .7, oakD, 0, 1.5, -.05, g, true); box(.7, .05, .9, clothM, 0, 1.4, -.05, g, false); }   // a pack saddle on the middle one
-      Q.mules.push({ nk, tl, ph:R()*6 }); }
-    collide(X + 6.3, 9.0, X + 13.7, 11.7); Q.horseLines = new V3(X + 10, 0, 8.3); Q.apart = new V3(X + 15.4, 0, 7.6); }
+    Q.horses = [];   // three of Matt's bare horses (799f0), heads to the rope; they stood here as grey mules until 27 Dec
+    for(const [k, x] of [[0, 7.7], [1, 10.1], [2, 12.5]]){ const H = FORT.horse('bare'); H.g.position.set(X + x, 0, 9.9); H.g.rotation.y = rr(-.12, .12); root.add(H.g); Q.horses.push({ H, ph:R()*6 }); }
+    collide(X + 6.3, 8.45, X + 13.7, 11.7); Q.horseLines = new V3(X + 10, 0, 7.8); Q.apart = new V3(X + 15.4, 0, 7.6); }
 
   /* ---- on the lane, at 22 m beyond the lantern: a gallows frame with a sack on a long rope. At rest it hangs still; Q.swing.push(v) sets it going (stage Q-D, the wager) */
   { const x = X - 8, z = -11, h = 4.4, len = 2.8;
@@ -104,7 +95,7 @@ build(places.fortQuarry, pl => { const X = VQX, Q = FORT.q, K = Q.kit, V3 = THRE
     const sk = new THREE.Mesh(new THREE.CylinderGeometry(.24, .3, .72, 8), L(0x9a8a68)); sk.position.y = -len - .3; sk.castShadow = true; g.add(sk);
     Q.swing = { g, sack:sk, len, ang:0, vel:0, push(v){ this.vel += v; } }; }
 
-  // ---- each frame in the quarry: the Needle overhead, the top in first person only, the sack on its rope, the mules
+  // ---- each frame in the quarry: the Needle overhead, the top in first person only, the sack on its rope, the horses
   let topFp = false;
   if(L2) LV.key.push(e => e.code === 'KeyV' && place === pl && !player.climb && (player.hy || 0) > 11);     // on the top, V does nothing: it is a first-person place
   if(L2) LV.tick.push((dt, time) => { if(place !== pl) return;
@@ -114,10 +105,10 @@ build(places.fortQuarry, pl => { const X = VQX, Q = FORT.q, K = Q.kit, V3 = THRE
     if(onTop && view === 'iso' && !trans.on){ toggleView(); topFp = true; }
     else if(topFp && !onTop){ topFp = false; if(view === 'fp') toggleView(); }
     const S = Q.swing; if(Math.abs(S.ang) > 1e-4 || Math.abs(S.vel) > 1e-4){ S.vel += (-9.8/S.len*Math.sin(S.ang) - .06*S.vel)*dt; S.ang += S.vel*dt; S.g.rotation.x = S.ang; }
-    for(const m of Q.mules){ m.nk.rotation.x = .1*Math.sin(time*.45 + m.ph) - .04; m.tl.rotation.z = .25*Math.sin(time*1.3 + m.ph*2); } });
+    for(const m of Q.horses) m.H.step(0, 0, .06 + .08*Math.sin(time*.45 + m.ph), .25*Math.sin(time*1.3 + m.ph*2)); });
 
   /* ---- one draw call per material for everything here that never moves: the many small pieces (boards, stones, logs, legs) would otherwise each be one.
-     Not the sack and its rope, nor the mules' heads and tails, which move. The Needle above 4 m is merged on its own, so it can still be hidden overhead */
+     Not the sack and its rope, nor the horses, which move. The Needle above 4 m is merged on its own, so it can still be hidden overhead */
   const bake = (list, into) => { const by = new Map();
     for(const o of list){ o.updateWorldMatrix(true, false); const m = o.material, k = m.type + m.color.getHex() + (m.map ? m.map.uuid : '') + m.side;
       if(!by.has(k)) by.set(k, { m, P:[], N:[], U:[], sh:false }); const b = by.get(k), g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
@@ -125,7 +116,7 @@ build(places.fortQuarry, pl => { const X = VQX, Q = FORT.q, K = Q.kit, V3 = THRE
       b.sh = b.sh || o.castShadow; g.dispose(); o.parent.remove(o); }
     for(const b of by.values()){ const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.U, 2));
       g.translate(-into.position.x, -into.position.y, -into.position.z); const mesh = new THREE.Mesh(g, b.m); mesh.castShadow = b.sh; mesh.receiveShadow = true; into.add(mesh); } };
-  { const low = [], hi = [], moving = new Set([Q.swing.g, ...Q.mules.flatMap(m => [m.nk, m.tl])]);
+  { const low = [], hi = [], moving = new Set([Q.swing.g, ...Q.horses.map(m => m.H.g)]);
     const take = (o, out) => { if(moving.has(o)) return; if(o.isMesh && !o.material.transparent) out.push(o); else if(o.isGroup) for(const c of o.children) take(c, out); };
     for(const o of root.children) if(!before.has(o) && o !== high) take(o, low);
     for(const o of high.children) take(o, hi);

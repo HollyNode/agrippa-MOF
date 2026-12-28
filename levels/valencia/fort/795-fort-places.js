@@ -103,7 +103,7 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
     door('fortWall', X+33.6, 5.4, 'Back up to the quarry', 'fortQuarry', VQX, 15.6, Math.PI);
     W.walkY = 9; W.walkZ = -8.4; W.walk = [V(X-33,9,-8.4), V(X+28,9,-8.4)];   // the sentries' beat runs along here (stage C)
     // the corner brazier on the walk, where a sentry goes to relight a lamp that has been shot out (8.2)
-    { const bx = X+26.2, bz = -9.1; cyl(.32,.18,.5,C.iron,bx,9.55,bz,root,8); cyl(.05,.05,.3,C.iron,bx,9.15,bz,root,5); fire(bx,9.85,bz,10,0xff9a50,.45); W.brazier = V(bx, 9, bz+.75); }
+    { const bx = X+26.2, bz = -9.1; cyl(.32,.18,.5,C.iron,bx,9.55,bz,root,8); cyl(.05,.05,.3,C.iron,bx,9.15,bz,root,5); fire(bx,9.85,bz,10,0xff9a50,.45); torchFlame(pl, bx, 9.78, bz, .4); W.brazier = V(bx, 9, bz+.75); }
     // the corner tower at the east end, standing forward of the wall; the alarm bell hangs on its west face, its rope running taut up to the walk
     slab(X+29, -11, X+35, -4, 0, 3.2, C.mega); slab(X+29, -11, X+35, -4.2, 3.2, 13, C.mason); for(let k=0;k<3;k++) slab(X+29.2+k*2, -4.4, X+30.3+k*2, -4, 13, 14, C.mason); collide(X+29, -11, X+35, -4);
     { const bx = X+28.3, by = 8.4, bz = -5.4; box(1.2,.14,.14,C.iron,bx+.4,by+.9,bz,root,false); const bell = new THREE.Mesh(new THREE.CylinderGeometry(.22,.42,.7,12,1,true), new THREE.MeshLambertMaterial({color:0x6a5a3a, side:THREE.DoubleSide})); bell.position.set(bx,by+.4,bz); root.add(bell);
@@ -261,7 +261,7 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
     slab(X+S0+N*RUN, -9, X+11, -7.8, 0, TOP, C.mason); Y.parapet = V(X, TOP, -10.2);
     pl.heightAt = (x, z) => { const lx = x - X; if(z < -9) return TOP; if(z <= -7.8 && lx >= S0){ const k = Math.floor((lx - S0)/RUN); return k >= N ? TOP : (k+1)*RISE; } return 0; };
     // torches: two at the gate, one by the strongroom, one at the stair door
-    for(const [tx, tz] of [[-1.9, 6.8], [1.9, 6.8], [-6.7, -4.6], [10.7, 2.1]]) { box(.06,.5,.06,C.iron,X+tx,2.1,tz,root,false); fire(X+tx, 2.3, tz, 12, 0xffb070, .3); }
+    for(const [tx, tz] of [[-1.9, 6.8], [1.9, 6.8], [-6.7, -4.6], [10.7, 2.1]]) { box(.06,.5,.06,C.iron,X+tx,2.1,tz,root,false); fire(X+tx, 2.3, tz, 12, 0xffb070, .3); torchFlame(pl, X+tx, 2.33, tz, .28); }
     // beyond the parapet: the city's roofs falling away, the sea past them, the country inland to east and west. As written in the brief (see the hand-back)
     { const R = [], B = []; let s = 29; const rnd = () => (s = (s*16807)%2147483647)/2147483647;
       for(let i=0;i<190;i++){ const x = -95 + rnd()*190, z = -18 - rnd()*82, y0 = -6 - (-z - 18)*.32, w = 3.5 + rnd()*4, d = 4 + rnd()*5, h = 4 + rnd()*5, ry = (rnd()-.5)*.5; B.push([w, h, d, X+x, y0 + h/2, z, ry]); R.push([w*.72, 1.6, d*1.02, X+x, y0 + h + .8, z, ry + Math.PI/4]); }

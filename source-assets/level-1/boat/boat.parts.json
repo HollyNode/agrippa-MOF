@@ -1,0 +1,397 @@
+{
+ "units": "metres; front +x, up +y, own right +z",
+ "origin": "on the keel's lowest point, under the middle of the hull",
+ "deck_y": 0.9,
+ "set_group_y": -0.7,
+ "places": {
+  "lantern": [
+   -4.31,
+   2.86,
+   -0.45
+  ]
+ },
+ "cargo": [
+  "barrel_large",
+  "barrel_mid",
+  "barrel_small",
+  "bale",
+  "cloth"
+ ],
+ "parts": {
+  "hull": {
+   "pivot": "centre of mass",
+   "at": [
+    -0.2002,
+    0.5599,
+    -0.0001
+   ],
+   "size": [
+    9.67,
+    2.275,
+    3.48
+   ],
+   "material": "Oak",
+   "triangles": 2866
+  },
+  "nails": {
+   "pivot": "centre of mass",
+   "at": [
+    -0.62,
+    1.1303,
+    -0.0
+   ],
+   "size": [
+    7.062,
+    0.614,
+    3.473
+   ],
+   "material": "Oak",
+   "triangles": 240
+  },
+  "frames": {
+   "pivot": "centre of mass",
+   "at": [
+    0.1399,
+    1.1781,
+    0.0
+   ],
+   "size": [
+    7.05,
+    0.743,
+    3.148
+   ],
+   "material": "Oak",
+   "triangles": 144
+  },
+  "deck": {
+   "pivot": "centre of mass",
+   "at": [
+    -0.2365,
+    0.8778,
+    -0.0
+   ],
+   "size": [
+    8.69,
+    0.044,
+    3.116
+   ],
+   "material": "Pine",
+   "triangles": 324
+  },
+  "gangboard": {
+   "pivot": "centre of mass",
+   "at": [
+    -2.515,
+    0.926,
+    -0.71
+   ],
+   "size": [
+    3.11,
+    0.048,
+    0.28
+   ],
+   "material": "Pine",
+   "triangles": 12
+  },
+  "cross_plank": {
+   "pivot": "centre of mass",
+   "at": [
+    -1.25,
+    0.924,
+    0.42
+   ],
+   "size": [
+    0.26,
+    0.044,
+    1.96
+   ],
+   "material": "Oak",
+   "triangles": 12
+  },
+  "mast": {
+   "pivot": "centre of mass",
+   "at": [
+    0.45,
+    5.0596,
+    -0.0
+   ],
+   "size": [
+    0.54,
+    8.563,
+    0.54
+   ],
+   "material": "Oak",
+   "triangles": 708
+  },
+  "yard": {
+   "pivot": "centre of mass",
+   "at": [
+    0.087,
+    7.65,
+    0.0056
+   ],
+   "size": [
+    0.424,
+    0.424,
+    5.24
+   ],
+   "material": "Linen canvas",
+   "triangles": 892
+  },
+  "tall_post": {
+   "pivot": "centre of mass",
+   "at": [
+    -0.01,
+    3.1602,
+    -1.4314
+   ],
+   "size": [
+    0.4,
+    4.983,
+    0.57
+   ],
+   "material": "Oak",
+   "triangles": 60
+  },
+  "stays": {
+   "pivot": "centre of mass",
+   "at": [
+    0.2849,
+    4.7707,
+    0.0333
+   ],
+   "size": [
+    8.263,
+    7.701,
+    2.781
+   ],
+   "material": "Hemp rope",
+   "triangles": 400
+  },
+  "cleat_stern": {
+   "pivot": "centre of mass",
+   "at": [
+    -4.23,
+    0.9804,
+    -0.15
+   ],
+   "size": [
+    0.26,
+    0.18,
+    0.3
+   ],
+   "material": "Oak",
+   "triangles": 68
+  },
+  "cleat_port": {
+   "pivot": "centre of mass",
+   "at": [
+    0.33,
+    0.9804,
+    -1.01
+   ],
+   "size": [
+    0.26,
+    0.18,
+    0.3
+   ],
+   "material": "Oak",
+   "triangles": 68
+  },
+  "cleat_bow": {
+   "pivot": "centre of mass",
+   "at": [
+    3.93,
+    0.9804,
+    -0.11
+   ],
+   "size": [
+    0.26,
+    0.18,
+    0.3
+   ],
+   "material": "Oak",
+   "triangles": 68
+  },
+  "rail_ropes": {
+   "pivot": "centre of mass",
+   "at": [
+    -1.6255,
+    1.3596,
+    1.2451
+   ],
+   "size": [
+    5.628,
+    0.749,
+    2.124
+   ],
+   "material": "Hemp rope",
+   "triangles": 408
+  },
+  "rope_coil": {
+   "pivot": "centre of mass",
+   "at": [
+    -2.3089,
+    0.9748,
+    0.2457
+   ],
+   "size": [
+    0.692,
+    0.184,
+    0.824
+   ],
+   "material": "Hemp rope",
+   "triangles": 324
+  },
+  "barrel_large": {
+   "pivot": "centre of mass",
+   "at": [
+    1.9,
+    1.3243,
+    -0.62
+   ],
+   "size": [
+    0.661,
+    0.86,
+    0.651
+   ],
+   "material": "Oak",
+   "triangles": 356
+  },
+  "barrel_mid": {
+   "pivot": "centre of mass",
+   "at": [
+    1.7,
+    1.2653,
+    0.06
+   ],
+   "size": [
+    0.547,
+    0.74,
+    0.539
+   ],
+   "material": "Oak",
+   "triangles": 356
+  },
+  "barrel_small": {
+   "pivot": "centre of mass",
+   "at": [
+    1.95,
+    1.2653,
+    0.625
+   ],
+   "size": [
+    0.568,
+    0.74,
+    0.559
+   ],
+   "material": "Oak",
+   "triangles": 356
+  },
+  "bale": {
+   "pivot": "centre of mass",
+   "at": [
+    2.9589,
+    1.2159,
+    -0.0
+   ],
+   "size": [
+    1.16,
+    0.643,
+    0.848
+   ],
+   "material": "Linen canvas",
+   "triangles": 140
+  },
+  "cloth": {
+   "pivot": "centre of mass",
+   "at": [
+    3.367,
+    1.3734,
+    -0.0118
+   ],
+   "size": [
+    0.595,
+    0.62,
+    0.932
+   ],
+   "material": "Wool cloth",
+   "triangles": 138
+  },
+  "bollard": {
+   "pivot": "centre of mass",
+   "at": [
+    2.75,
+    1.4547,
+    -1.0065
+   ],
+   "size": [
+    0.271,
+    1.04,
+    0.271
+   ],
+   "material": "Oak",
+   "triangles": 156
+  },
+  "rail_peg": {
+   "pivot": "centre of mass",
+   "at": [
+    3.25,
+    1.8018,
+    1.1285
+   ],
+   "size": [
+    0.092,
+    0.15,
+    0.092
+   ],
+   "material": "Oak",
+   "triangles": 28
+  },
+  "lantern": {
+   "pivot": "centre of mass",
+   "at": [
+    -4.31,
+    2.7856,
+    -0.45
+   ],
+   "size": [
+    0.43,
+    2.488,
+    0.43
+   ],
+   "material": "Wrought iron",
+   "triangles": 480
+  },
+  "lantern_glass": {
+   "pivot": "centre of mass",
+   "at": [
+    -4.31,
+    2.86,
+    -0.45
+   ],
+   "size": [
+    0.256,
+    0.436,
+    0.256
+   ],
+   "material": "Glass",
+   "triangles": 12
+  },
+  "stern_step": {
+   "pivot": "centre of mass",
+   "at": [
+    -5.0938,
+    0.5662,
+    0.0
+   ],
+   "size": [
+    0.811,
+    0.732,
+    1.58
+   ],
+   "material": "Oak",
+   "triangles": 380
+  }
+ }
+}
