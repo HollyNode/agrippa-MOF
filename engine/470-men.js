@@ -24,10 +24,11 @@ function manOut(e, how){ e.dead = true; e.state = how; e.t = 0; e.bar.style.disp
 function hurtMan(e, dmg, dir, ally){
   if(e.dead || e.state === 'wait') return;
   if(!ally){ e.vsSeb = false; if(e.state === 'chase' && Math.random() < e.block){ e.blockT = .3; e.kb.copy(dir).multiplyScalar(3); toast('Turned aside.', 700); return; } }
+  const hard = e.state === 'stagger' || LV.hardBlow; if(ally && LV.ally) dmg = LV.ally(dmg);
   e.hp -= dmg*(e.state === 'stagger' ? 1.7 : 1); e.flash = .14; e.kb.copy(dir).multiplyScalar(6);
   if(e.leader && e.hp <= e.maxHp*.2){ e.hp = Math.max(e.hp, 1); if(e.band) for(const o of e.band.men) if(!o.dead) manOut(o, 'flee'); manOut(e, 'yield'); }
   else if(e.breaks && e.hp <= e.maxHp*.3){ e.hp = Math.max(e.hp, 1); manOut(e, 'flee'); toast('He throws down his cudgel and runs.', 2200); }
-  else if(e.hp <= 0){ manOut(e, 'down'); toast('He is down, and breathing.', 2000); }
+  else if(e.hp <= 0){ if(!(LV.fell && LV.fell(e, hard, ally))){ manOut(e, 'down'); toast('He is down, and breathing.', 2000); } }
 }
 function updateMan(e, dt, time){
   const A = e.parts; e.flash = Math.max(0, e.flash - dt); e.blockT = Math.max(0, e.blockT - dt); e.mat.emissive.setHex(e.flash > 0 ? 0x9a968a : 0);
@@ -48,7 +49,7 @@ function updateMan(e, dt, time){
     else { const cs = e.wolf ? 3.6 : 1.5; e.pos.x += -v3.z*e.side*cs*dt; e.pos.z += v3.x*e.side*cs*dt; moving = true; if(Math.random() < dt*(e.wolf ? .9 : .4)) e.side = -e.side; }
   } else if(e.state === 'windup'){ e.t += dt;
     if(e.wolf && e.t > .5 && !e.leapt){ e.leapt = true; e.kb.copy(v3).multiplyScalar(Math.min(17, d*5.2)); }
-    if(e.t > (e.wolf ? .72 : .6)){ e.state = 'recover'; e.t = 0; e.leapt = false;
+    if(e.t > (e.wolf ? .72 : e.wind || .6)){ e.state = 'recover'; e.t = 0; e.leapt = false;
       if(!foeSeb && d < e.reach + .55){
         if(player.guard && player.guardT < .32){ e.state = 'stagger'; e.kb.copy(v3).multiplyScalar(-5); toast('Turned! He is open.', 1100); }
         else hurtPlayer(e.dmg); } }

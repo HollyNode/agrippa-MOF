@@ -5,7 +5,9 @@ const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
   lv:1, p:0, route:null, sA:false, sB:false, pit:0, loud:false, gateUp:0,      // the water: level, penstock opening, the first sluice opened, each sluice, the counterweight pit, the ditch heard; the gate
   xbow:false, buckler:false, brig:false, bolts:0, held:null, blockTips:0, ambushTip:false, dawn:false,
   // the quarry (brief L2-02, stage Q-D): which conversations have played; the wager (0 not tried, 1 lost, 2 won) and its prize; Monsieur (0 there, 1 spoken to, 2 gone); the crouch tip shown
-  said:{ 'quarry-01':false, 'fort-01':false, 'fort-02':false, 'fort-03':false, 'quarry-02':false, 'fort-04':false, 'quarry-07':false, 'quarry-08':false, 'quarry-09':false, 'quarry-10':false, 'quarry-11':false, 'quarry-12':false, 'quarry-13':false, 'quarry-14':false, 'quarry-15':false, 'quarry-16':false }, wager:0, string:false, dog:0, steadyTip:false };                 // the arms from Ruprecht's wagon (scene 2), and what Sebastian holds
+  said:{ 'quarry-01':false, 'fort-01':false, 'fort-02':false, 'fort-03':false, 'quarry-02':false, 'fort-04':false, 'quarry-07':false, 'quarry-08':false, 'quarry-09':false, 'quarry-10':false, 'quarry-11':false, 'quarry-12':false, 'quarry-13':false, 'quarry-14':false, 'quarry-15':false, 'quarry-16':false }, wager:0, string:false, dog:0, steadyTip:false,
+  // under the wall (brief L2-03): which of the three patrol patterns this telling of the act has (-1: not yet chosen); deaths on the path
+  pathVar:-1, pathKills:0, coverTip:false, wagon:0, wreckX:0, scared:false, drainKey:false, boxOpen:false, drainOpen:false };   // wagon: 1 once it has come and stands on the road                 // the arms from Ruprecht's wagon (scene 2), and what Sebastian holds
 { const Cn = FORT.c, Y = FORT.y, L2 = LEVEL.key === 'valencia';
   const R = { drain:.067, rise:.0285, creep:.2, crank:.5 };                    // per second: level fall at full opening, level rise when shut, penstock creep back, cranking
   const flooded = () => Cn.yAt(fort.lv) > Cn.walkY - .05;
@@ -25,6 +27,7 @@ const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
   // the act at each checkpoint, so each one starts where the story would have it
   FORT.setup = at => { const order = Object.keys(FORT.checkpoints), k = order.indexOf(at);
     if(k >= order.indexOf('wall')){ fort.xbow = fort.buckler = fort.brig = true; fort.bolts = 10; }
+    if(k >= order.indexOf('water')) fort.drainKey = fort.boxOpen = fort.drainOpen = true;   // past the outflow's grate (Matt, 27 Dec)
     if(k >= order.indexOf('inside')){ fort.lv = .2; fort.route = 'B'; fort.sB = true; fort.pit = 1; }
     if(k >= order.indexOf('word')) fort.gateUp = 1;
     if(at === 'light') fort.dawn = true; };   // first light (C6)

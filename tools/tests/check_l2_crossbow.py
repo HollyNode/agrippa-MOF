@@ -101,7 +101,7 @@ async def main():
         check('a tap of R lowers it and gives back the overhead view; the crosshair goes', not s['up'] and s['view'] == 'iso' and s['xbc'] == 'none', s)
 
         # the bell rope, from the path under the wall, about 12 m: crouched and settled, as standing the spread is wider than the rope
-        await g.ev("travel('fortWall', VWX+23, -1.5, Math.PI)"); await g.wait(1500)
+        await g.ev("FORT.pathOff = true; travel('fortWall', VWX+23, -1.5, Math.PI)"); await g.wait(1500)
         while await g.ev("trans.on"): await g.wait(300)
         await g.page.keyboard.press('KeyR'); await game_wait(.4); await g.page.keyboard.press('KeyC'); await game_wait(.4); await span()
         await shoot_at("FORT.w.ropeEnds[0].clone().lerp(FORT.w.ropeEnds[1], .5)")

@@ -40,6 +40,7 @@
   #sheet .it{display:flex;gap:10px;padding:6px 0;border-bottom:1px dotted rgba(185,166,124,.18)} #sheet .it.no{opacity:.38}
   #sheet .it .ic{flex:0 0 40px;height:40px;border:1px solid var(--parch-dim);display:flex;align-items:center;justify-content:center;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--parch-dim);background:#17110c center/cover no-repeat}
   #sheet .it b{display:block;font-weight:normal;font-size:15px;color:var(--parch)} #sheet .it small{display:block;font-size:12.5px;color:var(--parch-dim);line-height:1.35}
+  #sheet .gb{display:flex;gap:8px;padding:2px 0 7px 50px} #sheet .gb button{font:inherit;font-size:12.5px;padding:2px 10px;color:var(--parch);background:#221a12;border:1px solid var(--parch-dim);cursor:pointer} #sheet .gb button:hover{background:#3a2a1c} #sheet .gn{font-size:12.5px;font-style:italic;color:var(--parch-dim);padding:5px 0}
   #sheet .it i{font-style:normal;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--parch-dim);opacity:.8}
   #sheet .pips{display:flex;gap:4px;margin:6px 0 2px} #sheet .pips s{flex:1;height:22px;border:1px solid var(--parch-dim);text-decoration:none;font-size:10px;display:flex;align-items:center;justify-content:center;color:var(--parch-dim)} #sheet .pips s.on{background:var(--parch);color:#120d0a}
   #sheet .big{height:12px;border:1px solid var(--parch-dim);position:relative;background:#1d1611;margin:3px 0 8px} #sheet .big i{position:absolute;left:0;top:0;bottom:0}

@@ -18,6 +18,8 @@ FORT.targets = [];       // { place, live(), hit(a, b) -> distance along a->b or
   box(.04,.05,.06,dark,0,.045,-.1,g,false);                                                              // the nut
   const str = [box(.006,.006,.3,cord,-.2,.02,-.4,g,false), box(.006,.006,.3,cord,.2,.02,-.4,g,false)];
   const bolt = box(.018,.018,.42,dark,0,.055,-.32,g,false); box(.03,.03,.06,steel,0,.055,-.55,bolt,false).position.set(0,0,-.22);
+  // a bolt lit at a torch (brief L2-03, section 4): it burns about twelve seconds, then is an ordinary bolt again. XB.lit is the seconds left
+  const flameM = glow(0xffa040), flame = new THREE.Mesh(new THREE.OctahedronGeometry(.035, 0), flameM); flame.position.set(0, .02, -.24); flame.scale.y = 1.8; bolt.add(flame); flame.visible = false; noHatch.push(flame);
   const stir = box(.14,.02,.02,steel,0,-.02,-.62,g,false);
   // where his hands go: the right round the tiller behind the nut, the left under the fore-end. Each anchor's +y runs along the tiller, as a haft lies in the hand
   for(const [k, z] of [['r', .02], ['l', -.36]]){ const a = new THREE.Object3D(); a.position.set(0, -.04, z); a.rotation.set(-Math.PI/2, 0, k === 'r' ? 0 : Math.PI); g.add(a); XB.anchors[k] = a; }
@@ -41,7 +43,7 @@ FORT.targets = [];       // { place, live(), hit(a, b) -> distance along a->b or
   // what is under the crosshair, along the line of sight: the first wall or ground, and any mark a bolt can act on before it
   const eye = new V3(), fwd = new V3();
   const probe = () => { fpCam.getWorldPosition(eye); fwd.set(0,0,-1).applyQuaternion(fpCam.quaternion); let solid = 60;   // 60 m: nothing there (the sky), so no range and no drop mark
-    for(let t = .4; t < 60; t += .3){ const x = eye.x + fwd.x*t, y = eye.y + fwd.y*t, z = eye.z + fwd.z*t; if(y < (place.heightAt ? place.heightAt(x, z) : 0) || (blocked(x, z) && y < 13)){ solid = t; break; } }
+    for(let t = .4; t < 60; t += .3){ const x = eye.x + fwd.x*t, y = eye.y + fwd.y*t, z = eye.z + fwd.z*t; if(y < (place.heightAt ? place.heightAt(x, z) : 0) || FORT.shotStops({ x, y, z })){ solid = t; break; } }
     let on = null, bt = solid + .01; const far = eye.clone().addScaledVector(fwd, solid);
     for(const T of FORT.targets){ if(T.place !== place.key || (T.live && !T.live())) continue; const t = T.hit(eye, far, fwd, solid); if(t !== null && t < bt){ bt = t; on = T; } }
     XB.on = on; XB.dist = on ? bt : solid; };
@@ -54,9 +56,12 @@ FORT.targets = [];       // { place, live(), hit(a, b) -> distance along a->b or
   LV.cast = () => XB.up;
   LV.slow = () => !XB.up ? 1 : XB.held >= TAP && !XB.loaded ? 0 : .6;
   // ---- loosing, and the flight: from the eye along the line of sight, so the crosshair is honest; it falls 2 m/s², so about 13 cm at 20 m
-  const loose = () => { XB.loaded = false; XB.span = 0; const s = XB.spread*Math.sqrt(Math.random()), th = Math.random()*Math.PI*2; XB.last = { spread:XB.spread, off:s, eye:fpCam.getWorldPosition(new V3()), dir:new V3(0,0,-1).applyQuaternion(fpCam.quaternion) };
+  const loose = () => { const lit = XB.lit > 0; XB.lit = 0; XB.loaded = false; XB.span = 0; const s = XB.spread*Math.sqrt(Math.random()), th = Math.random()*Math.PI*2; XB.last = { spread:XB.spread, off:s, eye:fpCam.getWorldPosition(new V3()), dir:new V3(0,0,-1).applyQuaternion(fpCam.quaternion) };
     const d = new V3(Math.tan(s)*Math.cos(th), Math.tan(s)*Math.sin(th), -1).normalize().applyQuaternion(fpCam.quaternion), p = fpCam.getWorldPosition(new V3()).addScaledVector(d, .4);
-    const m = box(.02,.02,.45,dark,0,0,0,scene,false); m.position.copy(p); XB.flying.push({ m, p, shot:XB.last, v:d.multiplyScalar(SPEED), life:2.2, stuck:0, place:place.key }); g.position.z += .05; };
+    const m = box(.02,.02,.45,dark,0,0,0,scene,false); m.position.copy(p); if(lit){ const fl = new THREE.Mesh(flame.geometry, flameM); fl.scale.setScalar(3); fl.position.z = .2; m.add(fl); }
+    XB.flying.push({ m, p, lit, shot:XB.last, v:d.multiplyScalar(SPEED), life:2.2, stuck:0, place:place.key }); g.position.z += .05; };
+  // what stops a bolt at a point: any collider, up to the height a man cannot see over. A collider may say how high it stands (shotTop: the fort wall, whose walk is above it) or leave a gap (gap: the shed's slits)
+  FORT.shotStops = q => { for(const c of colliders) if(!c.off && q.x > c.x0 && q.x < c.x1 && q.z > c.z0 && q.z < c.z1 && q.y < (c.shotTop === undefined ? 13 : c.shotTop) && !(c.gap && q.y > c.gap[0] && q.y < c.gap[1])) return true; return false; };
   const a = new V3(), b = new V3(), dir = new V3();
   const fly = dt => { for(let i = XB.flying.length-1; i >= 0; i--){ const f = XB.flying[i];
       if(f.stuck){ f.stuck -= dt; if(f.stuck <= 0 || f.place !== place.key){ scene.remove(f.m); XB.flying.splice(i,1); } continue; }
@@ -64,9 +69,10 @@ FORT.targets = [];       // { place, live(), hit(a, b) -> distance along a->b or
       let best = null, bt = 1e9; for(const T of FORT.targets){ if(T.place !== place.key || (T.live && !T.live())) continue; const t = T.hit(a, b, dir, len); if(t !== null && t < bt){ bt = t; best = T; } }
       // the first solid thing on the way: a wall (taller than he can see over) or the ground
       // tested every 10 cm, so a long frame cannot carry the wall in front of a mark hung just before it
-      let solid = null; const n = Math.max(1, Math.ceil(len/.1)); for(let k = 1; k <= n; k++){ const q = a.clone().addScaledVector(dir, len*k/n), fl = place.heightAt ? place.heightAt(q.x, q.z) : 0; if(q.y < fl + .02 || (blocked(q.x, q.z) && q.y < 13)){ solid = len*k/n; break; } }
-      if(best && (solid === null || bt <= solid + .01)){ const pt = a.clone().addScaledVector(dir, bt); best.act(pt, dir.clone()); scene.remove(f.m); XB.flying.splice(i,1); continue; }
-      if(solid !== null || f.life <= 0 || f.place !== place.key){ f.p.copy(a).addScaledVector(dir, solid || 0); f.stuck = solid !== null ? 8 : .01; }
+      let solid = null; const n = Math.max(1, Math.ceil(len/.1)); for(let k = 1; k <= n; k++){ const q = a.clone().addScaledVector(dir, len*k/n), fl = place.heightAt ? place.heightAt(q.x, q.z) : 0; if(q.y < fl + .02 || FORT.shotStops(q)){ solid = len*k/n; break; } }
+      if(best && (solid === null || bt <= solid + .01)){ const pt = a.clone().addScaledVector(dir, bt); best.act(pt, dir.clone(), f); scene.remove(f.m); XB.flying.splice(i,1); continue; }
+      if(solid !== null || f.life <= 0 || f.place !== place.key){ if(f.lit){ f.lit = false; f.m.remove(f.m.children[f.m.children.length - 1]); }   // lit, it goes out on anything but the wagon's tilt
+        f.p.copy(a).addScaledVector(dir, solid || 0); f.stuck = solid !== null ? 8 : .01; }
       f.m.position.copy(f.p); f.m.lookAt(f.p.clone().add(dir)); } };
   // ---- geometry for the targets: the distance along a segment at which it passes within r of a point, or of another segment
   FORT.hitSphere = (c, r) => (a, b, d, len) => { const t = clamp(c.clone().sub(a).dot(d), 0, len), q = a.clone().addScaledVector(d, t); return q.distanceTo(c) <= r ? t : null; };
@@ -96,6 +102,7 @@ FORT.targets = [];       // { place, live(), hit(a, b) -> distance along a->b or
     g.position.x += ((sp ? .05 : .09) - g.position.x)*k; g.position.y += ((sp ? -.26 : -.2) - g.position.y)*k; g.position.z += ((sp ? -.4 : -.36) - g.position.z)*k;
     g.rotation.x += ((sp ? -.42 : .02) - g.rotation.x)*k; g.rotation.z += ((sp ? .15 : 0) - g.rotation.z)*k;
     const draw = XB.loaded ? 1 : XB.span, nz = -.57 + draw*.47; for(const s of [0,1]){ const sx = s ? .38 : -.38, m = str[s], dx = -sx, dz = nz - (-.6), l = Math.hypot(dx, dz); m.position.set(sx/2, .03, (-.6 + nz)/2); m.scale.z = l/.3; m.rotation.y = Math.atan2(dx, dz); }
+    XB.lit = XB.loaded ? Math.max(0, (XB.lit || 0) - dt) : 0; flame.visible = XB.lit > 0; if(flame.visible) flame.scale.set(1 + Math.sin(time*31)*.3, 1.8 + Math.sin(time*23)*.5, 1);
     bolt.visible = XB.loaded; stir.visible = true; back.visible = fort.xbow && !XB.up;
     // aim: the spread opens fast and settles over about a second; the zoom; the ticks, what they are on, and the drop
     { const mv = Math.hypot(player.pos.x - XB.px, player.pos.z - XB.pz)/Math.max(dt, 1e-4); XB.px = player.pos.x; XB.pz = player.pos.z;

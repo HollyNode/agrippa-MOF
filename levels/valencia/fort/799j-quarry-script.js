@@ -20,7 +20,7 @@
     'fort-02': [[SEB, `The Castilian does not like you.`], [AGR, `He does not like being told to wait. No soldier does.`], [SEB, `He was not looking at you like a soldier. He was counting.`]],
     'fort-03': [[RUPRECHT, `The pair from Cologne. Late, and alive. Which of you is the one who reads?`], [AGR, `I am.`], [RUPRECHT, `Then this is yours before it is anyone's. First one off your pattern. Those mountain smiths can file, I'll give them that.`],
       [RUPRECHT, `Now show me the sword. Hm. Cologne work. Honest, and too light for you.`], [AGR, `It has served.`], [RUPRECHT, `Against men on foot. Wait until one comes at you on a horse. Then come and talk to me about light.`]],
-    'quarry-02': [[RUPRECHT, `Foot in the stirrup. Draw. Lay the bolt. Now the skin. Don't snatch at it.`]],
+    'quarry-02': [[RUPRECHT, `Claws over the string. Wind till the nut takes it. Lay the bolt. Now the skin. Don't snatch at it.`]],
     'fort-04': [[RUPRECHT, `You think before you loose. Most men loose and then think. Keep the bow. Bring it back or bring me its price.`]],
     'quarry-03': [[SEB, `Forty-one days. I counted them on the saddle.`], [AGR, `Götz went by sea, with his officers and the old soldiers. We had a horse each and a date.`], [SEB, `And a rope if we missed it. "Deserters, to be hunted." They read it out twice in case we were slow.`],
       [AGR, `We were not slow.`], [SEB, `You were not slow. I was following the man who could read the milestones.`]],

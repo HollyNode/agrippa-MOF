@@ -79,13 +79,14 @@ build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, VS = F
     for(let k=0;k<150;k++){ const x = rr(-34, 34); tuft(straw, X + x, k % 3 ? rr(6.2, 6.8) : pathZ(x) + (R() < .5 ? -1 : 1)*rr(1.3, 1.9), rr(.8, 1.5)); }
     for(let k=0;k<260;k++){ const x = rr(-80, 80), z = -rr(7, 30); tuft(strawH, X + x, z, rr(.9, 1.8)); }
     for(let k=0;k<26;k++){ const x = rr(-34, 34), s = rr(.12, .3); st.add(K.stoneG, X + x, s*.3, k % 2 ? rr(6.1, 6.7) : pathZ(x) + (R() < .5 ? -1 : 1)*rr(1.4, 2.2), R()*3, R()*3, R()*3, s*1.3, s*.7, s); }
-    for(let k=0;k<70;k++){ const x = rr(-90, 90), z = -rr(7.2, 40), s = rr(.2, .9); stH.add(K.stoneG, X + x, s*.25 + Math.max(0, -z - 7)*.055, z, R()*3, R()*3, R()*3, s*1.4, s*.7, s); }
+    for(let k=0;k<70;k++){ const x = rr(-90, 90), z = -rr(7.2, 40), s = rr(.2, .9); stH.add(K.stoneG, X + x, s*.25 + Math.max(0, -z - 28)*.055, z, R()*3, R()*3, R()*3, s*1.4, s*.7, s); }
     sc.done(true); ivy.done(false); straw.done(false); strawH.done(false); st.done(true); stH.done(false); }
 
   // ---- the country to the north: the ground rising from the strip's edge, bright by the road and dark under the trees
-  const land = (x, z) => { const d = Math.max(0, -z - 7); return d*.055 + (fbm(x/40 + 3, z/40 + 3, 0, 3) - .45)*Math.min(10, d*.13); };
-  { const xs = [], zs = [-7, -9, -12, -16, -22, -30, -40, -55, -75, -100, -130, -165, -205], P = [], U = [], C = [], I = []; for(let x = -230; x <= 230; x += 10) xs.push(x);
-    for(const z of zs) for(const x of xs){ P.push(X + x, land(x, z), z); U.push(x/5, z/5); const c = 1 - .97*sm(-18, -52, z); C.push(c, c, c); }
+  const land = (x, z) => { const d = Math.max(0, -z - 28);   // level as far as the forest a man can walk in goes (799k), rising behind it
+    return d*.055 + (fbm(x/40 + 3, z/40 + 3, 0, 3) - .45)*Math.min(10, d*.13); };
+  { const xs = [], zs = [-7, -16, -24, -28, -30, -33, -38, -46, -58, -75, -100, -130, -165, -205], P = [], U = [], C = [], I = []; for(let x = -230; x <= 230; x += 10) xs.push(x);
+    for(const z of zs) for(const x of xs){ P.push(X + x, land(x, z), z); U.push(x/5, z/5); const c = 1 - .97*sm(-30, -62, z); C.push(c, c, c); }
     for(let j=0;j<zs.length-1;j++) for(let i=0;i<xs.length-1;i++){ const a = j*xs.length + i, b = a + xs.length; I.push(a, a+1, b, b, a+1, b+1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
     const m = new THREE.Mesh(g, lam(groundT(1, 1), { vertexColors:true })); m.material.map.wrapS = THREE.RepeatWrapping; m.receiveShadow = true; root.add(m); pl.hide.push(m); W.land = m; }
@@ -94,13 +95,13 @@ build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, VS = F
   const perch = [];
   { const lv = K.heap(K.cypM, true), oak = K.heap(K.greenM, true), tk = K.heap(K.oakD, true), lvN = K.heap(K.cypM, true), oakN = K.heap(K.greenM, true), tkN = K.heap(K.oakD, true), farT = K.heap(VS.darkM, true), octG = new THREE.OctahedronGeometry(1, 0);
     const big = [[25, -10.2, 1], [-9, -11.6, 1.12]], clearOf = (x, z, d) => big.every(([bx, bz]) => Math.hypot(x - bx, z - bz) > d);
-    for(const [x, z, s] of pines){ const k = R() < .5 ? 1 : R() < .5 ? 0 : 2; if(!clearOf(x - X, z, 5)) continue; K.tree(k === 2 ? oak : lv, tk, k, x, land(x - X, z) - .1, z, s*1.25); if(k === 1) perch.push(new V3(x, land(x - X, z) + 6.3*s*1.25, z)); }
-    let n = 0, nn = 0; for(let k=0; k<5000 && n<620; k++){ const x = rr(-225, 225), z = -8.5 - Math.pow(R(), 1.7)*190; if(!clearOf(x, z, 6.5)) continue; const near = z > -42 && Math.abs(x) < 75 && nn < 170, kind = R() < .3 ? 0 : R() < .6 ? 1 : 2, s = rr(1, 1.7)*(1 + -z/300), y = land(x, z) - .15;
-      if(near) nn++; K.tree(near ? (kind === 2 ? oakN : lvN) : farT, near || z > -80 ? tkN : null, kind, X + x, y, z, s, !near, near ? undefined : octG); n++; if(near && kind === 1 && z > -24 && R() < .4) perch.push(new V3(X + x, y + 6.3*s, z)); }
+    for(const [x, z, s] of []){ const k = R() < .5 ? 1 : R() < .5 ? 0 : 2; if(!clearOf(x - X, z, 5)) continue; K.tree(k === 2 ? oak : lv, tk, k, x, land(x - X, z) - .1, z, s*1.25); if(k === 1) perch.push(new V3(x, land(x - X, z) + 6.3*s*1.25, z)); }
+    let n = 0, nn = 0; for(let k=0; k<5000 && n<620; k++){ const x = rr(-225, 225), z = -28.5 - Math.pow(R(), 1.7)*172; if(!clearOf(x, z, 6.5)) continue; const near = z > -60 && Math.abs(x) < 75 && nn < 170, kind = R() < .3 ? 0 : R() < .6 ? 1 : 2, s = rr(1, 1.7)*(1 + -z/300), y = land(x, z) - .15;
+      if(near) nn++; K.tree(near ? (kind === 2 ? oakN : lvN) : farT, near || z > -80 ? tkN : null, kind, X + x, y, z, s, !near, near ? undefined : octG); n++; if(near && kind === 1 && z > -44 && R() < .4) perch.push(new V3(X + x, y + 6.3*s, z)); }
     // a great tree: a leaning, thickening trunk of several lengths, roots spread at its foot, four or five boughs, each ending in a mass of leaf
     const limbG = new THREE.CylinderGeometry(.72, 1, 1, 8), up = new V3(0, 1, 0), q = new THREE.Quaternion(), e = new THREE.Euler(), bark = K.heap(K.oakD, true), crown = K.heap(K.greenM, true);
     const limb = (a, b, r) => { const d = b.clone().sub(a), l = d.length(); q.setFromUnitVectors(up, d.normalize()); e.setFromQuaternion(q); bark.add(limbG, (a.x + b.x)/2, (a.y + b.y)/2, (a.z + b.z)/2, e.x, e.y, e.z, r, l*1.06, r); };
-    for(const [bx, bz, s] of big){ const lean = R()*6.283, p = new V3(X + bx, -.3, bz), sp = [p.clone()]; let r = 1.25*s;
+    for(const [bx, bz, s] of big){ collide(X + bx - .95*s, bz - .95*s, X + bx + .95*s, bz + .95*s); const lean = R()*6.283, p = new V3(X + bx, -.3, bz), sp = [p.clone()]; let r = 1.25*s;
       for(let k=0;k<5;k++){ const nx = p.clone().add(new V3(Math.cos(lean + k*.5)*.5*s, 1.35*s, Math.sin(lean + k*.5)*.5*s)); limb(p, nx, r); p.copy(nx); sp.push(p.clone()); r *= .86; }
       for(let k=0;k<7;k++){ const a = k/7*6.283 + R()*.5, f = sp[0].clone().add(new V3(0, .5, 0)), t = f.clone().add(new V3(Math.cos(a)*rr(2, 3.2)*s, -.7, Math.sin(a)*rr(2, 3.2)*s)); limb(f, t, .42*s); }
       const nb = 5; for(let k=0;k<nb;k++){ const a = k/nb*6.283 + R()*.7 + (k === 0 ? 0 : 0), from = sp[3 + (k % 2)], len = rr(4.5, 7)*s, mid = from.clone().add(new V3(Math.cos(a)*len*.5, rr(1.4, 2.4)*s, Math.sin(a)*len*.5)), end = from.clone().add(new V3(Math.cos(a)*len, rr(2, 3.6)*s, Math.sin(a)*len));

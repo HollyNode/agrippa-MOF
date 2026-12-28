@@ -119,7 +119,7 @@ function renderSheet(){
     ${row('Health', Math.ceil(Math.max(0,player.hp)) + ' / ' + player.maxHp)}${bar(player.hp, player.maxHp, 'var(--blood)')}
     ${row('Purse', coinText(player.coin))}
     ${row('Will', player.maxMp ? Math.floor(player.mp) + ' / ' + player.maxMp : 'untrained')}${bar(player.mp, player.maxMp, '#3f6f8f')}
-    <h3>In a fight</h3>${row('Cut', player.sword ? 13 + player.level*4 : '—')}${row('Sigil', player.sigil ? (24 + player.level*5) + ' at range, costs 18 will' : '—')}${row('Guard', player.sword ? 'blows land at a third' : '—')}${row('Ward', player.ward ? 'blows land at three-quarters' : 'none')}
+    <h3>In a fight</h3>${row('Cut', player.sword ? Math.round((13 + player.level*4)*(LV.arm ? LV.arm().dmg : 1)) : '—')}${row('Sigil', player.sigil ? (24 + player.level*5) + ' at range, costs 18 will' : '—')}${row('Guard', player.sword ? 'blows land at a third' : '—')}${row('Ward', player.ward ? 'blows land at three-quarters' : 'none')}
     <h3>What he has done</h3>
     ${row('The file-mate', metSeb ? 'Sebastian von Staupitz' : 'none yet')}
     ${row('In the print shop', player.spoke === undefined ? '—' : player.spoke ? 'spoke aloud' : 'held his tongue')}
@@ -128,7 +128,7 @@ function renderSheet(){
     ${row('Herr Overstolz', wolf.q < 9 ? '—' : wolf.stab ? 'took his purse, and his hooks' : 'refused his purse')}
     ${row('Margarethe', stage >= 6 ? 'cut free' : '—')}
     ${row('The Frankish gold', !player.gold ? '—' : { seb:'Sebastian carries it', toAbbot:'carried, for the Abbot', toMarg:'carried, for Margarethe', abbot:'with the Abbot', marg:'given to Margarethe' }[player.gold])}`;
-  const gear = `<h3>Arms</h3>${it(player.sword, 'arms', 'Dussack', 'A soldier\'s sidearm, ugly and honest. Three cuts in turn; hold Q to guard.', 'dussack-card.jpg', 'Sidearm')}
+  const gear = `<h3>Arms</h3>${LV.arms ? LV.arms(it) : it(player.sword, 'arms', 'Dussack', 'A soldier\'s sidearm, ugly and honest. Three cuts in turn; hold Q to guard.', 'dussack-card.jpg', 'Sidearm')}
     <h3>Worn and carried</h3>
     ${it(player.ward, 'ward', 'The Abbot\'s Pentacle', 'A parchment seal by Trithemius. Blows land softer.', '', 'Ward')}
     ${it(player.token, 'keep', 'A sprig of rue', 'Margarethe\'s thanks. Rue against the evil eye.', '', 'Keepsake')}

@@ -97,7 +97,7 @@ New speakers: PEROTTI, GUILLEM, PAU, STEPHEN. MONSIEUR exists. JUANETIN, LANDULP
 | `fort-01` (replaces L2-01's) | At the sand table | BARRIENTOS: The scholar. You have the Andorra drawings? / AGRIPPA: Here, Captain. In Catalan, as ordered. / JUANETIN: There. My grandfather's roof is under that wall. Tonight I sleep beneath it. / LANDULPH: Tonight you sleep wherever Cornelius says you may. It is his device. / AGRIPPA: It is the fort's own. A place that size must drink. Find where it drinks and you have found its door. / BARRIENTOS: And if the door is shut? / AGRIPPA: Then I come back wet, Captain, and you may storm the wall as you wished to. |
 | `fort-02` (unchanged) | From the table toward the wagon. Sebastian has risen from the fire to walk with him for this, and goes back after. | SEBASTIAN: The Castilian does not like you. / AGRIPPA: He does not like being told to wait. No soldier does. / SEBASTIAN: He was not looking at you like a soldier. He was counting. |
 | `fort-03` (replaces L2-01's) | At the wagon, on using Ruprecht | RUPRECHT: The pair from Cologne. Late, and alive. Which of you is the one who reads? / AGRIPPA: I am. / RUPRECHT: Then this is yours before it is anyone's. First one off your pattern. Those mountain smiths can file, I'll give them that. / RUPRECHT: Now show me the sword. Hm. Cologne work. Honest, and too light for you. / AGRIPPA: It has served. / RUPRECHT: Against men on foot. Wait until one comes at you on a horse. Then come and talk to me about light. |
-| `quarry-02` | At the first mark, as the player first spans | RUPRECHT: Foot in the stirrup. Draw. Lay the bolt. Now the skin. Don't snatch at it. |
+| `quarry-02` | At the first mark, as the player first spans | RUPRECHT: Claws over the string. Wind till the nut takes it. Lay the bolt. Now the skin. Don't snatch at it. |
 | `fort-04` (unchanged) | When the third mark is hit | RUPRECHT: You think before you loose. Most men loose and then think. Keep the bow. Bring it back or bring me its price. |
 
 After `fort-03` he has the brigandine, the buckler and the crossbow. The three marks are as built: the wineskin at 10 m, the lantern at 20 m, the taut rope at 15 m.
@@ -194,3 +194,11 @@ Sixteen new conversation ids (`quarry-01` to `quarry-16`, with `16w` and `16l`),
 ## 4. Out of scope
 
 Everything in L2-01's out-of-scope list, plus: enemies on ledges, falling, and any ladder outside the quarry.
+
+## 5. Addendum, 25 December 2026: the crossbow is a cranequin bow
+
+Matt is making a higher-fidelity crossbow model, and its winding gear is a cranequin: a toothed rack with claws that hook the string, wound back by a crank. It has no stirrup and is not drawn by hand.
+
+- **`quarry-02` is reworded**, above. It was "Foot in the stirrup. Draw. Lay the bolt. Now the skin. Don't snatch at it." It is now "Claws over the string. Wind till the nut takes it. Lay the bolt. Now the skin. Don't snatch at it." Unrecorded. If the old line is already wired in, change it.
+- **Spanning should look like winding**, not pulling: the right hand turns a crank at the side of the tiller. The time it takes does not change.
+- **The model, when it comes.** The design chat has advised Matt to supply it as separate rigid parts in one file, not as a skinned rig: `tiller`, `prod_upper`, `prod_lower`, `trigger`, `nut`, `crank`, `rack`, `bolt`, with two empty markers `hand_R` and `hand_L` for the first-person hands, and no string, the string being drawn by the game from the limb tips to the nut. `tools/glb2js.py` merges a static model into one mesh at present. Tell Matt whether you can keep named parts separate, and what you would need from the export, before he prepares it.

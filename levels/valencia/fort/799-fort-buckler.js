@@ -15,14 +15,17 @@
     held3 = disc(.19, h); held3.position.set(.02, .03, .05); held3.scale.setScalar(1/1.13); }
   // first person: low in the left of the view, raised toward the middle while he guards
   const fpB = disc(.13, fpCam); let up = 0;
+  // the rodela from the wagon (799n): the model's face is its -x, its foot at y = 0; turned here to face +z and centred
+  let rodGeo = null; const rod = (dia, parent) => { const g = new THREE.Group(); if(L2 && window.MODEL_RODELA){ const m = new THREE.Mesh(rodGeo || (rodGeo = unpackModel(MODEL_RODELA, 0, 1.2)), new THREE.MeshLambertMaterial({ vertexColors:true, color:0x8f8a80 })); m.rotation.y = Math.PI/2; m.scale.setScalar(dia); m.position.y = -dia/2; g.add(m); } parent.add(g); g.visible = false; return g; };
+  const rod3 = held3 ? rod(.6, held3.parent) : null, fpR = rod(.42, fpCam); if(rod3){ rod3.position.copy(held3.position); rod3.scale.copy(held3.scale); }
   // Q with the bow raised: down with the bow, up with the guard
   LV.key.push(e => { if(L2 && e.code === 'KeyQ' && XB.up) XB.lower(); return false; });
   let tipCd = 0; FORT.blockTipCd = () => tipCd;
   LV.tick.push((dt, time) => { if(!L2) return;
-    const has = fort.buckler && player.sword; if(held3) held3.visible = has;
+    const left = FORT.left ? FORT.left() : (fort.buckler ? 'buckler' : null), has = !!left && player.sword, shield = left === 'rodela'; if(held3){ held3.visible = has && !shield; rod3.visible = has && shield; }
     up += ((has && player.guard ? 1 : 0) - up)*Math.min(1, dt*(player.guard ? 18 : 8));
-    fpB.visible = has && view === 'fp' && up > .02 && !XB.up;
-    fpB.position.set(-.36 + .12*up, -.46 + .3*up, -.5 + .04*up); fpB.rotation.set(-.5*(1-up), .55 - .35*up, .25*(1-up));
+    const fpOn = has && view === 'fp' && up > .02 && !XB.up; fpB.visible = fpOn && !shield; fpR.visible = fpOn && shield;
+    fpB.position.set(-.36 + .12*up, -.46 + .3*up, -.5 + .04*up); fpB.rotation.set(-.5*(1-up), .55 - .35*up, .25*(1-up)); fpR.position.copy(fpB.position); fpR.position.y -= .06; fpR.rotation.copy(fpB.rotation);
     // the lesson: twice, in the yard, as a man near him begins his blow
     tipCd -= dt;
     if(place.key === 'fortYard' && player.sword && fort.blockTips < 2 && tipCd <= 0 && !dlg.lines)

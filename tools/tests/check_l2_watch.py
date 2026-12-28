@@ -49,7 +49,7 @@ async def main():
 
         # ---------------- inside
         await load('inside')
-        s = await g.ev("FORT.watch.filter(e => e.w.kind !== 'sentry').map(e => e.w.id + ':' + e.w.mode + ':' + e.state)")
+        s = await g.ev("FORT.watch.filter(e => e.place === 'fortInside').map(e => e.w.id + ':' + e.w.mode + ':' + e.state)")
         check('six guards inside, each at his post and unaware', len(s) == 6 and all(x.endswith(':post:wait') for x in s), s)
         m = await g.ev(METER); check('the meter shows, and he is unseen at the ladder', m['shown'] == 'block' and m['text'].startswith('Unseen') and m['fill'] == 0, m)
 
@@ -127,7 +127,7 @@ async def main():
         check('the water heard in the ditch: one sleeper is up by his cot, the other asleep', sorted(s) == ['s1:idle:0.00', 's2:sleep:0.62'], s)
 
         # ---------------- under the wall
-        await load('wall')
+        await load('wall'); await g.ev('FORT.pathOff = true')   # the path patrols have their own check (brief L2-03); here, the wall alone
         s = await g.ev("FORT.watch.filter(e => e.w.kind === 'sentry').map(e => [e.w.id, +(e.lamp.g.position.y).toFixed(2)])")
         hs = [h for _, h in s]; check('three sentries, their lamps at three heights', len(s) == 3 and len(set(hs)) == 3, s)
         m = await g.ev(METER); check('on the path at the east end, unseen', m['shown'] == 'block' and m['fill'] == 0, m)
@@ -135,10 +135,11 @@ async def main():
         await g.ev(f"{HOLD}('w2', -5, 8.4, Math.PI/2)")   # section 6: the wall stands on the strip's south side; await game_wait(.3)
         await g.ev(f"{PUT}(-5, 5, 0, false)"); await game_wait(.4); m = await g.ev(METER)
         check('in a sentry\'s pool: the meter fills', m['fill'] > 0, m)
-        got = await game_until("place.key === 'fortWall' && trans.on", 4); await game_until("!trans.on", 6); await game_wait(.3)
-        s = await g.ev("({ x:+(player.pos.x - VWX).toFixed(1), z:+player.pos.z.toFixed(1), toast:$('toastTx').textContent })")
-        check('seen from the wall: the night starts again at the east end of the path', got and s['x'] == 32 and s['z'] == -3, s)
-        s = await st('w2'); check('...and the sentries are back at the start of their beats', s['mode'] == 'post' and abs(s['x'] + 16) < 1.5, s)
+        got = await game_until("FORT.path.alarm", 4); await game_wait(.3)
+        s = await g.ev("({ x:+(player.pos.x - VWX).toFixed(1), z:+player.pos.z.toFixed(1), moving:trans.on })")
+        check('seen from the wall: the alarm is up, and the night does not begin again (L2-03)', got and s['x'] == -5 and s['z'] == 5 and not s['moving'], s)
+        await g.ev(f"{PUT}(32, -3, 0, false); FORT.pathSet(0)"); await game_wait(.2)
+        s = await st('w2'); check('a fresh telling puts the sentries back at the start of their beats', s['mode'] == 'post' and abs(s['x'] + 16) < 1.5, s)
 
         # a lamp shot out: dark, to the brazier, relit, back to his beat
         await g.ev("FORT.watch.find(e => e.w.id === 'w3').w.wait = 0")

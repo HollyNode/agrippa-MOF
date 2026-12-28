@@ -13,4 +13,4 @@ const LEVEL = (() => { const LEVELS = ['cologne', 'valencia'], q = new URLSearch
 //   slow()          a multiplier on Agrippa's walking speed (spanning the crossbow holds him still)
 //   seb(dt, time)   Sebastian under a level's orders; return true and Level 1's following is skipped that frame
 //   look()          a multiplier on turning with the mouse, first person (the crossbow's zoom slows it)
-const LV = { tick:[], key:[], atk:null, cast:null, slow:null, seb:null, look:null };
+const LV = { tick:[], key:[], atk:null, cast:null, slow:null, seb:null, look:null, hold:null, fell:null, ally:null, hardBlow:false, arm:null, arms:null };   // arm(): the weapon in his right hand, { dmg, quick, reach } against the dussack's 1, 1, 2.7; arms(it): the sheet's Arms block   // fell(man, hard, ally): the level decides what becomes of a man whose health is ended (true: it has); ally(dmg): what a companion's blow is worth   // hold: true while the level wants no save taken

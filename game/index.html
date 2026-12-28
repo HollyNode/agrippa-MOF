@@ -48,6 +48,7 @@
   #sheet .it{display:flex;gap:10px;padding:6px 0;border-bottom:1px dotted rgba(185,166,124,.18)} #sheet .it.no{opacity:.38}
   #sheet .it .ic{flex:0 0 40px;height:40px;border:1px solid var(--parch-dim);display:flex;align-items:center;justify-content:center;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--parch-dim);background:#17110c center/cover no-repeat}
   #sheet .it b{display:block;font-weight:normal;font-size:15px;color:var(--parch)} #sheet .it small{display:block;font-size:12.5px;color:var(--parch-dim);line-height:1.35}
+  #sheet .gb{display:flex;gap:8px;padding:2px 0 7px 50px} #sheet .gb button{font:inherit;font-size:12.5px;padding:2px 10px;color:var(--parch);background:#221a12;border:1px solid var(--parch-dim);cursor:pointer} #sheet .gb button:hover{background:#3a2a1c} #sheet .gn{font-size:12.5px;font-style:italic;color:var(--parch-dim);padding:5px 0}
   #sheet .it i{font-style:normal;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--parch-dim);opacity:.8}
   #sheet .pips{display:flex;gap:4px;margin:6px 0 2px} #sheet .pips s{flex:1;height:22px;border:1px solid var(--parch-dim);text-decoration:none;font-size:10px;display:flex;align-items:center;justify-content:center;color:var(--parch-dim)} #sheet .pips s.on{background:var(--parch);color:#120d0a}
   #sheet .big{height:12px;border:1px solid var(--parch-dim);position:relative;background:#1d1611;margin:3px 0 8px} #sheet .big i{position:absolute;left:0;top:0;bottom:0}
@@ -348,6 +349,7 @@
 <script src="durer.js"></script><script>LD(0.041)</script>
 <script src="statue.js"></script><script>LD(0.139)</script>
 <script src="dussack.js"></script><script>LD(0.154)</script>
+<script src="espada.js"></script><script src="daga.js"></script><script src="rodela.js"></script>
 <script src="sky.js"></script><script>LD(0.160)</script>
 <script src="fireplace.js"></script><script>LD(0.234)</script>
 <script src="ladder.js"></script><script>LD(0.261)</script>
@@ -395,7 +397,7 @@ const LEVEL = (() => { const LEVELS = ['cologne', 'valencia'], q = new URLSearch
 //   slow()          a multiplier on Agrippa's walking speed (spanning the crossbow holds him still)
 //   seb(dt, time)   Sebastian under a level's orders; return true and Level 1's following is skipped that frame
 //   look()          a multiplier on turning with the mouse, first person (the crossbow's zoom slows it)
-const LV = { tick:[], key:[], atk:null, cast:null, slow:null, seb:null, look:null };
+const LV = { tick:[], key:[], atk:null, cast:null, slow:null, seb:null, look:null, hold:null, fell:null, ally:null, hardBlow:false, arm:null, arms:null };   // arm(): the weapon in his right hand, { dmg, quick, reach } against the dussack's 1, 1, 2.7; arms(it): the sheet's Arms block   // fell(man, hard, ally): the level decides what becomes of a man whose health is ended (true: it has); ally(dmg): what a companion's blow is worth   // hold: true while the level wants no save taken
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const canvas = $('c');
@@ -3035,7 +3037,7 @@ function renderSheet(){
     ${row('Health', Math.ceil(Math.max(0,player.hp)) + ' / ' + player.maxHp)}${bar(player.hp, player.maxHp, 'var(--blood)')}
     ${row('Purse', coinText(player.coin))}
     ${row('Will', player.maxMp ? Math.floor(player.mp) + ' / ' + player.maxMp : 'untrained')}${bar(player.mp, player.maxMp, '#3f6f8f')}
-    <h3>In a fight</h3>${row('Cut', player.sword ? 13 + player.level*4 : '—')}${row('Sigil', player.sigil ? (24 + player.level*5) + ' at range, costs 18 will' : '—')}${row('Guard', player.sword ? 'blows land at a third' : '—')}${row('Ward', player.ward ? 'blows land at three-quarters' : 'none')}
+    <h3>In a fight</h3>${row('Cut', player.sword ? Math.round((13 + player.level*4)*(LV.arm ? LV.arm().dmg : 1)) : '—')}${row('Sigil', player.sigil ? (24 + player.level*5) + ' at range, costs 18 will' : '—')}${row('Guard', player.sword ? 'blows land at a third' : '—')}${row('Ward', player.ward ? 'blows land at three-quarters' : 'none')}
     <h3>What he has done</h3>
     ${row('The file-mate', metSeb ? 'Sebastian von Staupitz' : 'none yet')}
     ${row('In the print shop', player.spoke === undefined ? '—' : player.spoke ? 'spoke aloud' : 'held his tongue')}
@@ -3044,7 +3046,7 @@ function renderSheet(){
     ${row('Herr Overstolz', wolf.q < 9 ? '—' : wolf.stab ? 'took his purse, and his hooks' : 'refused his purse')}
     ${row('Margarethe', stage >= 6 ? 'cut free' : '—')}
     ${row('The Frankish gold', !player.gold ? '—' : { seb:'Sebastian carries it', toAbbot:'carried, for the Abbot', toMarg:'carried, for Margarethe', abbot:'with the Abbot', marg:'given to Margarethe' }[player.gold])}`;
-  const gear = `<h3>Arms</h3>${it(player.sword, 'arms', 'Dussack', 'A soldier\'s sidearm, ugly and honest. Three cuts in turn; hold Q to guard.', 'dussack-card.jpg', 'Sidearm')}
+  const gear = `<h3>Arms</h3>${LV.arms ? LV.arms(it) : it(player.sword, 'arms', 'Dussack', 'A soldier\'s sidearm, ugly and honest. Three cuts in turn; hold Q to guard.', 'dussack-card.jpg', 'Sidearm')}
     <h3>Worn and carried</h3>
     ${it(player.ward, 'ward', 'The Abbot\'s Pentacle', 'A parchment seal by Trithemius. Blows land softer.', '', 'Ward')}
     ${it(player.token, 'keep', 'A sprig of rue', 'Margarethe\'s thanks. Rue against the evil eye.', '', 'Keepsake')}
@@ -3118,10 +3120,11 @@ function manOut(e, how){ e.dead = true; e.state = how; e.t = 0; e.bar.style.disp
 function hurtMan(e, dmg, dir, ally){
   if(e.dead || e.state === 'wait') return;
   if(!ally){ e.vsSeb = false; if(e.state === 'chase' && Math.random() < e.block){ e.blockT = .3; e.kb.copy(dir).multiplyScalar(3); toast('Turned aside.', 700); return; } }
+  const hard = e.state === 'stagger' || LV.hardBlow; if(ally && LV.ally) dmg = LV.ally(dmg);
   e.hp -= dmg*(e.state === 'stagger' ? 1.7 : 1); e.flash = .14; e.kb.copy(dir).multiplyScalar(6);
   if(e.leader && e.hp <= e.maxHp*.2){ e.hp = Math.max(e.hp, 1); if(e.band) for(const o of e.band.men) if(!o.dead) manOut(o, 'flee'); manOut(e, 'yield'); }
   else if(e.breaks && e.hp <= e.maxHp*.3){ e.hp = Math.max(e.hp, 1); manOut(e, 'flee'); toast('He throws down his cudgel and runs.', 2200); }
-  else if(e.hp <= 0){ manOut(e, 'down'); toast('He is down, and breathing.', 2000); }
+  else if(e.hp <= 0){ if(!(LV.fell && LV.fell(e, hard, ally))){ manOut(e, 'down'); toast('He is down, and breathing.', 2000); } }
 }
 function updateMan(e, dt, time){
   const A = e.parts; e.flash = Math.max(0, e.flash - dt); e.blockT = Math.max(0, e.blockT - dt); e.mat.emissive.setHex(e.flash > 0 ? 0x9a968a : 0);
@@ -3142,7 +3145,7 @@ function updateMan(e, dt, time){
     else { const cs = e.wolf ? 3.6 : 1.5; e.pos.x += -v3.z*e.side*cs*dt; e.pos.z += v3.x*e.side*cs*dt; moving = true; if(Math.random() < dt*(e.wolf ? .9 : .4)) e.side = -e.side; }
   } else if(e.state === 'windup'){ e.t += dt;
     if(e.wolf && e.t > .5 && !e.leapt){ e.leapt = true; e.kb.copy(v3).multiplyScalar(Math.min(17, d*5.2)); }
-    if(e.t > (e.wolf ? .72 : .6)){ e.state = 'recover'; e.t = 0; e.leapt = false;
+    if(e.t > (e.wolf ? .72 : e.wind || .6)){ e.state = 'recover'; e.t = 0; e.leapt = false;
       if(!foeSeb && d < e.reach + .55){
         if(player.guard && player.guardT < .32){ e.state = 'stagger'; e.kb.copy(v3).multiplyScalar(-5); toast('Turned! He is open.', 1100); }
         else hurtPlayer(e.dmg); } }
@@ -6006,7 +6009,7 @@ function update(dt, time){
     player.atkCd -= dt; player.castCd -= dt;
     if(wantAtk && LV.atk && LV.atk()) wantAtk = false; if(wantCast && LV.cast && LV.cast()) wantCast = false;
     if(wantAtk && player.atkCd <= 0 && !player.guard){
-      if(player.sword || dream.arm){ player.swing = time - player.swingAt < 1.1 ? (player.swing+1)%3 : 0; player.swingAt = time; player.atkT = 0; player.atkCd = .46; player.hit = false; } else toast('You have no weapon. Earn one.', 1500);
+      if(player.sword || dream.arm){ player.swing = time - player.swingAt < 1.1 ? (player.swing+1)%3 : 0; player.swingAt = time; player.atkT = 0; player.atkCd = .46/(LV.arm ? LV.arm().quick : 1); player.hit = false; } else toast('You have no weapon. Earn one.', 1500);
     }
     if(wantCast && player.castCd <= 0){
       if(!player.sigil) toast('You know no art. Yet.', 1500);
@@ -6021,10 +6024,10 @@ function update(dt, time){
   else player.guard = false;
   wantAtk = wantCast = false;
   if(player.atkT >= 0){
-    player.atkT += dt/.3;
+    const arm = LV.arm ? LV.arm() : null; player.atkT += dt/.3*(arm ? arm.quick : 1);
     if(!player.hit && player.atkT > .42){ player.hit = true; const f = fwd();
       for(const e of enemies){ if(e.dead) continue; v3.subVectors(e.pos, player.pos); v3.y = 0; const d = v3.length();
-        if(d < 2.7 + (e.boss?.6:0) && (d < .9 || v3.normalize().dot(f) > .3)){ const amb = player.ambush && player.crouch && e.kind === 'man' && !e.dead; hurtEnemy(e, (13 + player.level*4)*(amb ? 2.2 : 1), d < .9 ? f : v3); if(amb && !e.dead && e.state !== 'wait'){ e.state = 'stagger'; e.t = 0; } } } }
+        if(d < (arm ? arm.reach : 2.7) + (e.boss?.6:0) && (d < .9 || v3.normalize().dot(f) > .3)){ const amb = player.ambush && player.crouch && e.kind === 'man' && !e.dead; LV.hardBlow = !!amb; hurtEnemy(e, (13 + player.level*4)*(arm ? arm.dmg : 1)*(amb ? 2.2 : 1), d < .9 ? f : v3); LV.hardBlow = false; if(amb && !e.dead && e.state !== 'wait'){ e.state = 'stagger'; e.t = 0; } } } }
     if(player.atkT >= 1) player.atkT = -1;
   }
   player.mp = Math.min(player.maxMp, player.mp + 5*dt);
@@ -6407,7 +6410,7 @@ const Guide = (() => { const way = $('way'), tipEl = $('tip'), v = new THREE.Vec
     if(px !== null){ const x = X(px), z = Z(pz); g.save(); g.translate(x,z); if(!inside) g.rotate(-player.yaw + Math.PI); g.fillStyle = '#7a1410'; g.strokeStyle = '#f3e7c8'; g.lineWidth = 2; g.beginPath(); g.moveTo(0,-13); g.lineTo(9,9); g.lineTo(0,4); g.lineTo(-9,9); g.closePath(); g.fill(); g.stroke(); g.restore(); if(inside){ g.font = 'italic 15px "IM Fell English",Georgia,serif'; g.fillStyle = '#7a1410'; g.fillText('you are inside', x, z+30); } } }
   function map(on){ if(on === mapOn) return; if(on){ if(SAVE.inDream() || dream.st === 4){ toast('There is no plan of this country.', 2200); return; } if(dlg.lines || modal || trans.on) return; } mapOn = on; modal = on; tm.classList.toggle('on', on); if(on){ if(document.pointerLockElement) document.exitPointerLock(); drawMap(); tip('way', true); } }
   // prompts: each key once, when it is first wanted
-  const TIPS = { steady:'Crouch and hold still to steady the bow.', move:'<kbd>WASD</kbd>walk <i>·</i> <kbd>Shift</kbd>run <i>·</i> <kbd>Wheel</kbd>nearer and farther', act:'<kbd>E</kbd>speak, open, take up', view:'<kbd>V</kbd>see through his eyes <i>— click to take the mouse</i>', way:'<kbd>X</kbd>which way <i>·</i> <kbd>N</kbd>plan of the town', strike:'<kbd>Click</kbd>or<kbd>Space</kbd>strike',
+  const TIPS = { cover:'Trees and the shed stop a bolt. A bush hides you from the wall.', steady:'Crouch and hold still to steady the bow.', move:'<kbd>WASD</kbd>walk <i>·</i> <kbd>Shift</kbd>run <i>·</i> <kbd>Wheel</kbd>nearer and farther', act:'<kbd>E</kbd>speak, open, take up', view:'<kbd>V</kbd>see through his eyes <i>— click to take the mouse</i>', way:'<kbd>X</kbd>which way <i>·</i> <kbd>N</kbd>plan of the town', strike:'<kbd>Click</kbd>or<kbd>Space</kbd>strike',
     guard:'<kbd>Q</kbd>hold to guard <i>— raised at the last moment, it turns the blow</i>', sigil:'<kbd>F</kbd>the Sigil of Mars <i>— it spends spirit</i>', crouch:'<kbd>C</kbd>crouch <i>— keep out of their sight</i>', takedown:'From behind, unseen: <kbd>E</kbd>stuns. A strike kills.', book:'<kbd>J</kbd>journal <i>·</i> <kbd>Tab</kbd>what he carries', pause:'<kbd>Esc</kbd>pause and settings <i>— the night is kept at every door</i>' };
   function tip(k, done){ if(done){ if(!seen[k]){ seen[k] = 1; try { localStorage.setItem('agrippaTips', JSON.stringify(seen)); } catch(e){} } if(tipK === k) tipT = Math.min(tipT, .3); return; } if(seen[k] || tipK) return; tipK = k; tipT = 9; tipEl.innerHTML = TIPS[k]; tipEl.classList.add('on'); }
   function stepTips(dt){ if(tipK){ tipT -= dt; if(tipT <= 0 || dlg.lines || modal){ if(tipT <= 0) tip(tipK, true); tipEl.classList.remove('on'); if(tipT <= 0) tipK = null; else if(dlg.lines || modal){ tipK = null; } } return; }
@@ -6719,7 +6722,9 @@ const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
   lv:1, p:0, route:null, sA:false, sB:false, pit:0, loud:false, gateUp:0,      // the water: level, penstock opening, the first sluice opened, each sluice, the counterweight pit, the ditch heard; the gate
   xbow:false, buckler:false, brig:false, bolts:0, held:null, blockTips:0, ambushTip:false, dawn:false,
   // the quarry (brief L2-02, stage Q-D): which conversations have played; the wager (0 not tried, 1 lost, 2 won) and its prize; Monsieur (0 there, 1 spoken to, 2 gone); the crouch tip shown
-  said:{ 'quarry-01':false, 'fort-01':false, 'fort-02':false, 'fort-03':false, 'quarry-02':false, 'fort-04':false, 'quarry-07':false, 'quarry-08':false, 'quarry-09':false, 'quarry-10':false, 'quarry-11':false, 'quarry-12':false, 'quarry-13':false, 'quarry-14':false, 'quarry-15':false, 'quarry-16':false }, wager:0, string:false, dog:0, steadyTip:false };                 // the arms from Ruprecht's wagon (scene 2), and what Sebastian holds
+  said:{ 'quarry-01':false, 'fort-01':false, 'fort-02':false, 'fort-03':false, 'quarry-02':false, 'fort-04':false, 'quarry-07':false, 'quarry-08':false, 'quarry-09':false, 'quarry-10':false, 'quarry-11':false, 'quarry-12':false, 'quarry-13':false, 'quarry-14':false, 'quarry-15':false, 'quarry-16':false }, wager:0, string:false, dog:0, steadyTip:false,
+  // under the wall (brief L2-03): which of the three patrol patterns this telling of the act has (-1: not yet chosen); deaths on the path
+  pathVar:-1, pathKills:0, coverTip:false, wagon:0, wreckX:0, scared:false, drainKey:false, boxOpen:false, drainOpen:false };   // wagon: 1 once it has come and stands on the road                 // the arms from Ruprecht's wagon (scene 2), and what Sebastian holds
 { const Cn = FORT.c, Y = FORT.y, L2 = LEVEL.key === 'valencia';
   const R = { drain:.067, rise:.0285, creep:.2, crank:.5 };                    // per second: level fall at full opening, level rise when shut, penstock creep back, cranking
   const flooded = () => Cn.yAt(fort.lv) > Cn.walkY - .05;
@@ -6739,6 +6744,7 @@ const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
   // the act at each checkpoint, so each one starts where the story would have it
   FORT.setup = at => { const order = Object.keys(FORT.checkpoints), k = order.indexOf(at);
     if(k >= order.indexOf('wall')){ fort.xbow = fort.buckler = fort.brig = true; fort.bolts = 10; }
+    if(k >= order.indexOf('water')) fort.drainKey = fort.boxOpen = fort.drainOpen = true;   // past the outflow's grate (Matt, 27 Dec)
     if(k >= order.indexOf('inside')){ fort.lv = .2; fort.route = 'B'; fort.sB = true; fort.pit = 1; }
     if(k >= order.indexOf('word')) fort.gateUp = 1;
     if(at === 'light') fort.dawn = true; };   // first light (C6)
@@ -6806,6 +6812,8 @@ FORT.targets = [];       // { place, live(), hit(a, b) -> distance along a->b or
   box(.04,.05,.06,dark,0,.045,-.1,g,false);                                                              // the nut
   const str = [box(.006,.006,.3,cord,-.2,.02,-.4,g,false), box(.006,.006,.3,cord,.2,.02,-.4,g,false)];
   const bolt = box(.018,.018,.42,dark,0,.055,-.32,g,false); box(.03,.03,.06,steel,0,.055,-.55,bolt,false).position.set(0,0,-.22);
+  // a bolt lit at a torch (brief L2-03, section 4): it burns about twelve seconds, then is an ordinary bolt again. XB.lit is the seconds left
+  const flameM = glow(0xffa040), flame = new THREE.Mesh(new THREE.OctahedronGeometry(.035, 0), flameM); flame.position.set(0, .02, -.24); flame.scale.y = 1.8; bolt.add(flame); flame.visible = false; noHatch.push(flame);
   const stir = box(.14,.02,.02,steel,0,-.02,-.62,g,false);
   // where his hands go: the right round the tiller behind the nut, the left under the fore-end. Each anchor's +y runs along the tiller, as a haft lies in the hand
   for(const [k, z] of [['r', .02], ['l', -.36]]){ const a = new THREE.Object3D(); a.position.set(0, -.04, z); a.rotation.set(-Math.PI/2, 0, k === 'r' ? 0 : Math.PI); g.add(a); XB.anchors[k] = a; }
@@ -6829,7 +6837,7 @@ FORT.targets = [];       // { place, live(), hit(a, b) -> distance along a->b or
   // what is under the crosshair, along the line of sight: the first wall or ground, and any mark a bolt can act on before it
   const eye = new V3(), fwd = new V3();
   const probe = () => { fpCam.getWorldPosition(eye); fwd.set(0,0,-1).applyQuaternion(fpCam.quaternion); let solid = 60;   // 60 m: nothing there (the sky), so no range and no drop mark
-    for(let t = .4; t < 60; t += .3){ const x = eye.x + fwd.x*t, y = eye.y + fwd.y*t, z = eye.z + fwd.z*t; if(y < (place.heightAt ? place.heightAt(x, z) : 0) || (blocked(x, z) && y < 13)){ solid = t; break; } }
+    for(let t = .4; t < 60; t += .3){ const x = eye.x + fwd.x*t, y = eye.y + fwd.y*t, z = eye.z + fwd.z*t; if(y < (place.heightAt ? place.heightAt(x, z) : 0) || FORT.shotStops({ x, y, z })){ solid = t; break; } }
     let on = null, bt = solid + .01; const far = eye.clone().addScaledVector(fwd, solid);
     for(const T of FORT.targets){ if(T.place !== place.key || (T.live && !T.live())) continue; const t = T.hit(eye, far, fwd, solid); if(t !== null && t < bt){ bt = t; on = T; } }
     XB.on = on; XB.dist = on ? bt : solid; };
@@ -6842,9 +6850,12 @@ FORT.targets = [];       // { place, live(), hit(a, b) -> distance along a->b or
   LV.cast = () => XB.up;
   LV.slow = () => !XB.up ? 1 : XB.held >= TAP && !XB.loaded ? 0 : .6;
   // ---- loosing, and the flight: from the eye along the line of sight, so the crosshair is honest; it falls 2 m/s², so about 13 cm at 20 m
-  const loose = () => { XB.loaded = false; XB.span = 0; const s = XB.spread*Math.sqrt(Math.random()), th = Math.random()*Math.PI*2; XB.last = { spread:XB.spread, off:s, eye:fpCam.getWorldPosition(new V3()), dir:new V3(0,0,-1).applyQuaternion(fpCam.quaternion) };
+  const loose = () => { const lit = XB.lit > 0; XB.lit = 0; XB.loaded = false; XB.span = 0; const s = XB.spread*Math.sqrt(Math.random()), th = Math.random()*Math.PI*2; XB.last = { spread:XB.spread, off:s, eye:fpCam.getWorldPosition(new V3()), dir:new V3(0,0,-1).applyQuaternion(fpCam.quaternion) };
     const d = new V3(Math.tan(s)*Math.cos(th), Math.tan(s)*Math.sin(th), -1).normalize().applyQuaternion(fpCam.quaternion), p = fpCam.getWorldPosition(new V3()).addScaledVector(d, .4);
-    const m = box(.02,.02,.45,dark,0,0,0,scene,false); m.position.copy(p); XB.flying.push({ m, p, shot:XB.last, v:d.multiplyScalar(SPEED), life:2.2, stuck:0, place:place.key }); g.position.z += .05; };
+    const m = box(.02,.02,.45,dark,0,0,0,scene,false); m.position.copy(p); if(lit){ const fl = new THREE.Mesh(flame.geometry, flameM); fl.scale.setScalar(3); fl.position.z = .2; m.add(fl); }
+    XB.flying.push({ m, p, lit, shot:XB.last, v:d.multiplyScalar(SPEED), life:2.2, stuck:0, place:place.key }); g.position.z += .05; };
+  // what stops a bolt at a point: any collider, up to the height a man cannot see over. A collider may say how high it stands (shotTop: the fort wall, whose walk is above it) or leave a gap (gap: the shed's slits)
+  FORT.shotStops = q => { for(const c of colliders) if(!c.off && q.x > c.x0 && q.x < c.x1 && q.z > c.z0 && q.z < c.z1 && q.y < (c.shotTop === undefined ? 13 : c.shotTop) && !(c.gap && q.y > c.gap[0] && q.y < c.gap[1])) return true; return false; };
   const a = new V3(), b = new V3(), dir = new V3();
   const fly = dt => { for(let i = XB.flying.length-1; i >= 0; i--){ const f = XB.flying[i];
       if(f.stuck){ f.stuck -= dt; if(f.stuck <= 0 || f.place !== place.key){ scene.remove(f.m); XB.flying.splice(i,1); } continue; }
@@ -6852,9 +6863,10 @@ FORT.targets = [];       // { place, live(), hit(a, b) -> distance along a->b or
       let best = null, bt = 1e9; for(const T of FORT.targets){ if(T.place !== place.key || (T.live && !T.live())) continue; const t = T.hit(a, b, dir, len); if(t !== null && t < bt){ bt = t; best = T; } }
       // the first solid thing on the way: a wall (taller than he can see over) or the ground
       // tested every 10 cm, so a long frame cannot carry the wall in front of a mark hung just before it
-      let solid = null; const n = Math.max(1, Math.ceil(len/.1)); for(let k = 1; k <= n; k++){ const q = a.clone().addScaledVector(dir, len*k/n), fl = place.heightAt ? place.heightAt(q.x, q.z) : 0; if(q.y < fl + .02 || (blocked(q.x, q.z) && q.y < 13)){ solid = len*k/n; break; } }
-      if(best && (solid === null || bt <= solid + .01)){ const pt = a.clone().addScaledVector(dir, bt); best.act(pt, dir.clone()); scene.remove(f.m); XB.flying.splice(i,1); continue; }
-      if(solid !== null || f.life <= 0 || f.place !== place.key){ f.p.copy(a).addScaledVector(dir, solid || 0); f.stuck = solid !== null ? 8 : .01; }
+      let solid = null; const n = Math.max(1, Math.ceil(len/.1)); for(let k = 1; k <= n; k++){ const q = a.clone().addScaledVector(dir, len*k/n), fl = place.heightAt ? place.heightAt(q.x, q.z) : 0; if(q.y < fl + .02 || FORT.shotStops(q)){ solid = len*k/n; break; } }
+      if(best && (solid === null || bt <= solid + .01)){ const pt = a.clone().addScaledVector(dir, bt); best.act(pt, dir.clone(), f); scene.remove(f.m); XB.flying.splice(i,1); continue; }
+      if(solid !== null || f.life <= 0 || f.place !== place.key){ if(f.lit){ f.lit = false; f.m.remove(f.m.children[f.m.children.length - 1]); }   // lit, it goes out on anything but the wagon's tilt
+        f.p.copy(a).addScaledVector(dir, solid || 0); f.stuck = solid !== null ? 8 : .01; }
       f.m.position.copy(f.p); f.m.lookAt(f.p.clone().add(dir)); } };
   // ---- geometry for the targets: the distance along a segment at which it passes within r of a point, or of another segment
   FORT.hitSphere = (c, r) => (a, b, d, len) => { const t = clamp(c.clone().sub(a).dot(d), 0, len), q = a.clone().addScaledVector(d, t); return q.distanceTo(c) <= r ? t : null; };
@@ -6884,6 +6896,7 @@ FORT.targets = [];       // { place, live(), hit(a, b) -> distance along a->b or
     g.position.x += ((sp ? .05 : .09) - g.position.x)*k; g.position.y += ((sp ? -.26 : -.2) - g.position.y)*k; g.position.z += ((sp ? -.4 : -.36) - g.position.z)*k;
     g.rotation.x += ((sp ? -.42 : .02) - g.rotation.x)*k; g.rotation.z += ((sp ? .15 : 0) - g.rotation.z)*k;
     const draw = XB.loaded ? 1 : XB.span, nz = -.57 + draw*.47; for(const s of [0,1]){ const sx = s ? .38 : -.38, m = str[s], dx = -sx, dz = nz - (-.6), l = Math.hypot(dx, dz); m.position.set(sx/2, .03, (-.6 + nz)/2); m.scale.z = l/.3; m.rotation.y = Math.atan2(dx, dz); }
+    XB.lit = XB.loaded ? Math.max(0, (XB.lit || 0) - dt) : 0; flame.visible = XB.lit > 0; if(flame.visible) flame.scale.set(1 + Math.sin(time*31)*.3, 1.8 + Math.sin(time*23)*.5, 1);
     bolt.visible = XB.loaded; stir.visible = true; back.visible = fort.xbow && !XB.up;
     // aim: the spread opens fast and settles over about a second; the zoom; the ticks, what they are on, and the drop
     { const mv = Math.hypot(player.pos.x - XB.px, player.pos.z - XB.pz)/Math.max(dt, 1e-4); XB.px = player.pos.x; XB.pz = player.pos.z;
@@ -6989,14 +7002,17 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
     held3 = disc(.19, h); held3.position.set(.02, .03, .05); held3.scale.setScalar(1/1.13); }
   // first person: low in the left of the view, raised toward the middle while he guards
   const fpB = disc(.13, fpCam); let up = 0;
+  // the rodela from the wagon (799n): the model's face is its -x, its foot at y = 0; turned here to face +z and centred
+  let rodGeo = null; const rod = (dia, parent) => { const g = new THREE.Group(); if(L2 && window.MODEL_RODELA){ const m = new THREE.Mesh(rodGeo || (rodGeo = unpackModel(MODEL_RODELA, 0, 1.2)), new THREE.MeshLambertMaterial({ vertexColors:true, color:0x8f8a80 })); m.rotation.y = Math.PI/2; m.scale.setScalar(dia); m.position.y = -dia/2; g.add(m); } parent.add(g); g.visible = false; return g; };
+  const rod3 = held3 ? rod(.6, held3.parent) : null, fpR = rod(.42, fpCam); if(rod3){ rod3.position.copy(held3.position); rod3.scale.copy(held3.scale); }
   // Q with the bow raised: down with the bow, up with the guard
   LV.key.push(e => { if(L2 && e.code === 'KeyQ' && XB.up) XB.lower(); return false; });
   let tipCd = 0; FORT.blockTipCd = () => tipCd;
   LV.tick.push((dt, time) => { if(!L2) return;
-    const has = fort.buckler && player.sword; if(held3) held3.visible = has;
+    const left = FORT.left ? FORT.left() : (fort.buckler ? 'buckler' : null), has = !!left && player.sword, shield = left === 'rodela'; if(held3){ held3.visible = has && !shield; rod3.visible = has && shield; }
     up += ((has && player.guard ? 1 : 0) - up)*Math.min(1, dt*(player.guard ? 18 : 8));
-    fpB.visible = has && view === 'fp' && up > .02 && !XB.up;
-    fpB.position.set(-.36 + .12*up, -.46 + .3*up, -.5 + .04*up); fpB.rotation.set(-.5*(1-up), .55 - .35*up, .25*(1-up));
+    const fpOn = has && view === 'fp' && up > .02 && !XB.up; fpB.visible = fpOn && !shield; fpR.visible = fpOn && shield;
+    fpB.position.set(-.36 + .12*up, -.46 + .3*up, -.5 + .04*up); fpB.rotation.set(-.5*(1-up), .55 - .35*up, .25*(1-up)); fpR.position.copy(fpB.position); fpR.position.y -= .06; fpR.rotation.copy(fpB.rotation);
     // the lesson: twice, in the yard, as a man near him begins his blow
     tipCd -= dt;
     if(place.key === 'fortYard' && player.sword && fort.blockTips < 2 && tipCd <= 0 && !dlg.lines)
@@ -7015,7 +7031,9 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
    FORT.watchOff (development) stands the whole watch down. */
 { const L2 = LEVEL.key === 'valencia', V3 = THREE.Vector3, W = FORT.w, I = FORT.i, wv = new V3();
   // sounds Matt will supply: a file name for each, played when set
-  FORT.SOUNDS = { swear:null, glass:null, sluiceQuiet:null, sluiceLoud:null, windlass:null };   // the last three loop (8.3)
+  FORT.SOUNDS = { swear:null, glass:null, sluiceQuiet:null, sluiceLoud:null, windlass:null,
+    // under the wall (brief L2-03, section 8): a sentry's call before he shoots; a bolt striking wood; a bolt passing; leaves and a branch falling; the bell; hooves and wheels; the tilt catching; horses bolting; men shouting as they run
+    sentryCall:null, boltWood:null, boltPass:null, leaves:null, bell:null, wagon:null, tiltFire:null, horses:null, shouts:null, blast:null, boxBreak:null };   // the last three loop (8.3)
   FORT.sfx = k => { const f = FORT.SOUNDS[k]; if(f){ try { const a = new Audio(f); a.volume = .8; a.play().catch(() => {}); } catch(e){} } };
   const glassOn = glow(0xffd9a0), glassOff = L(0x2a2620);
   const yawTo = (dx, dz) => Math.atan2(dx, dz), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -7055,21 +7073,41 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
       e.pool.rotation.x = -Math.PI/2; e.pool.position.y = .03; rt.add(e.pool); noHatch.push(e.pool);
       watch.push(e); }
   }
+  /* ---- under the wall, on the path (brief L2-03): a pair with one lantern between them, and a single man with his own. They are the guards of the fort's inside, out of doors:
+     cone, hearing, suspicious, goes to look, alerted, lamp can be shot out. A step harder in a fight than Level 1's men (46 health, 8 a blow, .6 s wind-up): 60, 10, .48.
+     Their beats are one of three patterns, chosen when Agrippa first comes onto the strip and kept (fort.pathVar) until the act is begun again. */
+  const rz = x => -(2.6 + Math.sin(x*.21)*.9), rd = x => [x, rz(x)];
+  const VARS = [
+    { pair:{ path:[rd(26), rd(8), rd(-10), rd(-28)], sp:1.25 }, single:{ path:[rd(10), [9,-8.2], [-4.5,-8.6], rd(-5)], loop:true, sp:1.15 } },
+    { pair:{ path:[rd(8), rd(-12), rd(-30)], sp:1.2 },          single:{ path:[rd(28), rd(14), [15,-7.6]], sp:1.1 } },
+    { pair:{ path:[rd(22), rd(5), [4,-8.5], [-6,-8.8], rd(-8), rd(-26)], sp:1.3 }, single:{ path:[rd(-30), rd(-14)], sp:1 } } ];
+  const PA = FORT.path = { alarm:false, unseen:0, sinceSeen:9, cover:null, hidOK:false, lkx:0, lkz:0, saw:false, applied:-2, VARS, onFresh:[] };
+  if(L2) for(const o of [{ id:'p1', lamp:true, coat:0x4c4034 }, { id:'p2', follow:'p1', coat:0x3c4238 }, { id:'p3', lamp:true, coat:0x54463a },
+      // the six who come on the wagon (799m): aboard, unseen and out of every rule, until it stops and they climb down
+      ...[0x4a4238, 0x52483a, 0x40443a, 0x4e4034, 0x46463e, 0x584a3c].map((coat, k) => ({ id:'g' + (k + 1), wagon:true, coat }))]){
+    const e = spawnMan(WX + 26, -2.6, { place:'fortWall', weapon:'sword', hp:60, dmg:10, coat:o.coat }); e.wind = .48;
+    e.g.visible = true; e.g.traverse(m => { m.matrixAutoUpdate = true; }); e.spec = Object.assign({ kind:'path', path:[[26,-2.6]], sp:1.2 }, o); e.on = false;
+    e.w = { id:o.id, kind:'path', mode:o.wagon ? 'aboard' : 'post', sus:0, lit:!!o.lamp, i:1, dir:1, wait:0, t:0, lkx:0, lkz:0, heard:false, killed:false, gi:0, route:'' };
+    if(o.lamp){ e.lamp = lantern(e.parts.arm1, 0, -.72, .12); e.lamp.lt.intensity = 6; e.lamp.lt.distance = 10; }
+    watch.push(e); }
+  const pathMen = watch.filter(e => e.w.kind === 'path'), byId = {}; for(const e of watch) byId[e.w.id] = e;
   FORT.watch = watch;
   // the cots give way to a man crouched, and the boarding under the stair is there only for a man on the floor: read live, so a collision never acts on last frame's posture
   if(I.cotCols) for(const c of I.cotCols) Object.defineProperty(c, 'off', { get:() => !!player.crouch || (player.pos.x > c.x0 && player.pos.x < c.x1 && player.pos.z > c.z0 && player.pos.z < c.z1), set(){}, configurable:true });   // nor does one push out a man already under it: he stays crouched (below)
   if(I.underStair) Object.defineProperty(I.underStair, 'off', { get:() => player.pos.y > 1.2, set(){}, configurable:true });
   const lampAt = e => e.lamp.gl.getWorldPosition(e.lampW || (e.lampW = new V3()));
   // a lamp is a target: shot out, the light goes, and its man goes to relight it
-  for(const e of watch) if(e.lamp){ const T = { place:e.w.kind === 'sentry' ? 'fortWall' : 'fortInside', live:() => e.w.lit && !e.dead && !FORT.watchOff, hit:(a, b, d, len) => FORT.hitSphere(lampAt(e), e.w.kind === 'sentry' ? .22 : .16)(a, b, d, len), act(){ lampOut(e); } }; FORT.targets.push(T); }
+  for(const e of watch) if(e.lamp){ const T = { place:e.place, live:() => e.w.lit && !e.dead && !FORT.watchOff && !(e.w.kind === 'path' && FORT.pathOff), hit:(a, b, d, len) => FORT.hitSphere(lampAt(e), e.w.kind === 'sentry' ? .22 : .16)(a, b, d, len), act(){ lampOut(e); } }; FORT.targets.push(T); }
   function lampOut(e){ const w = e.w; w.lit = false; e.lamp.gl.material = glassOff; e.lamp.lt.intensity = 0; FORT.sfx('glass');
     if(w.mode === 'post' || w.mode === 'back'){ w.mode = 'dark'; w.t = 0; } }
-  function lampOn(e){ e.w.lit = true; e.lamp.gl.material = glassOn; e.lamp.lt.intensity = e.w.kind === 'sentry' ? 60 : 3; }
+  function lampOn(e){ e.w.lit = true; e.lamp.gl.material = glassOn; e.lamp.lt.intensity = e.w.kind === 'sentry' ? 60 : e.w.kind === 'path' ? 6 : 3; }
 
   // where a man walks when he is off his beat: to the brazier (or hearth), and back to the nearest point of his beat
   const routes = new Map();
   function routeTo(e, why){ const w = e.w, p = e.pos; let pts;
-    if(w.kind === 'sentry') pts = why === 'relight' ? [[W.brazier.x, W.walkZ]] : [[WX + clamp(p.x - WX, e.spec.xs[0], e.spec.xs[1]), W.walkZ]];
+    if(w.kind === 'path'){ if(why === 'relight'){ let t = W.ptorch[0]; for(const q of W.ptorch) if(Math.abs(q.x - p.x) < Math.abs(t.x - p.x)) t = q; pts = [[t.x, t.z + .9]]; }   // he relights at the nearest torch on the road
+      else { const q = e.spec.path[Math.min(w.i, e.spec.path.length - 1)]; pts = [[WX + q[0], q[1]]]; } }
+    else if(w.kind === 'sentry') pts = why === 'relight' ? [[W.brazier.x, W.walkZ]] : [[WX + clamp(p.x - WX, e.spec.xs[0], e.spec.xs[1]), W.walkZ]];
     else { const lx = p.x - X, H = I.hearth, toHearth = lx < 6 ? [[5,2.6],[7,2.5],[H.x-X,H.z]] : p.z < .5 ? [[6.9,-.4],[6.9,2.2],[H.x-X,H.z]] : [[H.x-X,H.z]];
       if(why === 'relight') pts = toHearth.map(q => [X+q[0], q[1]]);
       else { const s = e.spec.kind === 'beat' ? e.spec.path[w.i] : e.spec.at || [I.cots[e.spec.cot].x - X, I.cots[e.spec.cot].z]; const back = (lx < 6 ? [] : s[0] < 6 ? [[7,2.5],[5,2.6]] : s[1] < .5 && p.z > .5 ? [[6.9,2.2],[6.9,-.4]] : []); pts = [...back, s].map(q => [X+q[0], q[1]]); } }
@@ -7093,56 +7131,113 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
     if(hears){ w.lkx = player.pos.x; w.lkz = player.pos.z; w.heard = true; return 1.1; }
     return 0; }
   const poolR = e => (e.w.lit ? 4.2 : 1.6)*(e.w.mode === 'sus' ? 1.25 : 1)*(fort.loud ? 1.15 : 1);
-  function senseWall(e){ const w = e.w, px = e.pool.position.x, pz = e.pool.position.z, d = Math.hypot(player.pos.x - px, player.pos.z - pz), R = poolR(e)*(player.crouch ? .78 : 1);
-    if(d < R){ w.lkx = player.pos.x; return (player.crouch ? .6 : 1.5)*(1.3 - d/R); }
+  function senseWall(e){ if(PA.cover && PA.hidOK) return 0;   // crouched in a bush, or in the shed: not seen from the wall at all
+    for(const t of W.ptorch) if(Math.hypot(player.pos.x - t.x, player.pos.z - t.z) < t.r*(player.crouch ? .8 : 1) && Math.abs(player.pos.x - e.pos.x) < 25){ e.w.lkx = player.pos.x; PA.saw = true; return player.crouch ? .5 : 1.2; }   // a man in a torch's pool is as plain as in a lamp's
+    const w = e.w, px = e.pool.position.x, pz = e.pool.position.z, d = Math.hypot(player.pos.x - px, player.pos.z - pz), R = poolR(e)*(player.crouch ? .78 : 1);
+    if(d < R){ w.lkx = player.pos.x; PA.saw = true; return (player.crouch ? .6 : 1.5)*(1.3 - d/R); }
     if(player.run && player.walk !== 0 && Math.abs(player.pos.x - e.pos.x) < (fort.loud ? 12 : 9) && (player.pos.z - W.walkZ)*W.out < 7.4){ w.lkx = player.pos.x; return .9; }   // on the wall's side of the path
     return 0; }
+
+  // ---- on the path. Light: a torch's pool or a sentry's. Cover: crouched in a bush he is not seen beyond 1.5 m; in the shed, not at all. Neither hides a man who was being watched as he went in:
+  //      he must first be out of every eye for a moment (PA.hidOK). hot: a man who is hunting him looks harder and wider
+  const inPool = () => { if(XB.loaded && XB.lit > 0) return true; if(PA.fireLit && PA.fireLit()) return true;   // a burning bolt in his hands gives him away like a lantern; so does the wagon's fire near him
+    for(const t of W.ptorch) if(Math.hypot(player.pos.x - t.x, player.pos.z - t.z) < t.r) return true;
+    for(const e of watch) if(e.pool && e.w.lit && !e.dead && Math.hypot(player.pos.x - e.pool.position.x, player.pos.z - e.pool.position.z) < poolR(e)) return true; return false; };
+  function seesPath(e, hot){ const w = e.w, p = e.pos, vx = player.pos.x - p.x, vz = player.pos.z - p.z, vd = Math.hypot(vx, vz), L = e.spec.follow && byId[e.spec.follow];
+    const lit = w.lit || (L && !L.dead && L.w.lit && L.pos.distanceTo(p) < 3);
+    let R = hot ? (lit ? 16 : 11) : (lit ? 9 : 5.5); if(inPool()) R = Math.max(R, 18); else if(player.crouch) R *= hot ? .7 : .53; if(!hot && w.mode === 'sus') R *= 1.25;
+    if(PA.cover && PA.hidOK) R = PA.cover === 'shed' ? 0 : 1.5;
+    const da = Math.abs(wrap(yawTo(vx, vz) - e.yaw)); if(!(vd < R && (da < (hot ? 1.5 : .96) || hot && vd < 1.5)) || segBlocked(p.x, p.z, player.pos.x, player.pos.z, colsOf('fortWall'))) return false;
+    PA.lkx = player.pos.x; PA.lkz = player.pos.z; PA.saw = true; return true; }
+  function sensePath(e){ const w = e.w, vd = Math.hypot(player.pos.x - e.pos.x, player.pos.z - e.pos.z);
+    if(seesPath(e, false)){ w.lkx = player.pos.x; w.lkz = player.pos.z; w.heard = false; return (player.crouch && !inPool() ? .75 : 1.7)*clamp(1.5 - vd/11, .4, 1.5); }
+    if(player.run && player.walk !== 0 && vd < 7){ w.lkx = player.pos.x; w.lkz = player.pos.z; w.heard = true; return 1.1; } return 0; }
+  // the alarm: up when a path guard is alerted or a sentry is sure of him. The other patrol comes to where he was last seen. It is not the night begun again (the old rule is gone).
+  // Hidden from every eye for four seconds, they lose him (Matt, 25 Dec): the hunters look about where they last had him and go back to their beats, and he is a man unseen again
+  function alarmUp(){ if(PA.alarm) return; PA.alarm = true; PA.unseen = 0; PA.lkx = player.pos.x; PA.lkz = player.pos.z;
+    for(const e of pathMen) if(!e.dead && e.w.mode !== 'alert' && e.w.mode !== 'down' && e.w.mode !== 'aboard'){ e.w.mode = 'hunt'; e.w.t = 0; e.w.sus = 1; }
+    for(const e of watch) if(e.w.kind === 'sentry'){ e.w.sus = 1; e.w.lkx = player.pos.x; } }
+  function lose(){ PA.alarm = false; PA.unseen = 0;
+    for(const e of pathMen) if(!e.dead && (e.w.mode === 'alert' || e.w.mode === 'hunt')){ e.on = false; e.state = 'wait'; e.bar.style.display = 'none'; e.g.rotation.x = 0; const w = e.w; w.mode = 'sus'; w.sus = .5; w.t = 0; w.lkx = PA.lkx; w.lkz = PA.lkz; w.heard = false; }
+    for(const e of watch) if(e.w.kind === 'sentry') e.w.sus = Math.min(e.w.sus, .4); }
+  // the patterns: which beats the three walk. fresh puts every man on the strip back where the night found him (a new telling, or a check)
+  function applyVar(v, fresh){ const V = VARS[v]; PA.applied = v;
+    for(const e of pathMen){ const o = e.spec.wagon ? { path:e.spec.post || [[0, -2.6]], sp:1.3 } : e.spec.id === 'p3' ? V.single : V.pair; e.spec.path = o.path; e.spec.loop = !!o.loop; e.spec.sp = o.sp;
+      if(fresh){ const w = e.w, q = o.path[0]; e.pos.set(WX + q[0] + (e.spec.follow ? 1.2 : 0), 0, q[1]); e.yaw = -Math.PI/2; e.g.rotation.set(0, e.yaw, 0); e.g.position.y = 0; e.g.visible = true; e.dead = false; e.hp = e.maxHp; e.on = false; e.state = 'wait'; e.kb.set(0, 0, 0); e.bar.style.display = 'none';
+        Object.assign(w, { mode:'post', sus:0, i:1, dir:1, wait:0, t:0, heard:false, killed:false, gi:0, route:'' }); if(e.spec.wagon) w.mode = 'aboard'; routes.delete(e); if(e.lamp && !w.lit) lampOn(e); if(e.stain){ e.stain.parent.remove(e.stain); e.stain = null; } } }
+    if(fresh){ PA.alarm = false; PA.unseen = 0; PA.hidOK = false; for(const e of watch) if(e.w.kind === 'sentry') resetSentry(e); for(const f of PA.onFresh) f(); } }
+  /* who can die on the path (brief L2-03, section 6; Matt, 25 Dec: "a hard kill is a hard kill"). A man whose health is ended
+       by an ordinary cut is knocked out where he falls, or runs wounded for the west end: half and half;
+       by a hard blow dies: a cut landed while he is staggered from a turned blow, the ambush strike carried in from Cologne, a crossbow bolt.
+     Sebastian's blows never kill. Deaths count in fort.pathKills; the knocked out in fort.stuns; the fled in nothing. The guards inside the fort keep their own rule (only the strike from behind kills). */
+  PA.rand = Math.random; PA.westEnd = () => new V3(WX - 46, 0, rz(-46));
+  LV.fell = (e, hard, ally) => { if(!L2 || !e.w || e.w.kind !== 'path') return false; const w = e.w; w.mode = 'down'; e.on = false;
+    if(hard && !ally){ fort.pathKills++; w.killed = true; manOut(e, 'down'); stain(e); }
+    else if(PA.rand() < .5){ fort.stuns++; manOut(e, 'down'); toast('He is down, and breathing.', 2000); }
+    else { e.exit = PA.westEnd(); manOut(e, 'flee'); }
+    return true; };
+  // Sebastian keeps no health bar, as in Level 1; here his blows are half of Agrippa's cut (Matt, 25 Dec). Level 1's are as they were
+  LV.ally = d => L2 ? (13 + player.level*4)*.5 : d;
+  // fort-10 (Bernat's "Your word, German.") is for the man who killed nobody: not inside, and not on the path. For whoever wires that conversation
+  FORT.wordKept = () => fort.kills === 0 && fort.pathKills === 0;
+  Object.assign(PA, { inPool, alarmUp, lampOut });
+  FORT.pathSet = v => { fort.pathVar = v; applyVar(v, true); };
+  LV.hold = () => L2 && PA.alarm;   // nothing is kept while the alarm is up: a death goes back to before it
 
   // ---- what each man does with what he has
   function alert(e, why){ const w = e.w; if(e.dead || w.mode === 'alert' || w.kind === 'sentry') return;
     if(w.kind === 'sleep' || w.kind === 'dice'){ e.g.rotation.set(0, e.yaw, 0); e.g.position.y = 0; if(w.kind === 'sleep'){ const c = I.cots[e.spec.cot]; e.pos.set(c.x, 0, c.z + (e.spec.cot < 2 ? .8 : -.8)); } }
-    w.mode = 'alert'; w.sus = 1; e.on = true; e.state = 'chase'; e.cd = .5 + Math.random()*.5; e.g.rotation.x = 0;
+    w.mode = 'alert'; w.sus = 1; w.ns = 0; e.on = true; e.state = 'chase'; if(w.kind === 'path') alarmUp(); e.cd = .5 + Math.random()*.5; e.g.rotation.x = 0;
     // he calls out: those near him come
     if(why !== 'called') setTimeout(() => { for(const o of watch) if(o !== e && !o.dead && o.w.kind !== 'sentry' && o.pos.distanceTo(e.pos) < 9) alert(o, 'called'); }, 500); }
-  function caught(){ if(trans.on) return; toast('Seen from the wall.', 2600); for(const e of watch) if(e.w.kind === 'sentry') resetSentry(e); const c = FORT.checkpoints.wall; travel(c.place, c.x, c.z, c.yaw); }
-  function resetSentry(e){ const w = e.w; w.mode = 'post'; w.sus = 0; w.i = 1; w.dir = 1; w.wait = 0; e.pos.set(WX + e.spec.xs[0], W.walkY, W.walkZ); if(!w.lit) lampOn(e); routes.delete(e); }
+  function resetSentry(e){ const w = e.w; e.dead = false; e.state = 'wait'; w.cd = 0; w.aim = 0; w.mode = 'post'; w.sus = 0; w.i = 1; w.dir = 1; w.wait = 0; e.pos.set(WX + e.spec.xs[0], W.walkY, W.walkZ); if(!w.lit) lampOn(e); routes.delete(e); }
   // the stun and the kill: from behind a guard who has not seen him, or over one asleep
-  const behind = e => { const w = e.w; if(e.dead || w.kind === 'sentry' || w.mode === 'alert') return false; const vx = player.pos.x - e.pos.x, vz = player.pos.z - e.pos.z, d = Math.hypot(vx, vz);
+  const behind = e => { const w = e.w; if(e.dead || w.kind === 'sentry' || w.mode === 'alert' || w.mode === 'aboard') return false; const vx = player.pos.x - e.pos.x, vz = player.pos.z - e.pos.z, d = Math.hypot(vx, vz);
     if(d > 1.6 || Math.abs(player.pos.y - e.pos.y) > .8) return false; return w.kind === 'sleep' || Math.cos(wrap(yawTo(vx, vz) - e.yaw)) < -.3; };
-  function takeDown(e, kill){ const w = e.w; fort[kill ? 'kills' : 'stuns']++; w.killed = kill; w.mode = 'down'; manOut(e, 'down'); e.on = false;
+  function takeDown(e, kill){ const w = e.w; fort[kill ? (w.kind === 'path' ? 'pathKills' : 'kills') : 'stuns']++; if(e.state === 'wait') e.state = 'chase'; w.killed = kill; w.mode = 'down'; manOut(e, 'down'); e.on = false;
     if(w.kind === 'sleep'){ e.state = 'gone'; } else { e.g.rotation.set(0, e.yaw, 0); }
     if(kill) stain(e); else toast('He is down, and breathing.', 2000); }
   // under a man killed, a dark patch on the floor; no more than that
   function stain(e){ if(e.stain) return; const s = e.stain = new THREE.Mesh(new THREE.CircleGeometry(.55, 16), new THREE.MeshBasicMaterial({ color:0x2a0c08, transparent:true, opacity:.75, depthWrite:false }));
-    s.rotation.x = -Math.PI/2; s.position.set(e.pos.x + (e.w.kind === 'sleep' ? -.5 : 0), .015, e.pos.z); places.fortInside.group.add(s); }
-  for(const e of watch) if(e.w.kind !== 'sentry') interactables.push({ place:'fortInside', pos:e.pos, r:1.6, on:() => !FORT.watchOff && behind(e), label:() => 'Stun him', act(){ takeDown(e, false); } });
+    s.rotation.x = -Math.PI/2; s.position.set(e.pos.x + (e.w.kind === 'sleep' ? -.5 : 0), .03, e.pos.z); places[e.place].group.add(s); }
+  for(const e of watch) if(e.w.kind !== 'sentry') interactables.push({ place:e.place, pos:e.pos, r:1.6, on:() => !FORT.watchOff && !(e.w.kind === 'path' && FORT.pathOff) && behind(e), label:() => 'Stun him', act(){ takeDown(e, false); } });
   // a strike: from behind an unaware guard it kills; from anywhere else it is a blow, and the guard turns to fight
   const prevAtk = LV.atk;
-  LV.atk = () => { if(prevAtk && prevAtk()) return true; if(!L2 || FORT.watchOff || place.key !== 'fortInside' || !player.sword || player.atkCd > 0 || player.guard) return false;
+  LV.atk = () => { if(prevAtk && prevAtk()) return true; if(!L2 || FORT.watchOff || (place.key !== 'fortInside' && place.key !== 'fortWall') || !player.sword || player.atkCd > 0 || player.guard) return false;
     const f = fwd(); let best = null, bd = 9;
-    for(const e of watch){ if(e.dead || e.w.kind === 'sentry') continue; const vx = e.pos.x - player.pos.x, vz = e.pos.z - player.pos.z, d = Math.hypot(vx, vz); if(d > 2.4 || (d > .9 && (vx*f.x + vz*f.z)/d < .3)) continue;
+    for(const e of watch){ if(e.dead || e.w.kind === 'sentry' || e.place !== place.key || (e.w.kind === 'path' && FORT.pathOff) || e.w.mode === 'aboard') continue; const vx = e.pos.x - player.pos.x, vz = e.pos.z - player.pos.z, d = Math.hypot(vx, vz); if(d > 2.4 || (d > .9 && (vx*f.x + vz*f.z)/d < .3)) continue;
       if(d < bd){ bd = d; best = e; } }
     if(!best) return false;
     if(behind(best)){ player.swing = 0; player.swingAt = performance.now()/1000; player.atkT = 0; player.atkCd = .46; player.hit = true; setTimeout(() => { if(!best.dead) takeDown(best, true); }, 140); return true; }
     if(best.w.mode !== 'alert') alert(best); return false; };
   // a bolt does what a blow does to a guard; a sentry struck cries out
-  for(const e of watch) e.onBolt = (pt, d) => { if(e.w.kind === 'sentry') return caught(); if(e.w.mode !== 'alert') alert(e); hurtMan(e, 30 + player.level*4, d.setY(0).normalize()); };
+  for(const e of watch) e.onBolt = (pt, d) => { if(e.w.kind === 'sentry') return PA.dropSentry(e); if(e.w.mode !== 'alert') alert(e); LV.hardBlow = e.w.kind === 'path'; hurtMan(e, 30 + player.level*4, d.setY(0).normalize()); LV.hardBlow = false; };   // on the path a bolt is a hard blow (L2-03, section 6)
 
   // ---- each frame
   let show = '';
   LV.tick.push(dt => {
     if(!L2) return; const off = !!FORT.watchOff;
-    for(const e of watch) e.g.visible = !off && !(e.state === 'gone' && e.w.kind !== 'sleep');
-    for(const e of watch) if(e.pool) e.pool.visible = !off;
+    for(const e of watch) e.g.visible = !off && !(e.state === 'gone' && e.w.kind !== 'sleep') && !(e.w.kind === 'path' && FORT.pathOff) && e.w.mode !== 'aboard';
+    for(const e of watch) if(e.pool){ e.pool.visible = !off && !e.dead; e.lamp.g.visible = e.pole.visible = !e.dead; }
     if(place.key === 'fortInside' && !player.crouch){ for(const c of I.cots) if(Math.abs(player.pos.x - c.x) < .95 && Math.abs(player.pos.z - c.z) < .4) player.crouch = true; }   // he cannot stand up under a cot
     // what a save brought back: the lamps as they were, and the dead marked
     for(const e of watch){ if(e.lamp && (e.lamp.gl.material === glassOn) !== e.w.lit) e.w.lit ? lampOn(e) : (e.lamp.gl.material = glassOff, e.lamp.lt.intensity = 0); if(e.w.killed) stain(e); }
     const here = place.key === 'fortWall' ? 'fortWall' : place.key === 'fortInside' ? 'fortInside' : null;
+    if(here !== 'fortWall' || Death.on){ if(PA.alarm) lose(); }
+    else { if(fort.pathVar < 0) FORT.pathSet((Math.random()*3)|0); else if(PA.applied !== fort.pathVar) applyVar(fort.pathVar, false);
+      const px = player.pos.x, pz = player.pos.z; PA.cover = W.shed.inside(px, pz) ? 'shed' : player.crouch && W.bushes.some(b => Math.hypot(px - b.x, pz - b.z) < b.r) ? 'bush' : null;
+      PA.sinceSeen = PA.saw || PA.wallSaw ? 0 : PA.sinceSeen + dt; PA.saw = false; PA.hidOK = !!PA.cover && (PA.hidOK || PA.sinceSeen > .35); }
     if(off || !here || dlg.lines || trans.on || Death.on){ if(show){ $('seen').style.display = 'none'; show = ''; } return; }
     $('seen').style.display = 'block'; show = here;   // Level 1's scenes hide the meter each frame in places without its sentries
     if(here === 'fortInside' && !fort.ambushTip && FORT.clock > 2){ fort.ambushTip = true; Guide.prompt('takedown', 6); }   // once, to every profile (9.2)
     let top = 0, seeing = false, heard = false;
-    for(const e of watch){ const w = e.w, s = e.spec; if(e.dead || (w.kind === 'sentry') !== (here === 'fortWall')) continue;
+    for(const e of watch){ const w = e.w, s = e.spec; if(e.dead || e.place !== here || (w.kind === 'path' && FORT.pathOff) || w.mode === 'aboard') continue;
+      if(w.kind === 'path' && (w.mode === 'alert' || w.mode === 'hunt')){ top = 1;
+        // alerted, he fights as Level 1's men do while he has Agrippa in sight; without it he goes to where Agrippa was last seen and looks about
+        if(w.mode === 'alert'){ if(seesPath(e, true) || e.state === 'windup' || e.state === 'recover' || e.state === 'stagger') w.ns = 0; else if((w.ns = (w.ns || 0) + dt) > .8){ w.mode = 'hunt'; w.t = 0; e.on = false; e.state = 'wait'; e.g.rotation.x = 0; } continue; }
+        if(seesPath(e, true)){ alert(e, 'called'); continue; }
+        let mv = false; w.t += dt; if(Math.hypot(PA.lkx - e.pos.x, PA.lkz - e.pos.z) > 1.3 + (e.ph % 1)){ stepTo(e, PA.lkx, PA.lkz, 2.6, dt); mv = true; } else turn(e, e.yaw + Math.sin(FORT.clock*1.3 + e.ph)*1.3, dt*2.2);
+        const A = e.parts, sw = mv ? Math.sin(w.walk || 0)*.7 : 0; e.g.rotation.y = e.yaw; A.leg1.rotation.x = sw; A['leg-1'].rotation.x = -sw; continue; }
       if(w.mode === 'alert'){ top = 1; continue; }
       // the lamp: a sentry's on its pole out over the parapet; it swings a little with his walk
       if(w.kind === 'sentry'){ const ox = Math.sin(e.yaw)*.25, sw = Math.sin((w.walk || 0)*1.3)*.08;
@@ -7150,35 +7245,39 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
         const a = wv.set(e.pos.x + ox*.5, W.walkY + 1.05, W.walkZ + W.out*.25), b = e.lamp.g.position, mid = a.clone().add(b).multiplyScalar(.5);
         e.pole.position.copy(mid); e.pole.scale.y = a.distanceTo(b); e.pole.quaternion.setFromUnitVectors(new V3(0,1,0), b.clone().sub(a).normalize());
         const lead = w.mode === 'sus' ? clamp(w.lkx - e.pos.x, -3, 3) : 0; e.pool.position.set(e.lamp.g.position.x + lead, .03, W.walkZ + W.out*3.5); e.pool.scale.setScalar(poolR(e)); }   // the pool at the wall's foot
-      const rate = w.mode === 'down' ? 0 : w.kind === 'sentry' ? senseWall(e) : senseIn(e);
+      const rate = w.mode === 'down' ? 0 : w.kind === 'sentry' ? senseWall(e) : w.kind === 'path' ? sensePath(e) : senseIn(e);
       if(rate > 0){ w.sus += rate*dt; if(w.heard) heard = true; else seeing = true; } else w.sus = Math.max(0, w.sus - dt*(w.mode === 'sus' ? .2 : .35));
-      if(w.sus >= 1){ if(w.kind === 'sentry') return caught(); alert(e); top = 1; continue; }
+      if(w.sus >= 1){ if(w.kind === 'sentry'){ w.sus = 1; alarmUp(); } else { alert(e); top = 1; continue; } }
       if(w.sus > .45 && (w.mode === 'post' || w.mode === 'back') && w.kind !== 'sleep'){ w.mode = 'sus'; w.t = 0; }
       top = Math.max(top, w.sus);
       if(e.pool){ e.pool.material.color.setHex(rate > 0 && !w.heard ? 0xff6a40 : 0xffd9a0); e.pool.material.opacity = w.lit ? (rate > 0 ? .22 : .13) : .05; }
       // movement
       let moving = false;
       if(w.mode === 'sus'){ w.t += dt; const tx = w.lkx, tz = w.kind === 'sentry' ? e.pos.z : w.lkz;
-        if(w.kind === 'beat' && !w.heard && Math.hypot(tx - e.pos.x, tz - e.pos.z) > 1.4 && w.t < 6){ stepTo(e, tx, tz, 1.1, dt); moving = true; }
+        if((w.kind === 'beat' || w.kind === 'path') && !w.heard && Math.hypot(tx - e.pos.x, tz - e.pos.z) > 1.4 && w.t < 6){ stepTo(e, tx, tz, 1.1, dt); moving = true; }
         else turn(e, w.kind === 'sentry' ? Math.PI*.5*Math.sign(tx - e.pos.x || 1) : yawTo(tx - e.pos.x, tz - e.pos.z) + Math.sin(w.t*1.4)*.7, dt*3);
-        if(w.t > 4 && w.sus < .2){ if(w.kind === 'beat' || w.kind === 'sentry'){ routeTo(e, 'back'); w.mode = 'back'; } else w.mode = 'post'; } }
+        if(w.t > 4 && w.sus < .2){ if(w.kind === 'beat' || w.kind === 'sentry' || w.kind === 'path'){ routeTo(e, 'back'); w.mode = 'back'; } else w.mode = 'post'; } }
       else if(w.mode === 'dark'){ w.t += dt; if(w.t > 2.5){ routeTo(e, 'relight'); w.mode = 'relight'; } }
       else if(w.mode === 'relight'){ moving = !walkRoute(e, s.sp, dt); if(!moving){ w.mode = 'lighting'; w.t = 0; } }
       else if(w.mode === 'lighting'){ w.t += dt; if(w.t > 4){ lampOn(e); routeTo(e, 'back'); w.mode = 'back'; } }
       else if(w.mode === 'back'){ moving = !walkRoute(e, s.sp, dt); if(!moving){ w.mode = 'post'; w.wait = 1; } }
       else if(w.mode === 'post'){
-        if(w.kind === 'beat' || w.kind === 'sentry'){ if(w.wait > 0){ w.wait -= dt; turn(e, e.yaw + Math.sin(FORT.clock*1.7 + s.sp*9)*.6, dt*1.2); }
-          else { const pts = w.kind === 'sentry' ? s.xs.map(x => [WX + x, W.walkZ]) : s.path.map(q => [X + q[0], q[1]]), q = pts[w.i];
+        if(s.follow && byId[s.follow] && !byId[s.follow].dead){ const Ld = byId[s.follow], tx = Ld.pos.x - Math.sin(Ld.yaw)*1.2, tz = Ld.pos.z - Math.cos(Ld.yaw)*1.2;   // the second man of the pair keeps at the lantern's heels
+          if(Math.hypot(tx - e.pos.x, tz - e.pos.z) > .3){ stepTo(e, tx, tz, s.sp*1.2, dt); moving = true; } else turn(e, Ld.yaw + Math.sin(FORT.clock*.9)*.8, dt*1.5); }
+        else if(w.kind === 'beat' || w.kind === 'sentry' || w.kind === 'path'){ if(w.wait > 0){ w.wait -= dt; turn(e, e.yaw + Math.sin(FORT.clock*1.7 + s.sp*9)*.6, dt*1.2); }
+          else { const pts = w.kind === 'sentry' ? s.xs.map(x => [WX + x, W.walkZ]) : s.path.map(q => [(w.kind === 'path' ? WX : X) + q[0], q[1]]), q = pts[Math.min(w.i, pts.length - 1)];
             if(stepTo(e, q[0], q[1], s.sp, dt)){ if(s.loop) w.i = (w.i + 1) % pts.length; else { if(w.i + w.dir < 0 || w.i + w.dir >= pts.length) w.dir = -w.dir; w.i += w.dir; } w.wait = w.kind === 'sentry' ? 2 + (w.i % 2) : .9 + (w.i % 2)*.9; } else moving = true; } }
         else if(w.kind === 'dice'){ e.yaw = s.yaw + Math.sin(FORT.clock*.6 + (s.id === 'd1' ? 0 : 2))*.5; } }
       // pose
       const A = e.parts, sw = moving ? Math.sin(w.walk || 0)*.6 : 0; e.g.rotation.y = e.yaw;
       if(w.kind === 'sleep'){ const c = I.cots[s.cot]; if(fort.loud && s.id === 's1'){ e.pos.set(c.x, 0, c.z + .8); e.g.rotation.set(0, e.yaw, 0); } else { e.pos.set(c.x + .85, .62, c.z); e.g.rotation.set(-Math.PI/2, 0, Math.PI/2); } }
       else if(w.kind === 'dice'){ e.pos.y = -.32; A.leg1.rotation.x = A['leg-1'].rotation.x = -1.45; A.arm1.rotation.x = -.9 + Math.max(0, Math.sin(FORT.clock*2.3 + s.yaw))*.4; A['arm-1'].rotation.x = -.6; }
-      else { A.leg1.rotation.x = sw; A['leg-1'].rotation.x = -sw; if(w.kind === 'sentry') e.pos.y = W.walkY + Math.abs(Math.sin(w.walk || 0))*s.bob; if(w.kind === 'beat') A.arm1.rotation.x = -.5; }
+      else { A.leg1.rotation.x = sw; A['leg-1'].rotation.x = -sw; if(w.kind === 'sentry') e.pos.y = W.walkY + Math.abs(Math.sin(w.walk || 0))*s.bob; if(w.kind === 'beat' || e.lamp && w.kind === 'path') A.arm1.rotation.x = -.5; }
     }
     // a sleeper the loud water woke is up, and watching: he counts as an idle man by his cot
     for(const e of watch) if(e.w.kind === 'sleep' && fort.loud && e.spec.id === 's1' && !e.dead && e.w.mode !== 'alert'){ e.w.kind = 'idle'; e.spec = Object.assign({}, e.spec, { kind:'idle', at:[I.cots[1].x - X, I.cots[1].z + .8], yaw:Math.PI }); }
+    // the alarm runs out when nobody has had him in sight for four seconds, or nobody is left to look
+    if(here === 'fortWall' && PA.alarm){ if(PA.saw || PA.wallSaw) PA.unseen = 0; else PA.unseen += dt; if(PA.unseen >= 4) lose(); else top = 1; }
     $('seenB').style.width = Math.min(100, top*100) + '%'; $('seenT').textContent = top <= 0 ? (player.crouch ? 'Unseen · crouched' : 'Unseen') : seeing || top >= 1 ? 'A lantern turns your way' : 'They are listening';
   });
 }
@@ -7820,13 +7919,14 @@ build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, VS = F
     for(let k=0;k<150;k++){ const x = rr(-34, 34); tuft(straw, X + x, k % 3 ? rr(6.2, 6.8) : pathZ(x) + (R() < .5 ? -1 : 1)*rr(1.3, 1.9), rr(.8, 1.5)); }
     for(let k=0;k<260;k++){ const x = rr(-80, 80), z = -rr(7, 30); tuft(strawH, X + x, z, rr(.9, 1.8)); }
     for(let k=0;k<26;k++){ const x = rr(-34, 34), s = rr(.12, .3); st.add(K.stoneG, X + x, s*.3, k % 2 ? rr(6.1, 6.7) : pathZ(x) + (R() < .5 ? -1 : 1)*rr(1.4, 2.2), R()*3, R()*3, R()*3, s*1.3, s*.7, s); }
-    for(let k=0;k<70;k++){ const x = rr(-90, 90), z = -rr(7.2, 40), s = rr(.2, .9); stH.add(K.stoneG, X + x, s*.25 + Math.max(0, -z - 7)*.055, z, R()*3, R()*3, R()*3, s*1.4, s*.7, s); }
+    for(let k=0;k<70;k++){ const x = rr(-90, 90), z = -rr(7.2, 40), s = rr(.2, .9); stH.add(K.stoneG, X + x, s*.25 + Math.max(0, -z - 28)*.055, z, R()*3, R()*3, R()*3, s*1.4, s*.7, s); }
     sc.done(true); ivy.done(false); straw.done(false); strawH.done(false); st.done(true); stH.done(false); }
 
   // ---- the country to the north: the ground rising from the strip's edge, bright by the road and dark under the trees
-  const land = (x, z) => { const d = Math.max(0, -z - 7); return d*.055 + (fbm(x/40 + 3, z/40 + 3, 0, 3) - .45)*Math.min(10, d*.13); };
-  { const xs = [], zs = [-7, -9, -12, -16, -22, -30, -40, -55, -75, -100, -130, -165, -205], P = [], U = [], C = [], I = []; for(let x = -230; x <= 230; x += 10) xs.push(x);
-    for(const z of zs) for(const x of xs){ P.push(X + x, land(x, z), z); U.push(x/5, z/5); const c = 1 - .97*sm(-18, -52, z); C.push(c, c, c); }
+  const land = (x, z) => { const d = Math.max(0, -z - 28);   // level as far as the forest a man can walk in goes (799k), rising behind it
+    return d*.055 + (fbm(x/40 + 3, z/40 + 3, 0, 3) - .45)*Math.min(10, d*.13); };
+  { const xs = [], zs = [-7, -16, -24, -28, -30, -33, -38, -46, -58, -75, -100, -130, -165, -205], P = [], U = [], C = [], I = []; for(let x = -230; x <= 230; x += 10) xs.push(x);
+    for(const z of zs) for(const x of xs){ P.push(X + x, land(x, z), z); U.push(x/5, z/5); const c = 1 - .97*sm(-30, -62, z); C.push(c, c, c); }
     for(let j=0;j<zs.length-1;j++) for(let i=0;i<xs.length-1;i++){ const a = j*xs.length + i, b = a + xs.length; I.push(a, a+1, b, b, a+1, b+1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
     const m = new THREE.Mesh(g, lam(groundT(1, 1), { vertexColors:true })); m.material.map.wrapS = THREE.RepeatWrapping; m.receiveShadow = true; root.add(m); pl.hide.push(m); W.land = m; }
@@ -7835,13 +7935,13 @@ build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, VS = F
   const perch = [];
   { const lv = K.heap(K.cypM, true), oak = K.heap(K.greenM, true), tk = K.heap(K.oakD, true), lvN = K.heap(K.cypM, true), oakN = K.heap(K.greenM, true), tkN = K.heap(K.oakD, true), farT = K.heap(VS.darkM, true), octG = new THREE.OctahedronGeometry(1, 0);
     const big = [[25, -10.2, 1], [-9, -11.6, 1.12]], clearOf = (x, z, d) => big.every(([bx, bz]) => Math.hypot(x - bx, z - bz) > d);
-    for(const [x, z, s] of pines){ const k = R() < .5 ? 1 : R() < .5 ? 0 : 2; if(!clearOf(x - X, z, 5)) continue; K.tree(k === 2 ? oak : lv, tk, k, x, land(x - X, z) - .1, z, s*1.25); if(k === 1) perch.push(new V3(x, land(x - X, z) + 6.3*s*1.25, z)); }
-    let n = 0, nn = 0; for(let k=0; k<5000 && n<620; k++){ const x = rr(-225, 225), z = -8.5 - Math.pow(R(), 1.7)*190; if(!clearOf(x, z, 6.5)) continue; const near = z > -42 && Math.abs(x) < 75 && nn < 170, kind = R() < .3 ? 0 : R() < .6 ? 1 : 2, s = rr(1, 1.7)*(1 + -z/300), y = land(x, z) - .15;
-      if(near) nn++; K.tree(near ? (kind === 2 ? oakN : lvN) : farT, near || z > -80 ? tkN : null, kind, X + x, y, z, s, !near, near ? undefined : octG); n++; if(near && kind === 1 && z > -24 && R() < .4) perch.push(new V3(X + x, y + 6.3*s, z)); }
+    for(const [x, z, s] of []){ const k = R() < .5 ? 1 : R() < .5 ? 0 : 2; if(!clearOf(x - X, z, 5)) continue; K.tree(k === 2 ? oak : lv, tk, k, x, land(x - X, z) - .1, z, s*1.25); if(k === 1) perch.push(new V3(x, land(x - X, z) + 6.3*s*1.25, z)); }
+    let n = 0, nn = 0; for(let k=0; k<5000 && n<620; k++){ const x = rr(-225, 225), z = -28.5 - Math.pow(R(), 1.7)*172; if(!clearOf(x, z, 6.5)) continue; const near = z > -60 && Math.abs(x) < 75 && nn < 170, kind = R() < .3 ? 0 : R() < .6 ? 1 : 2, s = rr(1, 1.7)*(1 + -z/300), y = land(x, z) - .15;
+      if(near) nn++; K.tree(near ? (kind === 2 ? oakN : lvN) : farT, near || z > -80 ? tkN : null, kind, X + x, y, z, s, !near, near ? undefined : octG); n++; if(near && kind === 1 && z > -44 && R() < .4) perch.push(new V3(X + x, y + 6.3*s, z)); }
     // a great tree: a leaning, thickening trunk of several lengths, roots spread at its foot, four or five boughs, each ending in a mass of leaf
     const limbG = new THREE.CylinderGeometry(.72, 1, 1, 8), up = new V3(0, 1, 0), q = new THREE.Quaternion(), e = new THREE.Euler(), bark = K.heap(K.oakD, true), crown = K.heap(K.greenM, true);
     const limb = (a, b, r) => { const d = b.clone().sub(a), l = d.length(); q.setFromUnitVectors(up, d.normalize()); e.setFromQuaternion(q); bark.add(limbG, (a.x + b.x)/2, (a.y + b.y)/2, (a.z + b.z)/2, e.x, e.y, e.z, r, l*1.06, r); };
-    for(const [bx, bz, s] of big){ const lean = R()*6.283, p = new V3(X + bx, -.3, bz), sp = [p.clone()]; let r = 1.25*s;
+    for(const [bx, bz, s] of big){ collide(X + bx - .95*s, bz - .95*s, X + bx + .95*s, bz + .95*s); const lean = R()*6.283, p = new V3(X + bx, -.3, bz), sp = [p.clone()]; let r = 1.25*s;
       for(let k=0;k<5;k++){ const nx = p.clone().add(new V3(Math.cos(lean + k*.5)*.5*s, 1.35*s, Math.sin(lean + k*.5)*.5*s)); limb(p, nx, r); p.copy(nx); sp.push(p.clone()); r *= .86; }
       for(let k=0;k<7;k++){ const a = k/7*6.283 + R()*.5, f = sp[0].clone().add(new V3(0, .5, 0)), t = f.clone().add(new V3(Math.cos(a)*rr(2, 3.2)*s, -.7, Math.sin(a)*rr(2, 3.2)*s)); limb(f, t, .42*s); }
       const nb = 5; for(let k=0;k<nb;k++){ const a = k/nb*6.283 + R()*.7 + (k === 0 ? 0 : 0), from = sp[3 + (k % 2)], len = rr(4.5, 7)*s, mid = from.clone().add(new V3(Math.cos(a)*len*.5, rr(1.4, 2.4)*s, Math.sin(a)*len*.5)), end = from.clone().add(new V3(Math.cos(a)*len, rr(2, 3.6)*s, Math.sin(a)*len));
@@ -7896,7 +7996,7 @@ build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, VS = F
     'fort-02': [[SEB, `The Castilian does not like you.`], [AGR, `He does not like being told to wait. No soldier does.`], [SEB, `He was not looking at you like a soldier. He was counting.`]],
     'fort-03': [[RUPRECHT, `The pair from Cologne. Late, and alive. Which of you is the one who reads?`], [AGR, `I am.`], [RUPRECHT, `Then this is yours before it is anyone's. First one off your pattern. Those mountain smiths can file, I'll give them that.`],
       [RUPRECHT, `Now show me the sword. Hm. Cologne work. Honest, and too light for you.`], [AGR, `It has served.`], [RUPRECHT, `Against men on foot. Wait until one comes at you on a horse. Then come and talk to me about light.`]],
-    'quarry-02': [[RUPRECHT, `Foot in the stirrup. Draw. Lay the bolt. Now the skin. Don't snatch at it.`]],
+    'quarry-02': [[RUPRECHT, `Claws over the string. Wind till the nut takes it. Lay the bolt. Now the skin. Don't snatch at it.`]],
     'fort-04': [[RUPRECHT, `You think before you loose. Most men loose and then think. Keep the bow. Bring it back or bring me its price.`]],
     'quarry-03': [[SEB, `Forty-one days. I counted them on the saddle.`], [AGR, `Götz went by sea, with his officers and the old soldiers. We had a horse each and a date.`], [SEB, `And a rope if we missed it. "Deserters, to be hunted." They read it out twice in case we were slow.`],
       [AGR, `We were not slow.`], [SEB, `You were not slow. I was following the man who could read the milestones.`]],
@@ -8010,6 +8110,341 @@ build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, VS = F
     if(wager.paid && free){ wager.paid = false; play('quarry-16w', [P.ruprecht], () => { fort.wager = 2; if(!fort.string){ fort.string = true; fort.bolts += 6; } }); }
     if(wager.rest){ SW.vel *= Math.exp(-1.6*dt); SW.ang *= Math.exp(-1.6*dt); if(Math.abs(SW.ang) < .003 && Math.abs(SW.vel) < .003){ SW.ang = SW.vel = 0; SW.g.rotation.x = 0; wager.rest = false; } } });
 }
+/* ================= Level 2, Act I: under the wall, the ground for the fight for the path (brief L2-03, stage 1: the space) =================
+   The strip is widened 20 m away from the wall to take a forest a man can walk in. Coordinates are the turned ones (799i): the wall south (+z), the path at about z = -2.6,
+   the forest from z = -7 to z = -26. Nothing on the wall's side of the path has moved.
+     the forest    two dense groves, east and west, with a thinner gap between. A trunk is solid: it stops a man, a sight line and (stage 3) a bolt. W.trunks
+     bushes        clumps a man can walk into and crouch in. They stop nothing; what they hide is stage 2's. W.bushes
+     the shed      in the gap, 6 by 4.5. Two window slits face the path and the wall; the door is at the back, out of the wall's sight (Matt, 25 Dec). Inside, a shelf with one empty place (the item is Matt's to name). W.shed
+     path torches  three, lit, on iron poles on the forest side of the road, unevenly spaced. W.ptorch (their pools are stage 2's and 3's)
+     the view      under the trees is a first-person place (Matt, 25 Dec): crossing the forest's edge turns the view to first person and V does nothing until he is out again.
+                   So the canopy is drawn in first person only. Overhead, from the path, the forest shows as its trunks, its bushes and the shed.
+   No guard, rule or word is changed here. */
+build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, V3 = THREE.Vector3, L2 = LEVEL.key === 'valencia';
+  let s = 9173; const R = () => (s = (s*16807)%2147483647)/2147483647, rr = (a, b) => a + R()*(b - a);
+  const EDGE = -7, DEEP = -26.4; pl.bounds[2] = DEEP; W.forest = { edge:EDGE, deep:DEEP };
+
+  // ---- the shed, in the gap. Walls with a doorway and a slit in the face toward the path
+  const SH = { x0:X - 2, x1:X + 4, z0:-16, z1:-11.5, h:2.3, door:[X + 1.9, X + 2.9], slits:[[X - 1.05, X - .45], [X + 2.3, X + 2.9]] };
+  { const wd = K.oakD, t = .16, { x0, x1, z0, z1, h } = SH, wall = (ax, az, bx, bz, y0 = 0, y1 = h, solid = true) => { box(Math.abs(bx - ax) + (ax === bx ? t : 0), y1 - y0, Math.abs(bz - az) + (az === bz ? t : 0), wd, (ax + bx)/2, (y0 + y1)/2, (az + bz)/2, root);
+      if(solid) collide(Math.min(ax, bx) - t/2, Math.min(az, bz) - t/2, Math.max(ax, bx) + t/2, Math.max(az, bz) + t/2); };
+    wall(x0, z0, x0, z1); wall(x1, z0, x1, z1); wall(x0, z0, SH.door[0], z0); wall(SH.door[1], z0, x1, z0); wall(SH.door[0], z0, SH.door[1], z0, 1.95, h, false);   // sides; the back, either side of the door; its lintel
+    { const [a, b] = SH.slits; wall(x0, z1, a[0], z1); wall(a[1], z1, b[0], z1); wall(b[1], z1, x1, z1);                                                    // the front, between and beside the slits
+      for(const q of SH.slits){ wall(q[0], z1, q[1], z1, 0, .85); pl.cols[pl.cols.length - 1].gap = [.85, 2]; wall(q[0], z1, q[1], z1, 2, h, false); } }   // a tall slit: a bolt goes through it, a man does not                                            // under and over each
+    const roof = box(x1 - x0 + .7, .1, z1 - z0 + .7, K.oak, (x0 + x1)/2, h + .25, (z0 + z1)/2, root); roof.rotation.x = -.14;
+    box(x1 - x0, .02, z1 - z0, L(0x3a3024), (x0 + x1)/2, .011, (z0 + z1)/2, root, false);                         // a trodden floor
+    box(.34, .05, 1.5, K.oak, x0 + .26, 1.15, z0 + 2.2, root); for(const dz of [1.55, 2.85]) box(.3, .3, .05, wd, x0 + .24, 1, z0 + dz, root, false);   // the shelf, on the west wall
+    box(.5, .4, .4, wd, x0 + .5, .2, z0 + .5, root); cyl(.24, .24, .6, K.oak, x1 - .5, .3, z1 - .5, root, 8);                                         // a box and a cask
+    SH.shelf = new V3(x0 + .9, 0, z0 + 2.2); SH.inside = (x, z) => x > x0 && x < x1 && z > z0 && z < z1; SH.doorAt = new V3((SH.door[0] + SH.door[1])/2, 0, z0); SH.slitAt = SH.slits.map(q => new V3((q[0] + q[1])/2, 1.42, z1));
+    for(const c of pl.cols) if(c.x1 - c.x0 > 60 && c.z0 > 6 && c.z1 < 11) c.shotTop = W.walkY;   // the fort wall stops a bolt up to its walk; a man on the walk stands above it
+    interactables.push({ place:pl.key, pos:new V3(SH.doorAt.x, 0, z0 - .9), r:1.3, on:() => !SH.inside(player.pos.x, player.pos.z), label:() => 'Hide in the shed', act(){ player.pos.set(SH.doorAt.x, 0, z0 + 1); } });
+    /* the key to the outflow (Matt, 27 Dec): the grate over the outflow is locked; its key is in a small box on this shelf, which he breaks open. fort.boxOpen, fort.drainKey.
+       The words on screen here are placeholders of Claude's. */
+    const kb = new THREE.Group(); kb.position.set(x0 + .28, 1.175, z0 + 2.2); root.add(kb); box(.2, .12, .28, wd, 0, .06, 0, kb, false); const lid = box(.22, .03, .3, K.oak, 0, .135, 0, kb, false); box(.03, .05, .05, M.iron, .11, .09, 0, kb, false); SH.box = kb; SH.lid = lid;
+    interactables.push({ place:pl.key, pos:SH.shelf, r:1.1, on:() => !fort.boxOpen, label:() => 'Break open the box', act(){ fort.boxOpen = fort.drainKey = true; FORT.sfx('boxBreak'); toast('In the box: an iron key.', 2600); } });
+    W.shed = SH; }
+  { const sx = X + 35 - 70*2/3, bars = new THREE.Group(); root.add(bars); for(let i = 0; i < 6; i++) box(.045, 1.3, .045, M.iron, sx - .6 + i*.24, .67, 6.66, bars, false); box(1.4, .05, .05, M.iron, sx, .45, 6.66, bars, false); box(1.4, .05, .05, M.iron, sx, 1.05, 6.66, bars, false); W.grate = bars;
+    const d = interactables.find(i => i.place === pl.key && i.label && i.label() === 'Crawl into the outflow');
+    if(d && LEVEL.key === 'valencia'){ const go = d.act; d.label = () => fort.drainOpen ? 'Crawl into the outflow' : fort.drainKey ? 'Unlock the grate' : 'A grate over the outflow, locked';
+      d.act = () => { if(fort.drainOpen) return go(); if(fort.drainKey){ fort.drainOpen = true; toast('The key turns. The grate swings in.', 2400); } else toast('It wants a key.', 1800); }; }
+    if(LEVEL.key === 'valencia') LV.tick.push(() => { if(place !== pl) return; const lid = W.shed.lid; bars.visible = !fort.drainOpen; lid.rotation.z = fort.boxOpen ? .9 : 0; lid.position.set(fort.boxOpen ? -.12 : 0, fort.boxOpen ? .2 : .135, 0); }); }
+
+  // ---- trees and bushes. Each grove is filled by trial: a tree goes where it is clear of the others, the great trees, the shed and the way to its door
+  const big = [[25, -10.2, 1.3], [-9, -11.6, 1.4]], trunks = W.trunks = [], bushes = W.bushes = [];
+  const lv = K.heap(K.cypM, true), oak = K.heap(K.greenM, true), tk = K.heap(K.oakD), bs = K.heap(K.greenM), bsD = K.heap(K.cypM);
+  const free = (x, z, d) => trunks.every(t => Math.hypot(t.x - X - x, t.z - z) > d) && big.every(([bx, bz, br]) => Math.hypot(bx - x, bz - z) > br + d*.8) && !(x > -3.8 && x < 5.8 && z > -19.5 && z < -9.8);
+  const plant = (x, z) => { const kind = R() < .55 ? 1 : 2, sc = rr(1.15, 1.6), r = .26*sc; K.tree(kind === 2 ? oak : lv, tk, kind, X + x, -.05, z, sc); collide(X + x - r, z - r, X + x + r, z + r); trunks.push({ x:X + x, z, r }); };
+  const grove = (x0, x1, n, gap) => { for(let k = 0, got = 0; k < 900 && got < n; k++){ const x = rr(x0, x1), z = rr(DEEP + .9, EDGE - .6); if(free(x, z, gap)){ plant(x, z); got++; } } };
+  grove(9, 33, 26, 2.7); grove(-33.5, -7, 28, 2.7); grove(-7, 9, 4, 4.2);
+  for(const [bx, bz, br] of big) trunks.push({ x:X + bx, z:bz, r:br*.75 });
+  const bush = (x, z, r) => { if(!free(x, z, r*.6 + .3)) return; bushes.push({ x:X + x, z, r }); const n = 6 + (r*4|0);
+    for(let k=0;k<n;k++){ const a = R()*6.283, d = Math.sqrt(R())*r*.8; (k % 3 ? bs : bsD).add(K.leafG, X + x + Math.cos(a)*d, rr(.35, .85), z + Math.sin(a)*d, R()*3, R()*6, 0, rr(.55, .9), rr(.5, .75), rr(.55, .9)); } };
+  for(const [x0, x1, n] of [[9, 33, 9], [-33.5, -7, 10], [-7, 9, 3]]) for(let k=0;k<n;k++) bush(rr(x0, x1), rr(DEEP + 1.5, EDGE - 1.5), rr(1, 1.7));
+  for(const x of [29, 22.5, 13, 6.5, -4.5, -13, -19.5, -27]) bush(x + rr(-1, 1), EDGE + rr(-.5, .3), rr(.9, 1.3));   // along the forest's edge, where he steps off the road
+  lv.done(true); oak.done(true); tk.done(true); bs.done(true); bsD.done(true);
+
+  // ---- three torches on poles on the forest side of the road, burning
+  const pathZ = x => -(2.6 + Math.sin(x*.21)*.9);
+  W.ptorch = [19, 3.5, -21].map(x => { const z = pathZ(x) - 1.75, g = new THREE.Group(); g.position.set(X + x, 0, z); root.add(g);
+    cyl(.045, .06, 2.5, M.iron, 0, 1.25, 0, g, 6); cyl(.12, .16, .08, M.iron, 0, .04, 0, g, 6);
+    const bk = new THREE.Mesh(new THREE.CylinderGeometry(.2, .12, .3, 8, 1, true), new THREE.MeshLambertMaterial({color:0x26221e, side:THREE.DoubleSide})); bk.position.y = 2.62; g.add(bk);
+    collide(X + x - .12, z - .12, X + x + .12, z + .12); fire(X + x, 2.85, z, 15, 0xff9a50, .55); return { x:X + x, y:2.85, z, r:4.5 }; });
+
+  // ---- under the trees he sees through his own eyes
+  let forced = false; const under = () => place === pl && player.pos.z < EDGE + .2;
+  if(L2) LV.key.push(e => e.code === 'KeyV' && under());
+  if(L2) LV.tick.push(() => { if(place !== pl || trans.on) return;
+    if(under()){ if(view === 'iso'){ toggleView(); forced = true; } } else if(forced && player.pos.z > EDGE + .8){ forced = false; if(view === 'fp') toggleView(); } });
+});
+/* ================= Level 2, Act I: under the wall, the sentries' crossbows (brief L2-03, stage 3) =================
+   Unaware, the three sentries are as they were (799b). With the alarm up each is a crossbowman:
+     he shoots    at Agrippa when he can see him: in a lit pool (a lamp's or a torch's), or on open ground within 25 m. Not into a bush, not behind a trunk, not into the shed.
+     announced    he stops, shoulders the bow (his arms come up, a glint at his shoulder), calls (FORT.SOUNDS.sentryCall), and about a second later the bolt comes.
+                  It is aimed where Agrippa stood a quarter of a second before it leaves: a sidestep clears it. A trunk or the shed stops it. A guard raised in time turns it.
+     five seconds between his shots. A hit is 22, as a strong blow (Konrad's are 17 to 20): one sentry is survivable in the open, two are not for long.
+     dropped      a bolt of Agrippa's that strikes him puts him down behind the parapet: wounded, alive, out for the night, counted in fort.stuns. His lamp goes with him.
+                  Mine, not the brief's: dropping a sentry who has not seen him does not itself raise the alarm.
+   Leaves: a bolt from the wall that passes through a crown brings down a scatter of leaves, and now and then a small branch, where it went. No harm; it shows where the last bolt came.
+   Sebastian is not shot at: he has no health to lose (Matt, 25 Dec). The Sigil cannot reach a man on the wall (engine: a man standing a post is not hurt by it). */
+{ const L2 = LEVEL.key === 'valencia', W = FORT.w, PA = FORT.path, V3 = THREE.Vector3, X = VWX, grp = places.fortWall.group;
+  const RANGE = 25, GAP = 5, AIM = 1, HURT = 22, SPEED = 46, EYE = 1.45;
+  const sentries = FORT.watch.filter(e => e.w.kind === 'sentry');
+  // a line from the wall to a point on the ground: does a trunk or the shed stand in it?
+  const segPt = (ax, az, bx, bz, px, pz) => { const dx = bx - ax, dz = bz - az, l = dx*dx + dz*dz || 1, t = clamp(((px - ax)*dx + (pz - az)*dz)/l, 0, 1); return [Math.hypot(ax + dx*t - px, az + dz*t - pz), t]; };
+  const covered = (ax, az, bx, bz) => { for(const t of W.trunks){ const [d, k] = segPt(ax, az, bx, bz, t.x, t.z); if(d < t.r && k > .02 && k < .98) return true; }
+    const S = W.shed, n = Math.ceil(Math.hypot(bx - ax, bz - az)/.4); for(let i = 1; i < n; i++){ const x = ax + (bx - ax)*i/n, z = az + (bz - az)*i/n; if(S.inside(x, z)) return true; } return false; };
+  const wallZ = 7.0, from = e => new V3(e.pos.x, W.walkY + EYE, wallZ);
+  const sees = e => { if(e.dead || (PA.cover && PA.hidOK) || W.shed.inside(player.pos.x, player.pos.z)) return false;
+    const d = Math.hypot(player.pos.x - e.pos.x, player.pos.z - wallZ); if(!(d < RANGE || PA.inPool())) return false; if(d > 60) return false;
+    return !covered(e.pos.x, wallZ, player.pos.x, player.pos.z); };
+  PA.wallSees = sees;
+  PA.dropSentry = e => { if(e.dead) return; e.dead = true; e.state = 'gone'; e.w.mode = 'down'; e.w.aim = 0; e.w.lit = false; e.lamp.lt.intensity = 0; fort.stuns++; e.glint.visible = false; };
+
+  // each sentry: a glint at his shoulder while he aims
+  for(const e of sentries){ e.glint = new THREE.Mesh(new THREE.OctahedronGeometry(.09, 0), glow(0xfff0c8)); e.glint.visible = false; grp.add(e.glint); noHatch.push(e.glint); }
+
+  // ---- bolts in the air, and the ones that have stuck
+  const boltM = L(0x1c1814), bolts = [], bG = new THREE.BoxGeometry(.025, .025, .5);
+  const stop = (b, wood) => { b.stuck = 7; if(wood) FORT.sfx('boltWood'); };
+  // ---- leaves: a small pool of scraps and three twigs, drawn only while they fall
+  const leafM = new THREE.MeshLambertMaterial({color:0x2c3a22, side:THREE.DoubleSide}), twigM = L(0x3a2c1e), scraps = [], twigs = [];
+  for(let i=0;i<44;i++){ const m = new THREE.Mesh(new THREE.PlaneGeometry(.16, .09), leafM); m.visible = false; m.castShadow = false; grp.add(m); scraps.push({ m, t:0 }); }
+  for(let i=0;i<3;i++){ const m = new THREE.Mesh(new THREE.CylinderGeometry(.02, .035, .9, 5), twigM); m.visible = false; grp.add(m); twigs.push({ m, t:0 }); }
+  const shed = (x, y, z) => { let n = 8 + (Math.random()*6|0); for(const s of scraps){ if(n <= 0) break; if(s.t > 0) continue; n--; s.t = 1.3 + Math.random()*1; s.life = s.t; s.m.visible = true; s.m.position.set(x + (Math.random() - .5)*2.4, y + (Math.random() - .5)*1.2, z + (Math.random() - .5)*2.4); s.ph = Math.random()*6; s.vy = .6 + Math.random()*.5; }
+    FORT.sfx('leaves'); if(Math.random() < .3){ const t = twigs.find(t => t.t <= 0); if(t){ t.t = 7; t.m.visible = true; t.m.position.set(x, y, z); t.m.rotation.set(Math.random()*3, 0, Math.random()*3); t.vy = 0; } } };
+  PA.leaves = shed; PA.bolts = bolts;
+  const loose = (e, at) => { const p = from(e), d = at.clone().sub(p); d.x += (Math.random() - .5)*.5; d.z += (Math.random() - .5)*.5; d.normalize();
+    const m = new THREE.Mesh(bG, boltM); m.castShadow = false; grp.add(m); bolts.push({ m, p, d, stuck:0, life:2, crown:false, passed:false });
+    if(!fort.coverTip){ fort.coverTip = true; Guide.prompt('cover', 8); } };
+  PA.looseAt = loose;
+
+  if(L2) LV.tick.push((dt, time) => { if(place.key !== 'fortWall' || FORT.watchOff) return; const live = !dlg.lines && !trans.on && !Death.on;
+    // ---- the crossbowmen
+    PA.wallSaw = false; let k = 0; for(const e of sentries){ k++; const w = e.w, A = e.parts; if(e.dead){ e.glint.visible = false; continue; }
+      const can = live && PA.alarm && (w.mode === 'post' || w.mode === 'sus' || w.mode === 'back') && sees(e); if(can) PA.wallSaw = true;
+      if(!PA.alarm){ w.cd = 1.2 + k*1.3; w.aim = 0; }
+      w.cd = Math.max(0, (w.cd === undefined ? 1.2 + k*1.3 : w.cd) - dt);
+      if(!(w.aim > 0)){ if(can && w.cd <= 0){ w.aim = AIM; w.tx = player.pos.x; w.tz = player.pos.z; w.locked = false; FORT.sfx('sentryCall'); } }
+      else { w.aim -= dt; w.wait = Math.max(w.wait || 0, .4); e.yaw = Math.atan2(player.pos.x - e.pos.x, player.pos.z - e.pos.z); e.g.rotation.y = e.yaw;
+        if(!w.locked && w.aim <= .25){ w.locked = true; w.tx = player.pos.x; w.tz = player.pos.z; }
+        if(w.aim <= 0){ w.aim = 0; w.cd = GAP; if(live && PA.alarm) loose(e, new V3(w.tx, 1.05 - .4*player.cr, w.tz)); } }
+      const up = w.aim > 0 ? 1 : 0; A.arm1.rotation.x += (-1.5*up - A.arm1.rotation.x)*Math.min(1, dt*10); A['arm-1'].rotation.x += (-1.5*up - A['arm-1'].rotation.x)*Math.min(1, dt*10);
+      e.glint.visible = w.aim > 0; if(w.aim > 0){ e.glint.position.set(e.pos.x, W.walkY + 1.5, wallZ + .1); e.glint.scale.setScalar(.7 + .6*Math.abs(Math.sin(time*14))); } }
+    // ---- their bolts
+    for(let i = bolts.length - 1; i >= 0; i--){ const b = bolts[i];
+      if(b.stuck){ b.stuck -= dt; if(b.stuck <= 0){ grp.remove(b.m); bolts.splice(i, 1); } continue; }
+      b.life -= dt; const step = SPEED*dt, n = Math.max(1, Math.ceil(step/.25)); let hit = false;
+      for(let j = 0; j < n && !hit; j++){ b.p.addScaledVector(b.d, step/n); const p = b.p;
+        if(p.y <= .03){ p.y = .03; stop(b, false); hit = true; break; }
+        // a crown: leaves come down where it went through. A trunk: it stops
+        for(const t of W.trunks){ const d = Math.hypot(p.x - t.x, p.z - t.z); if(d < t.r && p.y < 6.5){ stop(b, true); hit = true; break; } if(!b.crown && d < 2.2 && p.y > 3.6 && p.y < 8){ b.crown = true; shed(p.x, p.y, p.z); } }
+        if(hit) break;
+        if(p.y < 2.5 && W.shed.inside(p.x, p.z) || p.y < 2.5 && Math.abs(p.z - (p.z < -13.7 ? W.shed.z0 : W.shed.z1)) < .14 && p.x > W.shed.x0 - .1 && p.x < W.shed.x1 + .1){ stop(b, true); hit = true; break; }
+        const dx = p.x - player.pos.x, dz = p.z - player.pos.z, top = player.pos.y + 1.8 - .7*player.cr;
+        if(live && Math.hypot(dx, dz) < .42 && p.y > player.pos.y && p.y < top){ hit = true; grp.remove(b.m); bolts.splice(i, 1);
+          if(player.guard && (player.guardT < .32 || (FORT.left && FORT.left() === 'rodela'))) toast('Turned aside.', 900); else hurtPlayer(HURT); break; }
+        if(!b.passed && Math.hypot(dx, dz) < 1.6 && p.y < 3){ b.passed = true; FORT.sfx('boltPass'); } }
+      if(hit) { if(bolts[i] === b){ b.m.position.copy(b.p); b.m.lookAt(b.p.clone().add(b.d)); } continue; }
+      if(b.life <= 0){ grp.remove(b.m); bolts.splice(i, 1); continue; }
+      b.m.position.copy(b.p); b.m.lookAt(b.p.clone().add(b.d)); }
+    // ---- leaves and twigs coming down
+    for(const s of scraps) if(s.t > 0){ s.t -= dt; const m = s.m; m.position.y -= s.vy*dt*(1 + (s.life - s.t)); m.position.x += Math.sin(time*5 + s.ph)*dt*.5; m.rotation.x += dt*4; m.rotation.z = Math.sin(time*6 + s.ph); if(s.t <= 0 || m.position.y < .02) { s.t = 0; m.visible = false; } }
+    for(const t of twigs) if(t.t > 0){ t.t -= dt; if(t.m.position.y > .05){ t.vy += 9*dt; t.m.position.y -= t.vy*dt; t.m.rotation.x += dt*3; if(t.m.position.y <= .05){ t.m.position.y = .05; t.m.rotation.x = Math.PI/2; FORT.sfx('boltWood'); } } if(t.t <= 0) t.m.visible = false; }
+  });
+}
+/* ================= Level 2, Act I: under the wall, the bell, the runner and the wagon (brief L2-03, stage 4) =================
+   What follows from the alarm (brief, section 3):
+     the rope whole   a sentry rings the bell three seconds after the alarm goes up. The wagon is on the strip forty seconds after that.
+     the rope cut     no bell. The sentry nearest the dead bell leaves his beat and runs west, the length of the walk, for help. The wagon comes a hundred seconds after the alarm.
+                      Dropped by a bolt before he is off the wall, he fetches nobody: no wagon.
+     the wagon        from the west end, heard ten seconds before it stands: hooves and tyres (FORT.SOUNDS.wagon), a lantern swinging on the box, growing; and Sebastian says so.
+                      It stops mid-strip. The six climb down on the forest side over four seconds and hunt; the driver keeps his box. They are the path's guards in every rule (799b):
+                      60 health, 10 a blow, .48 s wind-up; they see, lose him after four seconds out of sight, and then stand about the wagon.
+   Once the bell has rung or the runner is away the wagon comes whether or not they have since lost him. Nothing is saved from the alarm until it stands (fort.wagon = 1).
+   A covered wagon: a canvas tilt on hoops, two horses, a driver; all placeholder. The gear it carries (Matt, 25 Dec) is not built yet.
+   Fire (stage 5; brief, section 4):
+     at a standing torch, with the bow raised and a bolt laid: "Light the bolt". It burns twelve seconds (797) and shows him as a lantern would (799b).
+     a lit bolt in the tilt sets it alight where it is (Matt, 27 Dec; this replaces the wagon running back west). The fire climbs the canvas for three and a half seconds,
+     then the powder under it goes up (the powder is Claude's reason for the blast; licence): the tilt and boards are thrown, the driver is knocked from his box and lies by
+     the wheel, the horses break loose and run on east, and every man still on the wall runs west along it and is gone (fort.scared). The wreck stands and smoulders; the
+     wagon is done for the night (fort.wagon = 2). What it carried is thrown clear (799n). The blast hurts nobody yet: that is Matt's to decide.
+     each man still aboard is decided on his own: he flees west, or is thrown down and knocked out (fort.stuns), or fights. One in two flees, one in four each of the others,
+     and of those aboard at least one flees. Men already on the ground fight on. While it burns on the strip the ground about it is lit for the wall. */
+build(places.fortWall, pl => { const L2 = LEVEL.key === 'valencia', X = VWX, W = FORT.w, PA = FORT.path, V3 = THREE.Vector3;
+  const rz = x => -(2.6 + Math.sin(x*.21)*.9), STOP = -1, FAR = 70, RING = 3, BELL = 40, RUN = 100, HEARD = 10, FUSE = 3.5, EMBER = 25;
+  const wood = L(0x4a3826), woodD = L(0x2e2218), canvas = new THREE.MeshLambertMaterial({color:0xb8ac8c, side:THREE.DoubleSide}), horseM = L(0x3a2c22), horseD = L(0x241a14), g = new THREE.Group(); root.add(g); g.visible = false;
+  // the wagon faces +x (east): bed, wheels, the tilt on its hoops, the box and the man on it, a lantern on a pole, two horses
+  box(3.4, .16, 1.5, wood, -1.2, .95, 0, g); for(const s of [-1, 1]){ box(3.4, .5, .06, wood, -1.2, 1.25, s*.75, g); }
+  box(.06, .5, 1.5, wood, -2.9, 1.25, 0, g); box(.9, .12, 1.4, wood, .85, 1.35, 0, g); box(.1, .5, 1.4, wood, .45, 1.2, 0, g);
+  const wheels = []; for(const [wx, r] of [[-2.2, .62], [.1, .5]]) for(const s of [-1, 1]){ const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .1, 12), woodD); w.rotation.x = Math.PI/2; w.position.set(wx, r, s*.86); w.castShadow = true; g.add(w); box(.08, r*1.8, .12, wood, 0, 0, 0, w, false).rotation.x = Math.PI/2; wheels.push(w); }
+  const tilt = new THREE.Mesh(new THREE.CylinderGeometry(.82, .82, 3.3, 12, 1, false, 0, Math.PI), canvas); tilt.rotation.z = Math.PI/2; tilt.position.set(-1.2, 1.5, 0); tilt.castShadow = true; g.add(tilt);
+  box(2.6, .05, .05, woodD, 2.3, .95, 0, g, false);
+  const horses = [-1, 1].map(s => { const h = new THREE.Group(); h.position.set(2.7, 0, s*.5); g.add(h); box(1.5, .62, .46, horseM, 0, 1.2, 0, h); const nk = box(.34, .8, .3, horseM, .8, 1.65, 0, h); nk.rotation.z = -.6; box(.5, .26, .24, horseM, 1.15, 1.98, 0, h);
+    const legs = [[.55, 1], [.55, -1], [-.55, 1], [-.55, -1]].map(([lx, lz]) => { const l = new THREE.Group(); l.position.set(lx, .95, lz*.15); h.add(l); box(.13, .95, .13, horseD, 0, -.47, 0, l); return l; }); box(.1, .5, .1, horseD, -.8, 1.15, 0, h, false).rotation.z = .5; return { h, legs }; });
+  const driver = new THREE.Group(); { const d = driver; d.position.set(.85, 1.4, 0); g.add(d); box(.5, .6, .34, L(0x4a4034), 0, .42, 0, d); box(.5, .16, .5, M.dark, .15, .1, 0, d, false); const hd = new THREE.Mesh(new THREE.SphereGeometry(.18, 8, 6), M.skin); hd.position.y = .92; d.add(hd); cyl(.26, .3, .09, M.dark, 0, 1.08, 0, d, 8); }
+  const lampG = new THREE.Group(); lampG.position.set(1.2, 2.45, .62); g.add(lampG); cyl(.025, .025, 1.1, woodD, 1.2, 1.9, .62, g, 5); const glass = box(.2, .26, .2, glow(0xffd9a0), 0, -.2, 0, lampG, false), lt = new THREE.PointLight(0xffc890, 0, 14, 1.6); lt.position.y = -.2; lampG.add(lt);
+  const col = { x0:0, z0:0, x1:0, z1:0, off:true }; pl.cols.push(col);
+  const flames = [0, 1, 2, 3, 4].map(i => { const f = new THREE.Mesh(new THREE.OctahedronGeometry(.42, 0), glow(i % 2 ? 0xff7a20 : 0xffb040)); f.position.set(-2.4 + i*.6, 2.3, (i % 2 - .5)*.5); f.visible = false; g.add(f); noHatch.push(f); return f; });
+  const fireLt = new THREE.PointLight(0xff8a30, 0, 20, 1.5); fireLt.position.set(-1.2, 2.6, 0); g.add(fireLt);
+  const canvasC = new THREE.Color(0xb8ac8c), charC = new THREE.Color(0x2a1c12), char = L(0x1c140e), sides = g.children.filter(o => o.isMesh && o.material === wood);
+  const flash = new THREE.Mesh(new THREE.SphereGeometry(.5, 12, 8), new THREE.MeshBasicMaterial({ color:0xffe2a0, transparent:true, opacity:1, depthWrite:false })); flash.position.set(-1.2, 1.6, 0); flash.visible = false; g.add(flash); noHatch.push(flash);
+  const debris = []; for(let i = 0; i < 16; i++){ const m = box(.25 + (i % 4)*.18, .05, .12 + (i % 3)*.08, i % 5 ? char : canvas, 0, 0, 0, root, false); m.visible = false; debris.push({ m, v:new V3(), spin:0, rest:false }); }
+  const WG = W.wagon = { g, tilt, state:0,   // also 4 burning, 5 a wreck
+    t:0, x:STOP - FAR, col, men:FORT.watch.filter(e => e.spec && e.spec.wagon) };   // state: 0 not here, 1 coming, 2 the men climbing down, 3 standing
+  // where each of the six stands when there is nothing to hunt: by the wagon, on the forest side of the road, so a man coming back does not have to walk through it
+  WG.men.forEach((e, k) => { e.spec.post = [[STOP - 4 + k*1.5, rz(STOP) - 2.9 - (k % 2)*.9]]; });
+  const place_ = x => { WG.x = x; g.position.set(X + x, 0, rz(x)); g.rotation.y = Math.atan(Math.cos(x*.21)*.9*.21) + (WG.dir < 0 ? Math.PI : 0); };
+  const park = () => { place_(STOP); g.visible = true; lt.intensity = 14; WG.state = 3; fort.wagon = 1; setCol(STOP); };
+  const setCol = x => Object.assign(col, { x0:X + x - 3, x1:X + x + 3.6, z0:rz(x) - .9, z1:rz(x) + .9, off:false });
+  const whole = () => { tilt.visible = true; tilt.material.color.copy(canvasC); flash.visible = false; for(const o of sides) o.material = wood; for(const d of debris){ d.m.visible = false; d.rest = false; }
+    driver.position.set(.85, 1.4, 0); driver.rotation.set(0, 0, 0); horses.forEach((h, i) => { h.h.visible = true; h.h.position.x = 2.7; h.legs.forEach(l => { l.rotation.z = 0; }); }); glass.visible = true; };
+  // the wagon after the blast: no tilt, charred boards, the driver on the ground by the wheel, no horses, the lamp out
+  const wreck = x => { place_(x); g.visible = true; tilt.visible = false; for(const o of sides) o.material = char; driver.position.set(.4, .25, 1.7); driver.rotation.set(Math.PI/2, 0, .4); lt.intensity = 0; glass.visible = false; setCol(x); WG.state = 5; WG.burning = false; };
+  const blast = () => { const x = WG.x; wreck(x); WG.t = 0; fort.wagon = 2; fort.wreckX = x; fort.scared = true; PA.called = 'burnt'; PA.wagonT = 0; FORT.sfx('blast'); FORT.sfx('horses');
+    debris.forEach((d, i) => { const a = i*2.4, sp = 3 + (i % 5)*1.6; d.m.visible = true; d.rest = false; d.m.position.set(g.position.x - 1.2 + Math.cos(a)*.6, 1.6 + (i % 3)*.3, g.position.z + Math.sin(a)*.6); d.v.set(Math.cos(a)*sp, 5 + (i % 4)*2.2, Math.sin(a)*sp); d.spin = 4 + (i % 6); });
+    harm(); for(const f of WG.onBlast) f(x); };
+  // what the blast does to whoever is near, measured on the ground from under the tilt: within 2 m knocked out; to 6 m half his health; to 8 m a tenth; beyond, nothing.
+  // A man it brings to nothing is knocked out, not killed. Agrippa is measured the same way
+  const harm = () => { g.updateMatrixWorld(); tiltAt.set(-1.2, 0, 0).applyMatrix4(g.matrixWorld); const near = p => Math.hypot(p.x - tiltAt.x, p.z - tiltAt.z), part = d => d <= 2 ? 1 : d <= 6 ? .5 : d <= 8 ? .1 : 0;
+    for(const e of enemies){ if(e.place !== pl.key || e.dead || !e.g.visible || (e.w && e.w.mode === 'aboard')) continue; const k = part(near(e.pos)); if(!k) continue; e.hp -= e.maxHp*k; e.flash = .3;
+      if(e.hp <= 0){ e.hp = 0; if(e.w){ e.w.mode = 'down'; e.on = false; } fort.stuns++; manOut(e, 'down'); } }
+    const k = part(near(player.pos)); if(k && player.hp > 0){ player.hp -= player.maxHp*k; player.hurtT = 1; if(player.hp <= 0){ player.hp = 0; Death.start(); } } };
+  const clear = () => { whole(); fort.scared = false; fort.wreckX = 0; WG.burning = false; WG.dir = 1; g.rotation.set(0, 0, 0); fireLt.intensity = 0; for(const f of flames) f.visible = false; Object.assign(PA, { callT:0, called:null, wagonT:0, runner:null, since:0, ringT:0 }); WG.state = 0; WG.t = 0; g.visible = false; lt.intensity = 0; col.off = true; fort.wagon = 0; W.bell.rotation.z = 0; };
+  // the tilt: a mark for a bolt. Only a lit one does anything to it
+  const tiltAt = new V3(), ignite = () => { if(WG.burning) return; const st = WG.state; WG.burning = true; WG.t = 0; WG.state = 4; setCol(WG.x); PA.wagonT = 0; FORT.sfx('tiltFire'); FORT.sfx('horses');
+    const ab = WG.men.filter(e => e.w.mode === 'aboard'); if(!ab.length) return; FORT.sfx('shouts');
+    const lot = ab.map(() => { const r = PA.rand(); return r < .5 ? 'flee' : r < .75 ? 'out' : 'fight'; }); if(!lot.includes('flee')) lot[(PA.rand()*lot.length)|0] = 'flee';
+    if(lot.includes('fight') && !PA.alarm){ PA.alarmUp(); }
+    ab.forEach((e, k) => { const w = e.w; e.pos.set(X + WG.x - 3.4 + (k % 3)*1.2, 0, rz(WG.x) - 1.5 - (k % 2)*.9); e.yaw = Math.PI; e.g.rotation.set(0, e.yaw, 0); e.g.visible = true; e.state = 'chase';
+      if(lot[k] === 'flee'){ w.mode = 'down'; e.exit = PA.westEnd(); manOut(e, 'flee'); }
+      else if(lot[k] === 'out'){ w.mode = 'down'; fort.stuns++; manOut(e, 'down'); }
+      else { e.state = 'wait'; w.mode = 'hunt'; w.sus = 1; w.t = 0; } }); WG.lot = lot; };
+  WG.ignite = ignite; WG.onBlast = []; WG.blast = blast; WG.harm = harm; PA.fireLit = () => (WG.burning || (WG.state === 5 && WG.t < EMBER)) && Math.hypot(player.pos.x - g.position.x, player.pos.z - g.position.z) < 10;
+  FORT.targets.push({ place:pl.key, live:() => WG.state >= 1 && WG.state <= 3 && !WG.burning, hit:(a, b, d, len) => FORT.hitSphere(tiltAt.set(-1.2, 1.75, 0).applyMatrix4(g.matrixWorld), 1.05)(a, b, d, len), act(pt, d, f){ if(f && f.lit) ignite(); } });
+  for(const t of W.ptorch) interactables.push({ place:pl.key, pos:new V3(t.x, 0, t.z), r:1.7, on:() => XB.up && XB.loaded && !(XB.lit > 0), label:() => 'Light the bolt', act(){ XB.lit = 12; } });
+  clear(); PA.onFresh.push(clear); PA.wagonNow = secs => { PA.called = PA.called || 'bell'; PA.wagonT = secs; };   // for the checks
+  { const prev = LV.hold; LV.hold = () => (prev && prev()) || (L2 && (PA.wagonT > 0 || WG.state === 1 || WG.state === 2 || WG.state === 4 || (WG.state === 5 && WG.t < 6) || PA.called === 'run')); }
+
+  if(L2) LV.tick.push((dt, time) => { if(place !== pl || FORT.watchOff || FORT.pathOff) return; if(dlg.lines || trans.on || Death.on) return;
+    if(fort.wagon === 1 && WG.state === 0) park();   // a save taken up again with the wagon already on the road
+    if(fort.wagon === 2 && WG.state !== 5 && !WG.burning) wreck(fort.wreckX);   // a save taken up again after the blast
+    // ---- the wall's men running from the blast
+    if(fort.scared) for(const e of FORT.watch){ const w = e.w; if(w.kind !== 'sentry' || e.dead) continue; e.pos.x -= 5*dt; e.yaw = -Math.PI/2; w.mode = 'run'; w.aim = 0; w.walk = (w.walk || 0) + dt*18;
+      if(e.pos.x < X - 33.6){ e.dead = true; e.state = 'gone'; w.mode = 'away'; w.lit = false; e.lamp.lt.intensity = 0; } }
+    // ---- burning where it stands: the fire climbs the tilt for FUSE seconds; then the powder
+    if(WG.burning){ WG.t += dt; const k = Math.min(1, WG.t/FUSE); lampG.rotation.x = Math.sin(time*9)*.5*(1 - k);
+      for(const [i, h] of horses.entries()) h.legs.forEach((l, j) => { l.rotation.z = Math.sin(time*19 + i + j*1.7)*.5; });
+      flames.forEach((f, i) => { f.visible = i <= 1 + k*4; const s = .5 + k*1.1; f.scale.set(s*(.8 + Math.sin(time*13 + i)*.3), s*(1.3 + Math.sin(time*17 + i*2)*.6), s*.8); f.rotation.y = time*3 + i; f.position.y = 2.1 + k*.5 + Math.sin(time*9 + i)*.08; });
+      fireLt.intensity = 14 + k*40 + Math.sin(time*19)*8; tilt.material.color.lerpColors(canvasC, charC, k);
+      if(WG.t >= FUSE) blast(); }
+    // ---- after it: what was thrown comes down; the horses go; the wreck smoulders and goes out
+    if(WG.state === 5){ WG.t += dt; const t = WG.t;
+      if(t < 6) for(const d of debris){ if(!d.m.visible || d.rest) continue; d.v.y -= 14*dt; d.m.position.addScaledVector(d.v, dt); d.m.rotation.x += d.spin*dt; d.m.rotation.z += d.spin*.7*dt; if(d.m.position.y < .06){ d.m.position.y = .06; d.rest = true; } }
+      flash.visible = t < .45; if(flash.visible){ flash.scale.setScalar(1 + t*16); flash.material.opacity = 1 - t/.45; }
+      for(const [i, h] of horses.entries()){ if(!h.h.visible) continue; h.h.position.x += Math.min(11, 3 + t*8)*dt; h.legs.forEach((l, j) => { l.rotation.z = Math.sin(time*19 + i + j*1.7)*.9; }); if(h.h.position.x > 60) h.h.visible = false; }
+      const em = Math.max(0, 1 - t/EMBER); flames.forEach((f, i) => { f.visible = i < 3 && em > .05; f.scale.set(.5*em + .1, (.7 + Math.sin(time*15 + i)*.3)*em + .1, .5*em + .1); f.position.y = 1.2; });
+      fireLt.intensity = (t < .5 ? 420*(1 - t/.5) : 0) + em*(16 + Math.sin(time*17)*5); }
+    const sentries = FORT.watch.filter(e => e.w.kind === 'sentry' && !e.dead);
+    // ---- the alarm is up: the bell, or the runner
+    if(PA.alarm || PA.called) PA.since += dt;
+    if(PA.alarm && !PA.called && WG.state === 0){ PA.callT += dt;
+      if(PA.callT >= RING && sentries.length){
+        if(!fort.bellCut){ PA.called = 'bell'; PA.wagonT = BELL; PA.ringT = 5; FORT.sfx('bell'); }
+        else { PA.called = 'run'; const e = PA.runner = sentries.reduce((a, b) => b.pos.x > a.pos.x ? b : a); e.w.mode = 'run'; e.w.aim = 0; } } }
+    if(PA.ringT > 0){ PA.ringT -= dt; W.bell.rotation.z = Math.sin(time*9)*.5*Math.min(1, PA.ringT); }
+    if(PA.called === 'run' && PA.runner){ const e = PA.runner, w = e.w;
+      if(e.dead){ PA.runner = null; PA.called = 'stopped'; }   // dropped before he was off the wall: nobody is fetched
+      else { e.pos.x -= 3.6*dt; e.yaw = -Math.PI/2; w.mode = 'run'; w.walk = (w.walk || 0) + dt*14;
+        if(e.pos.x < X - 33.6){ e.dead = true; e.state = 'gone'; w.mode = 'away'; w.lit = false; e.lamp.lt.intensity = 0; PA.runner = null; PA.called = 'fetched'; PA.wagonT = Math.max(HEARD + 2, RUN - PA.since); } } }
+    // ---- the wagon
+    if(PA.wagonT > 0 && WG.state === 0){ PA.wagonT -= dt;
+      if(PA.wagonT <= HEARD){ WG.state = 1; g.visible = true; lt.intensity = 14; place_(STOP - FAR); FORT.sfx('wagon'); if(metSeb) toast('Sebastian: “Wagon. On the road.”', 3200); } }
+    if(WG.state === 1){ const v = FAR/HEARD, left = STOP - WG.x, sp = Math.min(v, Math.max(1.2, left*1.6)); place_(Math.min(STOP, WG.x + sp*dt)); PA.wagonT = Math.max(0, PA.wagonT - dt);
+      for(const w of wheels) w.rotation.z -= sp*dt/.56; lampG.rotation.x = Math.sin(time*5)*.3; for(const [i, h] of horses.entries()) h.legs.forEach((l, j) => { l.rotation.z = Math.sin(time*11 + i + j*1.7)*.7*Math.min(1, sp/4); });
+      if(WG.x >= STOP - .01){ park(); WG.state = 2; WG.t = 0; PA.wagonT = 0; PA.called = 'come'; for(const h of horses) h.legs.forEach(l => { l.rotation.z = 0; });
+        if(!PA.alarm){ PA.alarmUp(); PA.lkx = X + STOP + 6; PA.lkz = rz(STOP + 6); } } }   // they do not know where he is: they look up the road
+    if(WG.state === 2){ WG.t += dt; lampG.rotation.x *= 1 - Math.min(1, dt*3);
+      WG.men.forEach((e, k) => { if(e.w.mode !== 'aboard' || WG.t < .3 + k*.65) return; e.pos.set(X + STOP - 3.6 + (k % 3)*1.1, 0, rz(STOP) - 1.5 - (k % 2)*.8); e.yaw = Math.PI; e.g.rotation.set(0, e.yaw, 0); e.g.visible = true;
+        e.w.mode = PA.alarm ? 'hunt' : 'sus'; e.w.sus = PA.alarm ? 1 : .5; e.w.t = 0; e.w.lkx = PA.lkx; e.w.lkz = PA.lkz; e.w.i = 0; });
+      if(WG.t > 4.2) WG.state = 3; }
+  });
+});
+/* ================= Level 2, Act I: the gear in the wagon (Matt, 25 and 26 Dec; beyond brief L2-03) =================
+   The wagon that answers the alarm carries three things. While it stands whole, "Search the wagon" at its tailboard takes all three, and he keeps them.
+   If it is burnt first, the blast throws the three clear and each lies on the ground to be taken up (Matt, 27 Dec; player.gear.scat, where each lies):
+     rodela   a round shield (models: source-assets/level-2/, converted to game/rodela.js, espada.js, daga.js)
+     daga     an ear dagger (daga de orejas)
+     espada   a Spanish sword (espada de pitones)
+   Taking the rodela, from the wagon or from the ground, asks (Matt, 27 Dec): take it on his arm (the buckler goes to his pack), carry it, or leave it. Left, it lies where it was.
+   Hands (player.gear, saved with the player): the right hand always holds one melee weapon (r); the left holds the buckler, the rodela, or nothing (l).
+     While the left hand holds anything he cannot work the Will (F does nothing but say so). He empties it from the effects sheet (Tab).
+     The rodela, raised (Q), stops a sentry's bolt however long it has been up; the buckler and the bare guard still have to be raised in time (799l).
+   Weapons, against the dussack's cut and pace (LV.arm, read by engine/750-update.js):
+     dussack  the cut, the pace, the reach as in Level 1
+     espada   eight tenths of the cut, 1.3 times the pace
+     daga     fifty-five hundredths of the cut, twice the pace, a shorter reach
+   On taking the gear a prompt asks whether to take the Spanish sword in hand; the dussack then goes to his pack. From the sheet anything carried can be taken
+   in hand, and a thing from the wagon that is not in a hand can be dropped for good (asked twice). The dussack and the buckler cannot be dropped. Selling comes later.
+   The numbers, the names and every word on the sheet here are placeholders of Claude's, for Matt. */
+{ const L2 = LEVEL.key === 'valencia', V3 = THREE.Vector3, pl = places.fortWall, W = FORT.w, WG = W.wagon;
+  const ITEMS = FORT.gear = {
+    dussack:{ hand:'r', name:'Dussack', slot:'Sidearm', desc:'A soldier\'s sidearm, ugly and honest. Three cuts in turn; hold Q to guard.', img:'dussack-card.jpg', dmg:1, quick:1, reach:2.7 },
+    espada: { hand:'r', name:'Espada de pitones', slot:'Spanish sword', desc:'Lighter than the dussack. It cuts less deep, and comes round sooner.', dmg:.8, quick:1.3, reach:2.7, loot:true },
+    daga:   { hand:'r', name:'Daga de orejas', slot:'Ear dagger', desc:'A hand knife. A small wound, twice as often, and from closer.', dmg:.55, quick:2, reach:2.1, loot:true },
+    buckler:{ hand:'l', name:'Buckler', slot:'From Ruprecht\'s wagon', desc:'Raised at the last moment, it turns a blow.' },
+    rodela: { hand:'l', name:'Rodela', slot:'Round shield', desc:'Raised, it stops a bolt from the wall.', loot:true } };
+  const G = () => { let g = player.gear; if(!g) g = player.gear = { r:'dussack', l:null, own:['dussack'], bk:false, raid:false, scat:{} };
+    if(fort.buckler && !g.bk){ g.bk = true; g.own.push('buckler'); g.l = 'buckler'; } return g; };
+  FORT.left = () => L2 ? G().l : null; FORT.right = () => L2 ? G().r : 'dussack';
+  const equip = id => { const g = G(), it = ITEMS[id]; if(!it || !g.own.includes(id)) return false; g[it.hand] = id; return true; };
+  const putAway = () => { G().l = null; };
+  const drop = id => { const g = G(), it = ITEMS[id]; if(!it || !it.loot || g.r === id || g.l === id || !g.own.includes(id)) return false; g.own = g.own.filter(k => k !== id); return true; };
+  const take = () => { const g = G(); if(g.raid) return false; g.raid = true; for(const k of ['daga', 'espada']) if(!g.own.includes(k)) g.own.push(k); return true; };   // the rodela is asked about (shield, below)
+  Object.assign(FORT, { equip, putAway, dropGear:drop, takeGear:take });
+  if(L2){
+    LV.arm = () => ITEMS[G().r] || ITEMS.dussack;
+    // the Will needs an empty left hand
+    const prevCast = LV.cast; LV.cast = () => { if(prevCast && prevCast()) return true; if(!G().l) return false; if(player.sigil) toast('His left hand is full.', 1400); return true; };
+
+    // ---- the models, beside the dussack wherever it is drawn: in his fist overhead, at his hip, and in the first-person hand. The group's +y runs up the blade from the grip
+    const geo = {}, mats = new THREE.MeshLambertMaterial({ vertexColors:true }), has = window.MODEL_DUSSACK && window.MODEL_ESPADA && window.MODEL_DAGA;
+    const blade = (id, MODEL, len, grip) => { const m = new THREE.Mesh(geo[id] || (geo[id] = unpackModel(MODEL, 0, 1.2)), mats); m.scale.setScalar(len); m.position.y = -grip*len; m.castShadow = true; m.visible = false; return m; };
+    const sets = has ? [sword3, typeof AGR !== 'undefined' && AGR && AGR.hip, swordFP].filter(Boolean).map(grp => { const s = { dussack:grp.children[0], espada:blade('espada', MODEL_ESPADA, 1, .1), daga:blade('daga', MODEL_DAGA, .42, .2) }; grp.add(s.espada, s.daga); return s; }) : [];
+    let shownR = '';
+    // ---- the wagon's tailboard
+    const tail = new V3(), spot = { place:pl.key, pos:tail, r:1.9, on:() => (WG.state === 2 || WG.state === 3) && !G().raid, label:() => 'Search the wagon',
+      act(){ if(!take()) return; toast('In the wagon: a rodela, an ear dagger, a Spanish sword.', 3600);
+        sword(() => shield(() => { G().scat.rodela = [+tail.x.toFixed(2), +tail.z.toFixed(2)]; })); } };
+    interactables.push(spot);
+    const sword = then => ask('', 'Take the Spanish sword in hand? The dussack goes to his pack.', ['Take it in hand', 'Carry it'], i => { if(i === 0) equip('espada'); if(then) setTimeout(then, 60); });
+    // the rodela: on his arm, in his pack, or left where it is (left() says what leaving means here)
+    const shield = left => ask('', 'The rodela. Take it on his arm? The buckler goes to his pack.', ['Take it on his arm', 'Carry it', 'Leave it'], i => { const g = G(); if(i === 2){ if(left) left(); return; } if(!g.own.includes('rodela')) g.own.push('rodela'); delete g.scat.rodela; if(i === 0) equip('rodela'); });
+    // ---- thrown clear by the blast: where each lands, about the wreck; a mesh on the ground and a prompt for each
+    const LAND = { rodela:[-4.6, -3.4], daga:[3.2, -4.4], espada:[5.2, 2.2] }, WORD = { rodela:'Take up the rodela', daga:'Take up the dagger', espada:'Take up the Spanish sword' };
+    const lying = { espada:has ? blade('espada', MODEL_ESPADA, 1, .5) : null, daga:has ? blade('daga', MODEL_DAGA, .42, .5) : null,
+      rodela:window.MODEL_RODELA ? new THREE.Mesh(unpackModel(MODEL_RODELA, 0, 1.2), new THREE.MeshLambertMaterial({ vertexColors:true, color:0x8f8a80 })) : null };
+    for(const k in lying){ const grp = new THREE.Group(), m = lying[k]; pl.group.add(grp); grp.visible = false; if(m){ m.visible = true; m.castShadow = false; grp.add(m); if(k === 'rodela'){ m.scale.setScalar(.6); m.rotation.z = -Math.PI/2; m.position.set(-.3, 0, 0); } else { m.rotation.z = Math.PI/2; m.position.x += m.scale.x*.5; m.position.y = .03; } } else box(.4, .05, .1, M.iron, 0, .03, 0, grp, false);
+      grp.rotation.y = k.length*1.3; lying[k] = grp;
+      interactables.push({ place:pl.key, pos:grp.position, r:1.5, on:() => !!(G().scat && G().scat[k]), label:() => WORD[k], act(){ if(k === 'rodela') return shield(); const g = G(); delete g.scat[k]; if(!g.own.includes(k)) g.own.push(k); if(k === 'espada') sword(); } }); }
+    WG.onBlast.push(x => { const g = G(); if(g.raid) return; g.raid = true; g.scat = {}; const wx = WG.g.position.x, wz = WG.g.position.z; for(const k in LAND) g.scat[k] = [+(wx + LAND[k][0]).toFixed(2), +clamp(wz + LAND[k][1], -6.5, 5.6).toFixed(2)]; });
+    LV.tick.push(() => { const g = G();
+      if(shownR !== g.r){ shownR = g.r; for(const s of sets) for(const k in s) s[k].visible = k === g.r; if(player.sword) $('gArm').textContent = (ITEMS[g.r] || ITEMS.dussack).name; }
+      if(place === pl && WG.g.visible) tail.set(-3.7, 0, 0).applyMatrix4(WG.g.matrixWorld).setY(0);
+      if(place === pl) for(const k in lying){ const at = g.scat && g.scat[k]; lying[k].visible = !!at; if(at) lying[k].position.set(at[0], 0, at[1]); } });
+
+    // ---- the effects sheet: what is in each hand, what is carried, and the buttons
+    let sure = '';
+    const btn = (act, text) => `<button data-gear="${act}">${text}</button>`;
+    LV.arms = it => { const g = G(), row = (id, state, btns) => { const d = ITEMS[id]; return it(true, d.hand === 'r' ? 'arms' : 'shield', d.name, d.desc, d.img || '', d.slot + ' · ' + state) + (btns ? `<div class="gb">${btns}</div>` : ''); };
+      const carried = id => row(id, 'carried', btn('equip:' + id, 'Take in hand') + (ITEMS[id].loot ? btn('drop:' + id, sure === id ? 'Drop it for good?' : 'Drop') : ''));
+      const rs = g.own.filter(k => ITEMS[k].hand === 'r' && k !== g.r), ls = g.own.filter(k => ITEMS[k].hand === 'l' && k !== g.l);
+      return (player.sword ? row(g.r, 'in his right hand') : it(false, 'arms', '', '', '', 'Sidearm')) + rs.map(carried).join('')
+        + `<h3>Left hand</h3>` + (g.l ? row(g.l, 'in his left hand', btn('away', 'Put away')) + `<div class="gn">While his left hand is full he cannot work the Will.</div>` : `<div class="gn">Empty. The Will is his to use.</div>`) + ls.map(carried).join(''); };
+    $('sheetG').addEventListener('click', e => { const b = e.target.closest('[data-gear]'); if(!b) return; const [act, id] = b.dataset.gear.split(':');
+      if(act === 'equip'){ equip(id); sure = ''; } else if(act === 'away'){ putAway(); sure = ''; } else if(act === 'drop'){ if(sure === id){ drop(id); sure = ''; } else sure = id; }
+      renderSheet(); });
+  }
+}
 /* ================= A test place for ladders and ledges (brief L2-02, stage Q-A) =================
    One ladder up one ledge, to try the engine's ladders (engine/255-climb.js) before the Needle uses them. Built only in a development build playing Level 2:
    ?level=valencia&at=climb. It is not part of the act and no door leads to it.
@@ -8095,7 +8530,7 @@ const SAVE = (() => { const KEY = LEVEL.key === 'cologne' ? 'agrippaSave1' : 'ag
   const objs = []; scene.traverse(o => { if(!o.isBone && !o.isCamera){ o.userData.sid = objs.length; objs.push(o); } });
   const rowOf = o => [o.visible || o.userData.lp ? 1 : 0, o.position.x, o.position.y, o.position.z, o.rotation.x, o.rotation.y, o.rotation.z, o.scale.x, o.scale.y, o.scale.z, o.isLight ? o.intensity : 0];
   const base = objs.map(rowOf), sig = objs.length + ':' + objs.reduce((h, o) => (h*31 + o.type.length + o.children.length) % 1000003, 7);
-  const quiet = () => started && !ended && !Death.on && player.hp > 0 && !dlg.lines && !modal && !player.climb && !trans.on && !cine.on && !seq.length && !DREAM[place.key] && !document.body.classList.contains('dreaming') && !document.body.classList.contains('radu') && !(typeof fin !== 'undefined' && fin.st) && !enemies.some(e => !e.dead && ['chase','windup','recover','stagger','flee'].includes(e.state));
+  const quiet = () => started && !ended && !(LV.hold && LV.hold()) && !Death.on && player.hp > 0 && !dlg.lines && !modal && !player.climb && !trans.on && !cine.on && !seq.length && !DREAM[place.key] && !document.body.classList.contains('dreaming') && !document.body.classList.contains('radu') && !(typeof fin !== 'undefined' && fin.st) && !enemies.some(e => !e.dead && ['chase','windup','recover','stagger','flee'].includes(e.state));
   let last = 0, want = 0, clock = 0, when = 0, ms = 0;
   function write(){ if(!quiet()) return false; const w0 = performance.now(); try { const vars = {}, st = {}; for(const n of NAMES){ const v = get(n); if(v === undefined) continue; if(prim(v)) vars[n] = v; else { const q = snap(v, 0); if(q !== undefined) st[n] = q; } }
       const sc = [], E = .0015, ab = Math.abs; for(let i=0;i<objs.length;i++){ const o = objs[i], b = base[i], p = o.position, r = o.rotation, c = o.scale; if((o.visible || o.userData.lp ? 1 : 0) !== b[0] || ab(p.x-b[1]) > E || ab(p.y-b[2]) > E || ab(p.z-b[3]) > E || ab(r.x-b[4]) > E || ab(r.y-b[5]) > E || ab(r.z-b[6]) > E || ab(c.x-b[7]) > E || ab(c.y-b[8]) > E || ab(c.z-b[9]) > E || (o.isLight && ab(o.intensity-b[10]) > E)) sc.push([i, ...rowOf(o).map(v => +v.toFixed(3))]); }

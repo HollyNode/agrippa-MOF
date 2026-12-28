@@ -29,7 +29,7 @@ function update(dt, time){
     player.atkCd -= dt; player.castCd -= dt;
     if(wantAtk && LV.atk && LV.atk()) wantAtk = false; if(wantCast && LV.cast && LV.cast()) wantCast = false;
     if(wantAtk && player.atkCd <= 0 && !player.guard){
-      if(player.sword || dream.arm){ player.swing = time - player.swingAt < 1.1 ? (player.swing+1)%3 : 0; player.swingAt = time; player.atkT = 0; player.atkCd = .46; player.hit = false; } else toast('You have no weapon. Earn one.', 1500);
+      if(player.sword || dream.arm){ player.swing = time - player.swingAt < 1.1 ? (player.swing+1)%3 : 0; player.swingAt = time; player.atkT = 0; player.atkCd = .46/(LV.arm ? LV.arm().quick : 1); player.hit = false; } else toast('You have no weapon. Earn one.', 1500);
     }
     if(wantCast && player.castCd <= 0){
       if(!player.sigil) toast('You know no art. Yet.', 1500);
@@ -44,10 +44,10 @@ function update(dt, time){
   else player.guard = false;
   wantAtk = wantCast = false;
   if(player.atkT >= 0){
-    player.atkT += dt/.3;
+    const arm = LV.arm ? LV.arm() : null; player.atkT += dt/.3*(arm ? arm.quick : 1);
     if(!player.hit && player.atkT > .42){ player.hit = true; const f = fwd();
       for(const e of enemies){ if(e.dead) continue; v3.subVectors(e.pos, player.pos); v3.y = 0; const d = v3.length();
-        if(d < 2.7 + (e.boss?.6:0) && (d < .9 || v3.normalize().dot(f) > .3)){ const amb = player.ambush && player.crouch && e.kind === 'man' && !e.dead; hurtEnemy(e, (13 + player.level*4)*(amb ? 2.2 : 1), d < .9 ? f : v3); if(amb && !e.dead && e.state !== 'wait'){ e.state = 'stagger'; e.t = 0; } } } }
+        if(d < (arm ? arm.reach : 2.7) + (e.boss?.6:0) && (d < .9 || v3.normalize().dot(f) > .3)){ const amb = player.ambush && player.crouch && e.kind === 'man' && !e.dead; LV.hardBlow = !!amb; hurtEnemy(e, (13 + player.level*4)*(arm ? arm.dmg : 1)*(amb ? 2.2 : 1), d < .9 ? f : v3); LV.hardBlow = false; if(amb && !e.dead && e.state !== 'wait'){ e.state = 'stagger'; e.t = 0; } } } }
     if(player.atkT >= 1) player.atkT = -1;
   }
   player.mp = Math.min(player.maxMp, player.mp + 5*dt);
