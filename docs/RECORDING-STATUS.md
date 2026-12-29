@@ -2,7 +2,7 @@
 
 Written by `npm run voice`. Do not edit by hand.
 
-256 conversations: 48 recorded through `voice.json`, 8 recorded with the file chosen in code, 2 to check by eye, 198 not recorded.
+262 conversations: 48 recorded through `voice.json`, 8 recorded with the file chosen in code, 2 to check by eye, 204 not recorded.
 
 To add a recording: put the mp3 in `game/`, then add an entry under the conversation's id in `levels/cologne/data/voice.json`, with the time in seconds at which each line starts. Run `npm run build`.
 
@@ -416,3 +416,9 @@ To add a recording: put the mp3 in `game/`, then add an entry under the conversa
 | `quarry-17` | not recorded |  | RUPRECHT: There were two wagons. This one, and the one with the powder in it. |
 | `quarry-16w` | not recorded |  | RUPRECHT: Hm. I like you a little. Don't tell the others. |
 | `quarry-16l` | not recorded |  | RUPRECHT: Twenty. Keep the string you have. It's the string you deserve. |
+| `order-01` | not recorded |  | Sebastian: I’ll keep here. |
+| `order-02` | not recorded |  | Sebastian: With you. |
+| `order-03` | not recorded |  | Sebastian: I have it. |
+| `order-04` | not recorded |  | Sebastian: I can’t reach that. |
+| `wagon-02` | not recorded |  | Sebastian: Wagon. On the road. |
+| `wagon-01` | not recorded |  | Sebastian: That's the Emperor's eagle. That's one of ours. |

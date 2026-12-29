@@ -47,8 +47,15 @@
     'quarry-16': [[RUPRECHT, `Three standing marks. A child could. See the sack on the long rope? I'll set it swinging. Cut it down before I count twenty, and I'll find you a better string and a half-dozen bolts I was keeping for someone I like.`]],
     'quarry-17': [[RUPRECHT, `There were two wagons. This one, and the one with the powder in it.`], [AGR, `Where is the other?`], [RUPRECHT, `Somebody else's, since Thursday. They took it off the coast road, Emperor's eagle and all. If you see it, don't stand near it with a light.`]],
     'quarry-16w': [[RUPRECHT, `Hm. I like you a little. Don't tell the others.`]],
-    'quarry-16l': [[RUPRECHT, `Twenty. Keep the string you have. It's the string you deserve.`]] };
-  FORT.lines = L;
+    'quarry-16l': [[RUPRECHT, `Twenty. Keep the string you have. It's the string you deserve.`]],
+    // the barks: never played with say(). They show as toasts, through FORT.bark, from the files that own them (798 the orders, 799m the wagon)
+    'order-01': [[SEB, `I’ll keep here.`]],
+    'order-02': [[SEB, `With you.`]],
+    'order-03': [[SEB, `I have it.`]],
+    'order-04': [[SEB, `I can’t reach that.`]],
+    'wagon-02': [[SEB, `Wagon. On the road.`]],
+    'wagon-01': [[SEB, `That's the Emperor's eagle. That's one of ours.`], [AGR, `It was. It's the one with the powder.`]] };
+  FORT.lines = L; FORT.bark = (id, ms, i = 0) => toast(L[id][i][0] + ': “' + L[id][i][1] + '”', ms);
   const play = (id, who, done) => { for(const p of who) p.talk = true; say(id, L[id], () => { for(const p of who) p.talk = false; if(id in fort.said) fort.said[id] = true; sig = state(); if(done) done(); }); };
   const use = (pos, r, label, on, act) => interactables.push({ place:QK, pos, r, label:() => label, on:() => !dlg.lines && on(), act });
   const floorOnly = () => (player.hy || 0) < 1 && !player.climb, onTop = () => (player.hy || 0) > 11 && !player.climb;

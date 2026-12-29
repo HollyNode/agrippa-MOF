@@ -9,8 +9,8 @@
    holds the windlass in the cistern he stays there when Agrippa goes on: the water stays down behind him (scene 5). */
 FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hold:FORT.c.windlass.hold, yaw:FORT.c.windlass.holdYaw }];
 { const L2 = LEVEL.key === 'valencia', V3 = THREE.Vector3, SPEED = 3.4, REACH = 24;
-  const BARK = { wait:'I’ll keep here.', follow:'With you.', hold:'I have it.', cannot:'I can’t reach that.' };
-  const bark = k => toast('Sebastian: “' + BARK[k] + '”', 2400);
+  const BARK = { wait:'order-01', follow:'order-02', hold:'order-03', cannot:'order-04' };   // the words are in the quarry's table (799j)
+  const bark = k => FORT.bark(BARK[k], 2400);
   const floorAt = (x, z) => place.heightAt ? place.heightAt(x, z) : 0;
   // the water over a spot, in the cistern: he will not wade into it
   const wet = (x, z) => place.key === 'fortCistern' && FORT.c.yAt(fort.lv) > floorAt(x, z) + .3;

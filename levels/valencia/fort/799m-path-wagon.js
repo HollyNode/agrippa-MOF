@@ -118,8 +118,7 @@ build(places.fortWall, pl => { const L2 = LEVEL.key === 'valencia', X = VWX, W =
   for(const t of W.ptorch) interactables.push({ place:pl.key, pos:new V3(t.x, 0, t.z), r:1.7, on:() => XB.up && XB.loaded && !(XB.lit > 0), label:() => 'Light the bolt', act(){ XB.lit = 12; } });
   clear(); PA.onFresh.push(clear); PA.wagonNow = secs => { PA.called = PA.called || 'bell'; PA.wagonT = secs; };   // for the checks
   { const prev = LV.hold; LV.hold = () => (prev && prev()) || (L2 && (PA.wagonT > 0 || WG.state === 1 || WG.state === 2 || WG.state === 4 || (WG.state === 5 && WG.t < 6) || PA.called === 'run')); }
-  // wagon-01 (brief, section 13; approved, unrecorded): two lines on the screen in the form of Sebastian's barks, once, when the wagon is in clear sight; play does not stop for them
-  const SAW = ['Sebastian: “That\'s the Emperor\'s eagle. That\'s one of ours.”', 'Agrippa: “It was. It\'s the one with the powder.”'];
+  // wagon-01 (brief, section 13; approved, unrecorded): two lines (in the quarry's table, 799j) on the screen in the form of Sebastian's barks, once, when the wagon is in clear sight; play does not stop for them
 
   if(L2) LV.tick.push((dt, time) => { if(place !== pl || FORT.watchOff || FORT.pathOff) return; if(dlg.lines || trans.on || Death.on) return;
     if(fort.wagon === 1 && WG.state === 0) park();   // a save taken up again with the wagon already on the road
@@ -154,13 +153,13 @@ build(places.fortWall, pl => { const L2 = LEVEL.key === 'valencia', X = VWX, W =
         if(e.pos.x < X - 33.6){ e.dead = true; e.state = 'gone'; w.mode = 'away'; w.lit = false; e.lamp.lt.intensity = 0; PA.runner = null; PA.called = 'fetched'; PA.wagonT = Math.max(HEARD + 2, RUN - PA.since); } } }
     // ---- the wagon
     if(PA.wagonT > 0 && WG.state === 0){ PA.wagonT -= dt;
-      if(PA.wagonT <= HEARD){ WG.state = 1; g.visible = true; lt.intensity = 14; place_(STOP - FAR); FORT.sfx('wagon'); WG.told = 0; if(metSeb) toast('Sebastian: “Wagon. On the road.”', 3200); } }
+      if(PA.wagonT <= HEARD){ WG.state = 1; g.visible = true; lt.intensity = 14; place_(STOP - FAR); FORT.sfx('wagon'); WG.told = 0; if(metSeb) FORT.bark('wagon-02', 3200); } }
     if(WG.state === 1){ const v = FAR/HEARD, left = STOP - WG.x, sp = Math.min(v, Math.max(1.2, left*1.6)); place_(Math.min(STOP, WG.x + sp*dt)); PA.wagonT = Math.max(0, PA.wagonT - dt);
       for(const w of wheels) w.rotation.z -= sp*dt/WR; lampG.rotation.x = Math.sin(time*5)*.3; for(const [i, h] of horses.entries()) h.H.step(time*9 + i*Math.PI, .75*Math.min(1, sp/4), .06*Math.sin(time*9 + i), .15*Math.sin(time*2 + i));
       if(WG.x >= STOP - .01){ park(); WG.state = 2; WG.t = 0; PA.wagonT = 0; PA.called = 'come'; for(const h of horses) h.H.step(0, 0);
         if(!PA.alarm){ PA.alarmUp(); PA.lkx = X + STOP + 6; PA.lkz = rz(STOP + 6); } } }   // they do not know where he is: they look up the road
     // wagon-01: in sight, the first bark gone, Sebastian there to say it; the second line follows the first
-    if(!fort.said['wagon-01'] && WG.state >= 1 && WG.state <= 3 && WG.x > -30 && metSeb && !seb.away){ WG.told += dt; if(WG.told > .01 && !WG.saw){ WG.saw = 1; toast(SAW[0], 3400); } if(WG.told > 3.6){ toast(SAW[1], 3400); fort.said['wagon-01'] = true; WG.saw = 0; } }
+    if(!fort.said['wagon-01'] && WG.state >= 1 && WG.state <= 3 && WG.x > -30 && metSeb && !seb.away){ WG.told += dt; if(WG.told > .01 && !WG.saw){ WG.saw = 1; FORT.bark('wagon-01', 3400, 0); } if(WG.told > 3.6){ FORT.bark('wagon-01', 3400, 1); fort.said['wagon-01'] = true; WG.saw = 0; } }
     if(WG.state === 2){ WG.t += dt; lampG.rotation.x *= 1 - Math.min(1, dt*3);
       WG.men.forEach((e, k) => { if(e.w.mode !== 'aboard' || WG.t < .3 + k*.65) return; e.pos.set(X + STOP - 3.6 + (k % 3)*1.1, 0, rz(STOP) - 1.5 - (k % 2)*.8); e.yaw = Math.PI; e.g.rotation.set(0, e.yaw, 0); e.g.visible = true;
         e.w.mode = PA.alarm ? 'hunt' : 'sus'; e.w.sus = PA.alarm ? 1 : .5; e.w.t = 0; e.w.lkx = PA.lkx; e.w.lkz = PA.lkz; e.w.i = 0; });
