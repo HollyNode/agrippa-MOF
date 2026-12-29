@@ -202,7 +202,9 @@ interactables.push({ place:'study', pos:new THREE.Vector3(SX+1.6,0,-1.6), r:1.6,
   [AG,'He is not a monster. That is the difficulty. He thinks he is saving them.'],
   [AG,'But look at the remedy. Not argument. Confiscation. He would end a disputation by removing the other side\'s library.'],
   [AG,'And he hands the keys to the friars. I am beginning to know what friars do with keys.']],
-  () => { jq = 2; refreshJakob(); if(lore('Letters','Der Judenspiegel','Johannes Pfefferkorn\'s pamphlet of 1507: a convert urging conversion, and the seizure of Jewish books. It rejects the blood libel. The Cologne Dominicans stand behind it.',40)) toast('Journal: Der Judenspiegel', 2400); }); } });
+  // unrecorded, so a conversation of its own: glaziers-06 has a recording. Brief X-01 moves it before glaziers-06 once the page itself can be read
+  () => say('glaziers-09', [[AG,'Read it again. He clears them, and then he leaves the door ajar. "It may well be that some..." I know what a sentence like that is for.']],
+  () => { jq = 2; refreshJakob(); if(lore('Letters','Der Judenspiegel','Johannes Pfefferkorn\'s pamphlet of 1507: a convert urging conversion, and the seizure of Jewish books. It rejects the blood libel. The Cologne Dominicans stand behind it.',40)) toast('Journal: Der Judenspiegel', 2400); })); } });
 interactables.push({ place:'tavern', pos:new THREE.Vector3(TX-2.4,0,-1.3), r:1.8, on:() => jq === 2, label:() => 'Speak with Jakob', act(){ say('glaziers-07', [
   [JK,'Well?'],
   [AG,'He means it kindly. That is the worst of it. He defends you against the blood lie, and I believe he is sincere.'],

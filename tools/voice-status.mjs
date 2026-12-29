@@ -9,17 +9,25 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = p => readFileSync(join(root, p), 'utf8').replace(/\r\n/g, '\n');
 const order = JSON.parse(read('src/build-order.json'));
-const voice = {}; for(const p of order.parts) if(typeof p !== 'string') Object.assign(voice, JSON.parse(read(p.data)));
+const voice = {}; for(const p of order.parts) if(typeof p !== 'string' && /voice\.json$/.test(p.data || '')) Object.assign(voice, JSON.parse(read(p.data)));
 
 // the text of one call, from its opening bracket to the matching close, skipping over strings
 const callText = (s, open) => { let d = 0, q = null; for(let i = open; i < s.length; i++){ const c = s[i]; if(q){ if(c === '\\') i++; else if(c === q) q = null; continue; } if(c === "'" || c === '"' || c === '`') q = c; else if(c === '(') d++; else if(c === ')' && --d === 0) return s.slice(open, i + 1); } return s.slice(open); };
+// the first [speaker, line] pair: the speaker a string or a name, the line in quotes or backticks
+const FIRST = /\[\s*(?:'((?:[^'\\]|\\.)*)'|([A-Za-z_.]+))\s*,\s*(?:'((?:[^'\\]|\\.)*)'|`((?:[^`\\]|\\.)*)`)/;
 const rows = [], seen = new Set(), problems = [];
 for(const p of order.parts){ if(typeof p !== 'string') continue; const s = read(p); const re = /\bsay\('([\w-]+)',/g; let m;
-  while((m = re.exec(s))){ const id = m[1], text = callText(s, m.index + 3), first = /\[\s*(?:'((?:[^'\\]|\\.)*)'|([A-Za-z_.]+))\s*,\s*'((?:[^'\\]|\\.)*)'/.exec(text);
+  while((m = re.exec(s))){ const id = m[1], text = callText(s, m.index + 3), first = FIRST.exec(text);
     if(seen.has(id)) problems.push('id used twice: ' + id); seen.add(id);
     const inCode = /\{\s*src\s*:|\.voice\b/.test(text.replace(/\bsay\('[\w-]+',[\s\S]*?(?=\bsay\('|$)/g, x => x)) && !voice[id] && new RegExp("^\\('" + id + "'[\\s\\S]*(\\{\\s*src\\s*:|\\.voice\\b)").test(text) && !/\bsay\('/.test(text.slice(5)) ;
     const anySrc = /\{\s*src\s*:|\.voice\b/.test(text);
-    rows.push({ id, file:p, who:first ? (first[1] !== undefined ? first[1] : first[2]).replace(/\\'/g, "'") : '', line:first ? first[3].replace(/\\'/g, "'") : '', state:voice[id] ? 'recorded' : inCode ? 'recorded (chosen in code)' : anySrc && !voice[id] ? 'check: holds or wraps a recording chosen in code' : 'not recorded', src:voice[id] ? voice[id].src : '' }); } }
+    rows.push({ id, file:p, who:first ? (first[1] !== undefined ? first[1] : first[2]).replace(/\\'/g, "'") : '', line:first ? (first[3] ?? first[4]).replace(/\\'/g, "'") : '', state:voice[id] ? 'recorded' : inCode ? 'recorded (chosen in code)' : anySrc && !voice[id] ? 'check: holds or wraps a recording chosen in code' : 'not recorded', src:voice[id] ? voice[id].src : '' }); } }
+// Level 2 keeps some conversations in a table, 'quarry-01': [[SEB, `...`], ...], and plays them by id
+for(const p of order.parts){ if(typeof p !== 'string') continue; const s = read(p); if(!/\bsay\(id,\s*\w+\[id\]/.test(s)) continue; const re = /^\s*'([\w-]+)':\s*(?=\[\[)/gm; let m;
+  while((m = re.exec(s))){ const id = m[1], first = FIRST.exec(s.slice(m.index + m[0].length)); if(seen.has(id)) problems.push('id used twice: ' + id); seen.add(id);
+    const name = first[1] ?? (new RegExp('\\b' + first[2] + "\\s*=\\s*'([^']+)'").exec(s) || [])[1] ?? first[2];
+    rows.push({ id, file:p, who:name, line:first[3] ?? first[4], state:voice[id] ? 'recorded' : 'not recorded', src:voice[id] ? voice[id].src : '' }); } }
+rows.sort((a, b) => order.parts.indexOf(a.file) - order.parts.indexOf(b.file));
 for(const id in voice){ if(!seen.has(id)) problems.push('voice.json has "' + id + '" but no conversation uses that id'); const f = voice[id].src; if(!existsSync(join(root, 'game', f))) problems.push('missing file game/' + f + ' (for ' + id + ')'); }
 const all = order.parts.filter(p => typeof p === 'string').map(read).join('\n');
 for(const f of new Set(Object.values(voice).map(v => v.src))) if(!all.includes("'" + f + "'")) problems.push(f + ' is not in the preload lists (MEDIA / MEDIA2 in engine/220-dialogue-and-voice.js); it will still play, but will be fetched when first needed');

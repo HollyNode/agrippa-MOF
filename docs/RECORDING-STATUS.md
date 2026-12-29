@@ -2,7 +2,7 @@
 
 Written by `npm run voice`. Do not edit by hand.
 
-232 conversations: 48 recorded through `voice.json`, 8 recorded with the file chosen in code, 2 to check by eye, 174 not recorded.
+256 conversations: 48 recorded through `voice.json`, 8 recorded with the file chosen in code, 2 to check by eye, 198 not recorded.
 
 To add a recording: put the mp3 in `game/`, then add an entry under the conversation's id in `levels/cologne/data/voice.json`, with the time in seconds at which each line starts. Run `npm run build`.
 
@@ -115,6 +115,7 @@ To add a recording: put the mp3 in `game/`, then add an entry under the conversa
 | `glaziers-04` | recorded | v-glass.mp3 | The painters' table: The full-size drawing, pricked along its lines. Pots of ground glass … |
 | `glaziers-05` | recorded | jakob-1.mp3 | JK: Heinrich. You are back from Paris, and in a soldier's coat. I leave y… |
 | `glaziers-06` | recorded | read.mp3 | Der Judenspiegel: Read through twice by one candle. It is short, and it is not stupid. … |
+| `glaziers-09` | not recorded |  | AG: Read it again. He clears them, and then he leaves the door ajar. "It … |
 | `glaziers-07` | recorded | jakob-2.mp3 | JK: Well? |
 | `glaziers-08` | recorded | jakob-3.mp3 | JK: They are saying in Deutz that a friar's gate fell down and a woman wa… |
 
@@ -387,3 +388,31 @@ To add a recording: put the mp3 in `game/`, then add an entry under the conversa
 | `finale-08` | not recorded |  | Tell it as it was: a dream: Only what was on the shelves |
 | `finale-09` | not recorded |  | SB: That is all? Old paper turned you that colour? |
 | `finale-10` | not recorded |  | SB: Enough. Stand up. No, sit, I am too tired to stand. Götz said he sign… |
+
+## levels/valencia/fort/799j-quarry-script.js
+
+| Id | State | File | Opens with |
+| --- | --- | --- | --- |
+| `quarry-01` | not recorded |  | Sebastian: Fires. Germans. And nobody has hanged us. We are in time. |
+| `fort-01` | not recorded |  | BARRIENTOS: The scholar. You have the Andorra drawings? |
+| `fort-02` | not recorded |  | Sebastian: The Castilian does not like you. |
+| `fort-03` | not recorded |  | RUPRECHT: The pair from Cologne. Late, and alive. Which of you is the one who r… |
+| `quarry-02` | not recorded |  | RUPRECHT: Claws over the string. Wind till the nut takes it. Lay the bolt. Now … |
+| `fort-04` | not recorded |  | RUPRECHT: You think before you loose. Most men loose and then think. Keep the b… |
+| `quarry-03` | not recorded |  | Sebastian: Forty-one days. I counted them on the saddle. |
+| `quarry-04` | not recorded |  | Sebastian: I still don't see why they sent a recruit over the mountains to a for… |
+| `quarry-05` | not recorded |  | Sebastian: They put us together at the muster because we were standing next to e… |
+| `quarry-06` | not recorded |  | Agrippa: I wrote to Landulph from the road that I misliked it. A lord who need… |
+| `quarry-07` | not recorded |  | JUANETIN: When I have my own again, Cornelius, no man here goes home poor. Land… |
+| `quarry-08` | not recorded |  | LANDULPH: Lint, a saw, a flask of something the Catalans drink. I came to Paris… |
+| `quarry-09` | not recorded |  | BARRIENTOS: The drawings. Who has read them besides you? |
+| `quarry-10` | not recorded |  | PEROTTI: The men who cut this prayed here. Not to anyone I could name to my bi… |
+| `quarry-11` | not recorded |  | GUILLEM: You're the Germans' clever one. Then tell me. My father paid the bad … |
+| `quarry-12` | not recorded |  | PAU: They cut the city out of this hole. Wall, market, the place where the… |
+| `quarry-13` | not recorded |  | STEPHEN: I can carry that, master. I can carry anything. I carried for the smi… |
+| `quarry-14` | not recorded |  | Agrippa: You. |
+| `quarry-15` | not recorded |  | Agrippa: A shell. A sea-shell, whole, shut in the rock. And another. The stone… |
+| `quarry-16` | not recorded |  | RUPRECHT: Three standing marks. A child could. See the sack on the long rope? I… |
+| `quarry-17` | not recorded |  | RUPRECHT: There were two wagons. This one, and the one with the powder in it. |
+| `quarry-16w` | not recorded |  | RUPRECHT: Hm. I like you a little. Don't tell the others. |
+| `quarry-16l` | not recorded |  | RUPRECHT: Twenty. Keep the string you have. It's the string you deserve. |

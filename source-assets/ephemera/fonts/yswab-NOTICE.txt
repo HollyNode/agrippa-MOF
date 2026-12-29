@@ -1,0 +1,4 @@
+yswab-web.woff2 is made from yswab, a Schwabacher.
+Original glyphs (c) 1990 Yannis Haralambous. Type 1 version (c) 2002 Torsten Bronger, "freely available for general use".
+https://ctan.org/pkg/yfonts-t1
+Changed for the game: only the characters needed, mapped to Unicode, with the joined letters ch, ck, ss, st and ff.
