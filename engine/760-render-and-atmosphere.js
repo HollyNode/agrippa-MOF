@@ -14,7 +14,7 @@ function render(time){
   const bg = scene.background; scene.background = null; scene.overrideMaterial = hatchMat; if(skyPts) skyPts.visible = false; for(const o of noHatch){ o.userData.v = o.visible; o.visible = false; }
   renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(rtH); renderer.render(scene, cam);
   scene.background = bg; scene.overrideMaterial = null; if(skyPts) skyPts.visible = true; for(const o of noHatch) o.visible = o.userData.v;
-  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+  renderer.setRenderTarget(Hand.under()); renderer.render(postScene, postCam);
   Hand.draw();   // a thing held in the hand is drawn over the finished frame (engine/245-in-hand.js); nothing happens when none is
 }
 let frameN = 0; renderer.shadowMap.autoUpdate = false;

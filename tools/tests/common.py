@@ -57,7 +57,7 @@ class Game:
     async def __aenter__(self):
         OUT.mkdir(exist_ok=True)
         self._pw = await async_playwright().start(); gpu = os.environ.get('AGRIPPA_GPU') == '1'
-        opts = dict(headless=not gpu, args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] + ([] if gpu else SOFT))
+        opts = dict(headless=not gpu, args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-features=CalculateNativeWinOcclusion'] + ([] if gpu else SOFT))
         if os.environ.get('AGRIPPA_CHROME'): opts['executable_path'] = os.environ['AGRIPPA_CHROME']
         self.browser = await self._pw.chromium.launch(**opts)
         self.ctx = await self.browser.new_context(viewport={'width': 1300, 'height': 800}); self.page = await self.ctx.new_page()

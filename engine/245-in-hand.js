@@ -3,6 +3,8 @@
    How it is drawn   in its own scene with its own camera and lights, never added to the game's scene (the save counts that scene's objects).
                      When something is open, render() calls Hand.draw after its last pass: the thing is drawn into a smoothed buffer of its own,
                      and that buffer is laid over the finished frame. So it gets no hatching and no grade, and small print keeps clean edges.
+                     The viewer is drawn at the screen's own grain (up to 2), whatever the Detail setting: while a thing is open the canvas is
+                     raised to that, and the game's picture is drawn at its usual size into a buffer (Hand.under) and laid in beneath.
                      When nothing is open, Hand.draw is one test and returns.
    What it costs     nothing closed. The buffer, the page pictures and the geometry are made when a thing is taken up and freed when it is put down.
    The list          levels/<level>/data/ephemera/<key>.json, one file for each thing, read by the build.
@@ -12,14 +14,14 @@
 let handRead = {};                                    // pages already read in English, 'spiegel:26r': true. Saved.
 const Hand = (() => {
   const LISTS = { cologne:EPHEMERA_COLOGNE }, EPH = LISTS[LEVEL.key] || {};
-  const NS = 24, PAPER = .00021, PW = 1024, STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const NS = 24, PAPER = .00021, PW = 2048, FW = 1024, STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const H = { on:false, key:null, want:null }; let S = null;        // S: everything that exists only while a thing is open
   const lerp = (a, b, t) => a + (b - a)*t, ss = t => { t = Math.max(0, Math.min(1, t)); return t*t*(3 - 2*t); }, ease = t => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
   const sound = n => { try { const a = new Audio(media('amb-paper-' + n + '.mp3')); a.volume = Math.min(1, .5*SET.master*SET.amb); a.play().catch(() => {}); } catch(e){} };
 
   // ---- the words over it: caption, hints, and the button for English
   const ui = document.createElement('div'); ui.id = 'handUI';
-  ui.innerHTML = '<div id="handCap"><b class="fraktur" id="handT"></b><span id="handC"></span><i id="handP"></i></div><button id="handR"></button><div id="handK"><kbd>A</kbd><kbd>D</kbd>turn a leaf<kbd>Drag</kbd>tilt<kbd>F</kbd>turn it over<kbd>Z</kbd>closer<kbd>R</kbd>English<kbd>E</kbd>put it down</div>';
+  ui.innerHTML = '<div id="handCap"><b class="fraktur" id="handT"></b><span id="handC"></span><i id="handP"></i></div><button id="handR"></button><div id="handK"><span data-h="turn"><kbd>A</kbd><kbd>D</kbd>turn a leaf</span><span data-h="tilt"><kbd>Drag</kbd>tilt</span><span data-h="flip"><kbd>F</kbd>turn it over</span><span data-h="closer"><kbd>Z</kbd>closer</span><span data-h="read"><kbd>R</kbd><em id="handRk"></em></span><span data-h="down"><kbd>E</kbd>put it down</span></div>';
   document.body.appendChild(ui);
 
   // ---- one face of a leaf: a strip of NS quads along the leaf, bent by giving it a line of [x, z] points from the spine outward.
@@ -27,7 +29,12 @@ const Hand = (() => {
   function face(verso){ const g = new THREE.BufferGeometry(), n = (NS + 1)*2, uv = new Float32Array(n*2), ix = [];
     for(let i = 0; i <= NS; i++){ const u = verso ? 1 - i/NS : i/NS; uv.set([u, 0, u, 1], i*4); if(i < NS){ const a = i*2; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n*3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix);
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ side:verso ? THREE.BackSide : THREE.FrontSide })); m.frustumCulled = false; m.userData.verso = verso; return m; }
+    const m = new THREE.Mesh(g, paper(verso)); m.frustumCulled = false; m.userData.verso = verso; return m; }
+  // paper that can show a second picture above a line that moves down the leaf: the page turning into English, on the one sheet
+  function paper(verso){ const m = new THREE.MeshLambertMaterial({ side:verso ? THREE.BackSide : THREE.FrontSide }), U = m.userData.U = { map2:{ value:null }, turnK:{ value:0 } };
+    m.onBeforeCompile = sh => { sh.uniforms.map2 = U.map2; sh.uniforms.turnK = U.turnK;
+      sh.fragmentShader = 'uniform sampler2D map2; uniform float turnK;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n vec4 sampledDiffuseColor = texture2D(map, vMapUv);\n if(turnK > 0.){ float yb = turnK*1.09 - .09; sampledDiffuseColor = mix(sampledDiffuseColor, texture2D(map2, vMapUv), 1. - smoothstep(yb, yb + .09, 1. - vMapUv.y)); }\n diffuseColor *= sampledDiffuseColor;\n#endif'); };
+    return m; }
   function bend(m, line, h){ const p = m.geometry.attributes.position; for(let i = 0; i <= NS; i++){ p.setXYZ(i*2, line[i][0], -h/2, line[i][1]); p.setXYZ(i*2 + 1, line[i][0], h/2, line[i][1]); } p.needsUpdate = true; m.geometry.computeVertexNormals(); }
   // the cut edges of a block of leaves: a skirt from its top line down to the table
   function skirt(m, line, h){ const v = [], q = (a, b, c, d) => v.push(...a, ...b, ...c, ...b, ...d, ...c);
@@ -44,20 +51,15 @@ const Hand = (() => {
     const words = Object.values(e.pages).filter(p => p.text).flatMap(p => p.text).join(' ').split(/\s+/), from = n => [words.slice(n % words.length).concat(words.slice(0, n % words.length)).join(' ')];
     const scratch = cv(W, Hh);
     // four leaves of type too faded to read, shared by every page that has neither picture nor words
-    for(let i = 0; i < 4; i++){ const c = cv(W/2, Math.round(Hh/2)); if(words.length) drawLeaf(c, { text:from(37 + i*61), through:from(11 + i*83), font:'Schwabacher', size:.021, lead:.0262, ink:.15, old:true, seed:seed0 + 40 + i }); else drawPaper(c.getContext('2d'), c.width, c.height, seed0 + 40 + i);
+    for(let i = 0; i < 4; i++){ const c = cv(FW, Math.round(FW*Hh/W)); if(words.length) drawLeaf(c, { text:from(37 + i*61), through:from(11 + i*83), font:'Schwabacher', size:.021, lead:.0262, ink:.15, old:true, seed:seed0 + 40 + i }); else drawPaper(c.getContext('2d'), c.width, c.height, seed0 + 40 + i);
       const t = texOf(c); P.faded.push(t); P.all.push(t); }
     for(const name in e.pages){ const p = e.pages[name];
       if(p.img){ const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const im = new Image(); im.onload = () => { if(S && S.P === P){ t.image = im; t.needsUpdate = true; } }; im.src = media(p.img); P.map[name] = t; P.all.push(t); }
-      else if(p.text){ const seed = seed0 + parseInt(name), thru = from(211), a = cv(W, Hh), b = cv(W, Hh), d = cv(W, Hh), old = fit({ text:p.text, through:thru, font:'Schwabacher', size:.031, leadK:1.2, ink:.72, old:true, seed }, scratch);
-        drawLeaf(a, old);
-        if(p.reading) drawLeaf(b, fit({ text:p.reading, through:thru, font:'"IM Fell English"', size:.034, leadK:1.24, ink:.8, old:false, seed }, scratch));
-        const r = { name, a, b, d, tmp:cv(W, Hh), tex:texOf(d), k:handRead[key + ':' + name] ? 1 : 0, to:0, wait:0, has:!!p.reading }; r.to = r.k; paint(r); P.map[name] = r.tex; P.read[name] = r; P.all.push(r.tex); } }
+      else if(p.text){ const seed = seed0 + parseInt(name), thru = from(211), a = cv(W, Hh), b = p.reading ? cv(W, Hh) : null;
+        drawLeaf(a, fit({ text:p.text, through:thru, font:'Schwabacher', size:.031, leadK:1.2, ink:.72, old:true, seed }, scratch));
+        if(b) drawLeaf(b, fit({ text:p.reading, through:thru, font:'"IM Fell English"', size:.034, leadK:1.24, ink:.8, old:false, seed }, scratch));
+        const ta = texOf(a), tb = b ? texOf(b) : ta, r = { name, ta, tb, k:handRead[key + ':' + name] ? 1 : 0, to:0, wait:0, has:!!b }; r.to = r.k; ta.userData.r = r; P.map[name] = ta; P.read[name] = r; P.all.push(ta); if(b) P.all.push(tb); } }
     return P; }
-  // a readable page part-way between its two settings: English above the line, the original below, on the one sheet
-  function paint(r){ const c = r.d.getContext('2d'), W = r.d.width, Hh = r.d.height; c.globalCompositeOperation = 'source-over'; c.drawImage(r.k >= 1 ? r.b : r.a, 0, 0);
-    if(r.k > 0 && r.k < 1){ const t = r.tmp.getContext('2d'), band = .09, y = (r.k*(1 + band) - band)*Hh; t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W, Hh); t.drawImage(r.b, 0, 0);
-      const g = t.createLinearGradient(0, y, 0, y + band*Hh); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); t.globalCompositeOperation = 'destination-in'; t.fillStyle = g; t.fillRect(0, 0, W, Hh); c.drawImage(r.tmp, 0, 0); }
-    r.tex.needsUpdate = true; }
 
   // ---- the pamphlet: leaves sewn through the fold. Leaves 1..L lie turned to the left, the rest to the right, and up to three are in the air.
   function pamphlet(e, key){ const w = e.size_mm[0]/1000, h = e.size_mm[1]/1000, N = e.leaves, g = new THREE.Group(), P = pages(e, key);
@@ -65,7 +67,7 @@ const Hand = (() => {
     const edge = new THREE.MeshLambertMaterial({ color:0xb9a67c, side:THREE.DoubleSide });
     const B = { g, w, h, N, P, L:0, fly:[], open:0, shift:-w/2, tex,
       rTop:face(false), rBot:face(true), lTop:face(true), lBot:face(false), rEdge:new THREE.Mesh(new THREE.BufferGeometry(), edge), lEdge:new THREE.Mesh(new THREE.BufferGeometry(), edge), leaves:[0, 1, 2].map(() => [face(false), face(true)]) };
-    for(const m of [B.rTop, B.rBot, B.lTop, B.lBot, B.rEdge, B.lEdge, ...B.leaves.flat()]){ g.add(m); m.frustumCulled = false; }
+    B.faces = [B.rTop, B.rBot, B.lTop, B.lBot, ...B.leaves.flat()]; for(const m of [...B.faces, B.rEdge, B.lEdge]){ g.add(m); m.frustumCulled = false; }
     // a block's top line: n leaves thick, rising from the fold when the thing lies open
     B.rest = (n, side) => { const T = n*PAPER, o = B.open, line = []; for(let i = 0; i <= NS; i++){ const s = i/NS; line.push([side*s*w*(1 - .012*o*(1 - s)), T*lerp(1, 1 - Math.exp(-s/.045), o) + o*.0052*6.75*s*(1 - s)*(1 - s)*Math.min(1, n/6 + .35)]); } return line; };
     B.flat = side => { const line = []; for(let i = 0; i <= NS; i++) line.push([side*i/NS*w, 0]); return line; };
@@ -93,23 +95,32 @@ const Hand = (() => {
   const KINDS = { pamphlet };
 
   // ---- the viewer's own scene
-  function open(key, opt = {}){ const e = EPH[key]; if(!e || !KINDS[e.kind] || S) return false; H.on = true; H.key = key;
+  function open(key, opt = {}){ const e = EPH[key]; if(!e || !KINDS[e.kind] || S) return false; H.on = true; H.key = key; const t0 = performance.now();
     const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, .02, 6), lamp = new THREE.DirectionalLight(0xffe9cf, 2.35), pivot = new THREE.Group(), B = KINDS[e.kind](e, key);
     sc.add(new THREE.AmbientLight(0x90867a, 1.1)); lamp.position.set(-.5, .55, 1); sc.add(lamp); const cool = new THREE.DirectionalLight(0x6f86a8, .5); cool.position.set(.8, -.2, .6); sc.add(cool);
     pivot.add(B.g); sc.add(pivot);
     const ov = new THREE.Scene(), dim = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color:0x060403, transparent:true, opacity:0, depthTest:false, depthWrite:false })),
       lay = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ transparent:true, depthTest:false, depthWrite:false, toneMapped:false, blending:THREE.CustomBlending, blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcAlphaFactor }));
     dim.position.z = lay.position.z = -.5; dim.renderOrder = 0; lay.renderOrder = 1; ov.add(dim, lay);
-    S = { e, key, B, P:B.P, sc, cam, lamp, pivot, ov, dim, lay, rt:null, t:0, in:STILL ? 1 : 0, out:0, tx:0, ty:0, flip:0, flipTo:0, zoom:1, zoomTo:1, own:opt.own !== false, to:null, toT:0, last:performance.now(), ray:new THREE.Raycaster(), ptr:new Map(), drag:null };
+    // the game's own picture, when it is drawn smaller than the screen's grain: laid in first, as it is, with no change of colour
+    const base = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms:{ t:{ value:null } }, depthTest:false, depthWrite:false, vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }', fragmentShader:'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb, 1.); }' }));
+    base.position.z = -.5; base.renderOrder = -1; base.visible = false; ov.add(base);
+    S = { e, key, B, P:B.P, sc, cam, lamp, pivot, ov, dim, lay, base, low:null, rt:null, t:0, in:STILL ? 1 : 0, out:0, tx:0, ty:0, flip:0, flipTo:0, zoom:1, zoomTo:1, own:opt.own !== false, to:null, toT:0, last:performance.now(), ray:new THREE.Raycaster(), ptr:new Map(), drag:null };
     if(opt.to){ const n = parseInt(opt.to); S.to = Math.max(0, Math.min(B.N, opt.to.endsWith('v') ? n : n - 1)); S.toT = STILL ? 0 : 1.5; if(STILL){ B.L = S.to; S.to = null; B.open = B.L ? 1 : 0; B.lay(); } }
     if(S.own){ modal = true; if(document.pointerLockElement) document.exitPointerLock(); document.body.classList.add('inhand'); ui.classList.add('on'); for(const k in keys) keys[k] = false; }
-    $('handT').textContent = e.title; $('handC').textContent = e.caption || ''; label(); return true; }
-  function close(){ if(!S) return; const s = S; S = null; H.on = false; H.key = null; s.B.free(); if(s.rt) s.rt.dispose(); s.dim.geometry.dispose(); s.dim.material.dispose(); s.lay.geometry.dispose(); s.lay.material.dispose();
+    for(const n in B.P.read){ renderer.initTexture(B.P.read[n].ta); renderer.initTexture(B.P.read[n].tb); }   // sent to the card now, not when the page first shows
+    $('handT').textContent = e.title; label(); H.built = Math.round(performance.now() - t0); return true; }
+  // the canvas's grain as the game sets it (engine/800, applySet), and the screen's own
+  const grain = () => Math.min(window.devicePixelRatio || 1, 2)*SET.q, FULL = () => Math.min(window.devicePixelRatio || 1, 2);
+  function close(){ if(!S) return; const s = S; S = null; H.on = false; H.key = null; s.B.free(); if(s.rt) s.rt.dispose(); if(s.low) s.low.dispose(); s.base.geometry.dispose(); s.base.material.dispose(); if(Math.abs(renderer.getPixelRatio() - grain()) > .01) renderer.setPixelRatio(grain()); s.dim.geometry.dispose(); s.dim.material.dispose(); s.lay.geometry.dispose(); s.lay.material.dispose();
     if(s.own){ modal = false; document.body.classList.remove('inhand'); ui.classList.remove('on'); } if(s.done) s.done(); }
   // which readable page lies in view, if any
   const shown = () => { const B = S.B; if(B.fly.length || S.flipTo) return null; const R = B.N - B.L; return (R > 0 && B.P.read[(B.L + 1) + 'r']) || (B.L > 0 && B.P.read[B.L + 'v']) || null; };
-  function label(){ const B = S.B, r = shown(), R = B.N - B.L; $('handP').textContent = S.flipTo ? 'The back' : B.L === 0 ? 'Leaf 1, the front' : R <= 0 ? 'Leaf ' + B.N + ', the back' : 'Leaves ' + B.L + ' and ' + (B.L + 1);
-    const b = $('handR'); b.style.display = r && r.has ? 'block' : 'none'; if(r) b.textContent = r.to ? 'R · the original' : 'R · in English'; }
+  function label(){ const B = S.B, r = shown(), R = B.N - B.L, front = B.L === 0 && !B.fly.length && !S.flipTo, p1 = S.e.pages['1r'] || {};
+    $('handC').textContent = front && p1.caption ? p1.caption : S.e.caption || '';
+    $('handP').textContent = S.flipTo ? 'The back' : B.L === 0 ? 'Leaf 1, the front' : R <= 0 ? 'Leaf ' + B.N + ', the back' : 'Leaves ' + B.L + ' and ' + (B.L + 1);
+    const b = $('handR'), can = { turn:!S.flipTo, tilt:true, flip:true, closer:true, read:!!(r && r.has), down:true }; b.style.display = can.read ? 'block' : 'none'; if(r){ b.textContent = r.to ? 'R · the original' : 'R · in English'; $('handRk').textContent = r.to ? 'the original' : 'English'; }
+    for(const el of ui.querySelectorAll('[data-h]')) el.style.display = can[el.dataset.h] ? '' : 'none'; }
 
   // ---- what the player can do, by name
   const ACT = {
@@ -117,10 +128,10 @@ const Hand = (() => {
     prev(){ if(S.flipTo || S.to !== null) return; if(S.B.turn(-1, STILL ? 0 : .62)) label(); },
     flip(){ S.flipTo = S.flipTo ? 0 : 1; if(STILL) S.flip = S.flipTo; label(); },
     closer(){ S.zoomTo = S.zoomTo > 1.2 ? 1 : 1.5; },
-    read(){ const r = shown(); if(!r || !r.has) return; r.to = r.to ? 0 : 1; r.fast = true; r.wait = -1; if(STILL){ r.k = r.to; paint(r); } handRead[S.key + ':' + r.name] = true; label(); },
+    read(){ const r = shown(); if(!r || !r.has) return; r.to = r.to ? 0 : 1; r.fast = true; r.wait = -1; if(STILL) r.k = r.to; label(); },
     down(){ if(S.out) return; S.out = STILL ? 1 : .001; } };
   const KEYS = { KeyD:'next', ArrowRight:'next', KeyA:'prev', ArrowLeft:'prev', KeyF:'flip', KeyZ:'closer', KeyR:'read', KeyE:'down', Escape:'down' };
-  window.addEventListener('keydown', e => { if(!S || !S.own) return; e.stopImmediatePropagation(); e.preventDefault(); if(e.repeat && !/^(Key[AD]|Arrow)/.test(e.code)) return; const a = KEYS[e.code]; if(a) ACT[a](); }, true);
+  window.addEventListener('keydown', e => { if(!S || !S.own || Pause.on) return; e.stopImmediatePropagation(); e.preventDefault(); if(e.repeat && !/^(Key[AD]|Arrow)/.test(e.code)) return; const a = KEYS[e.code]; if(a) ACT[a](); }, true);
   window.addEventListener('keyup', e => { if(S && S.own) e.stopImmediatePropagation(); }, true);
   $('handR').addEventListener('click', e => { e.stopPropagation(); if(S) ACT.read(); }); $('handR').addEventListener('pointerdown', e => e.stopPropagation());
 
@@ -148,8 +159,9 @@ const Hand = (() => {
     if(S.to !== null && S.in >= 1){ S.toT -= dt; if(S.toT <= 0){ const at = B.L + B.fly.length; if(at === S.to){ if(!B.fly.length){ S.to = null; label(); } } else if(B.turn(at < S.to ? 1 : -1, .27)) S.toT = .085; } }
     const had = B.fly.length, hadL = B.L; B.step(dt); if((had && !B.fly.length) || hadL !== B.L) label();
     // the page turns into English by itself, once, after the wait
-    for(const n in B.P.read){ const r = B.P.read[n], vis = shown() === r; if(vis && r.has && !r.k && !r.to && r.wait >= 0 && S.to === null && S.in >= 1){ r.wait += dt; if(r.wait >= (SET.handWait === undefined ? 4 : SET.handWait)){ r.to = 1; r.fast = false; handRead[S.key + ':' + n] = true; label(); } }
-      if(r.k !== r.to){ const d = dt/(r.fast ? 1.1 : 3.5); r.k = r.to > r.k ? Math.min(1, r.k + d) : Math.max(0, r.k - d); if(STILL) r.k = r.to; paint(r); } }
+    for(const n in B.P.read){ const r = B.P.read[n], vis = shown() === r; if(vis && r.has && !r.k && !r.to && r.wait >= 0 && S.to === null && S.in >= 1){ r.wait += dt; if(r.wait >= (SET.handWait === undefined ? 4 : SET.handWait)){ r.to = 1; r.fast = false; label(); } }
+      if(r.k !== r.to){ const d = dt/(r.fast ? 1.1 : 3.5); r.k = r.to > r.k ? Math.min(1, r.k + d) : Math.max(0, r.k - d); if(STILL) r.k = r.to; if(r.k >= 1) handRead[S.key + ':' + n] = true; } }
+    for(const m of B.faces){ const t = m.material.map, r = t && t.userData.r, U = m.material.userData.U; U.map2.value = r ? r.tb : t; U.turnK.value = r ? r.k : 0; }
     // where it is held: handed up from below, leaning back a little, and wherever the player has tilted it
     const a = ease(S.in)*(1 - ss(S.out)), k = STILL ? 1 : Math.min(1, dt*9); S.flip = STILL ? S.flipTo : lerp(S.flip, S.flipTo, Math.min(1, dt*6)); S.zoom = lerp(S.zoom, S.zoomTo, k);
     const p = S.pivot; p.rotation.set(-.2 + S.tx + (1 - a)*-.9, S.ty + S.flip*Math.PI + (1 - a)*.7, (1 - a)*.25); p.position.set((1 - a)*.16, (1 - a)*-.34, (1 - a)*.1);
@@ -158,10 +170,15 @@ const Hand = (() => {
     if(c.aspect !== asp){ c.aspect = asp; c.updateProjectionMatrix(); } c.position.set(lerp(0, (B.open > .5 ? (B.L >= B.N ? -1 : 1) : 0)*B.w*.5, Math.min(1, zk))*(S.flipTo ? -1 : 1), .012, d0/z); c.lookAt(c.position.x, 0, 0);
     S.lamp.intensity = 2.35*(1 + .03*Math.sin(S.t*9.1) + .02*Math.sin(S.t*23.7)); S.dim.material.opacity = S.own ? .8*a : 0; return true; }
 
+  // called by render() before its last pass: where that pass should draw. Nothing open, or the canvas already at the screen's grain: the screen, as ever.
+  H.under = () => { if(!S) return null; const full = FULL(), q = grain(); if(Math.abs(renderer.getPixelRatio() - full) > .01) renderer.setPixelRatio(full);
+    if(q > full - .01){ S.base.visible = false; return null; } const w = Math.floor(innerWidth*q), h = Math.floor(innerHeight*q);
+    if(!S.low || S.low.width !== w || S.low.height !== h){ if(S.low) S.low.dispose(); S.low = new THREE.WebGLRenderTarget(w, h); S.base.material.uniforms.t.value = S.low.texture; } S.base.visible = true; return S.low; };
   // called by render() after its last pass
   H.draw = () => { if(!S){ const w = H.want; if(w && w.ready && started && !dlg.lines && !trans.on && !modal){ H.want = null; open(w.key, w.opt); } return; }
-    const now = performance.now(), dt = Math.min(.1, (now - S.last)/1000); S.last = now; if(!step(dt)) return;
-    const sz = renderer.getDrawingBufferSize(new THREE.Vector2()); if(!S.rt || S.rt.width !== sz.x || S.rt.height !== sz.y){ if(S.rt) S.rt.dispose(); S.rt = new THREE.WebGLRenderTarget(sz.x, sz.y, { samples:4, type:THREE.HalfFloatType }); S.lay.material.map = S.rt.texture; S.lay.material.needsUpdate = true; }
+    const now = performance.now(), dt = Math.min(.1, (now - S.last)/1000), under = S.base.visible; S.last = now;
+    if(!step(dt)){ if(under){ renderer.setRenderTarget(null); renderer.render(postScene, postCam); } return; }   // put down this frame: the game's picture goes to the screen after all
+    const sz = renderer.getDrawingBufferSize(new THREE.Vector2()); if(!S.rt || S.rt.width !== sz.x || S.rt.height !== sz.y){ if(S.rt) S.rt.dispose(); S.rt = new THREE.WebGLRenderTarget(sz.x, sz.y, { samples:4, colorSpace:THREE.SRGBColorSpace }); S.lay.material.map = S.rt.texture; S.lay.material.needsUpdate = true; }
     const auto = renderer.autoClear; renderer.setRenderTarget(S.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(S.sc, S.cam);
     renderer.setRenderTarget(null); renderer.autoClear = false; renderer.clearDepth(); renderer.render(S.ov, postCam); renderer.autoClear = auto; };
   // take a thing in hand. opt.to: a page to turn to by itself ('26r'). opt.own false: shown during talk, without taking the keys (stage B, part 2).

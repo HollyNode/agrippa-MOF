@@ -1,7 +1,7 @@
 {
  "kind": "pamphlet",
  "title": "Der Juden Spiegel",
- "caption": "Johannes Pfefferkorn. Title woodcut, dated 1507 in the block.",
+ "caption": "Johannes Pfefferkorn, 1507",
  "size_mm": [
   150,
   200
@@ -10,7 +10,8 @@
  "wear": 0.3,
  "pages": {
   "1r": {
-   "img": "spiegel-1r.jpg"
+   "img": "spiegel-1r.jpg",
+   "caption": "Johannes Pfefferkorn. Title woodcut, dated 1507 in the block."
   },
   "26r": {
    "text": [

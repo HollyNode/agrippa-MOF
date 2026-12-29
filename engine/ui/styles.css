@@ -243,7 +243,7 @@
   #handUI{position:fixed;inset:0;z-index:38;display:none;touch-action:none;cursor:grab;color:#e8dcc0;font-family:"IM Fell English",Georgia,serif} #handUI.on{display:block}
   #handCap{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);text-align:center;width:min(92vw,720px);pointer-events:none;text-shadow:0 1px 3px #000} #handCap b{display:block;font-size:26px;font-weight:normal} #handCap span{display:block;font-size:14px;font-style:italic;color:#b9ab8c} #handCap i{display:block;font-size:13px;color:#8f8268;margin-top:2px}
   #handR{position:absolute;right:max(18px,4vw);top:50%;transform:translateY(-50%);display:none;font:16px "IM Fell English",Georgia,serif;color:#e8dcc0;background:#2a1c12;border:1px solid #c9a35a;padding:9px 16px;cursor:pointer}
-  #handK{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:13px;color:#b9ab8c;white-space:nowrap;pointer-events:none} #handK kbd{margin:0 5px 0 12px;font:12px Georgia,serif;border:1px solid #6b5d45;padding:1px 6px;color:#e8dcc0}
+  #handK{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:13px;color:#b9ab8c;white-space:nowrap;pointer-events:none} #handK em{font-style:normal} #handK kbd{margin:0 5px 0 12px;font:12px Georgia,serif;border:1px solid #6b5d45;padding:1px 6px;color:#e8dcc0}
   @media (max-width:760px){ #handK{white-space:normal;width:94vw;text-align:center;line-height:1.9} #handCap{bottom:78px} #handR{top:auto;bottom:150px;right:50%;transform:translateX(50%)} }
   #handCap,#handK{transition:opacity .3s} #handUI.near #handCap,#handUI.near #handK{opacity:0}
   body.inhand #hud{visibility:hidden}
