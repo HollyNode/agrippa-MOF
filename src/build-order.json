@@ -41,6 +41,7 @@
     },
     "engine/244-page-ink.js",
     "engine/245-in-hand.js",
+    "engine/246-plates.js",
     "levels/cologne/240-quests-and-interactions.js",
     "engine/250-places-and-doors.js",
     "engine/255-climb.js",

@@ -155,3 +155,5 @@ Leave the flat copies lying on the workbench and in the print shop as they are.
 10. Turning to 26r by itself is a riffle of about two seconds, no more than three leaves in the air.
 
 **Built so far (stage B, part 1):** the viewer and the pamphlet at `?hand=spiegel` only: `engine/244-page-ink.js`, `engine/245-in-hand.js`, `levels/cologne/data/ephemera/spiegel.json`, `tools/tests/check_hand.py`. The three conversations are untouched. Decisions 2, 4, 6 and 8 wait for part 2.
+
+**Built (stage B, part 2):** the pamphlet shut during `glaziers-05` and `print-shop-07`; the garret opens the full viewer, then `glaziers-09` (only if 26r turned to English) and `glaziers-06`; "Take in hand" on the pack card; "Der Juden Spiegel" in all on-screen text. `showPlate` and `hidePlate` are in `engine/246-plates.js`. The viewer is drawn at the screen's own grain whatever the Detail setting, and readable pages are 2048 wide. Check: `tools/tests/check_hand_route.py <part>`. Stage C is not started.

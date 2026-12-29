@@ -108,8 +108,10 @@ let sheetOpen = false;
 function toggleSheet(){ if(!started || ended) return; if(!sheetOpen && (modal || dlg.lines || trans.on)) return;
   sheetOpen = !sheetOpen; modal = sheetOpen; $('sheet').style.display = sheetOpen ? 'block' : 'none'; if(sheetOpen){ if(document.pointerLockElement) document.exitPointerLock(); renderSheet(); } }
 $('sheetX').addEventListener('click', () => { if(sheetOpen) toggleSheet(); });
+// a paper in the pack can be taken in hand (engine/245-in-hand.js): the sheet shuts and the thing comes up, shut, with every leaf to turn
+$('sheetG').addEventListener('click', e => { const u = e.target.closest && e.target.closest('[data-hand]'); if(u && sheetOpen){ toggleSheet(); takeInHand(u.dataset.hand); } });
 function renderSheet(){
-  const it = (have, tag, name, desc, img, slot) => `<div class="it${have ? '' : ' no'}"><div class="ic"${have && img ? ` style="background-image:url(${img})"` : ''}>${have && img ? '' : tag}</div><div><i>${slot}</i><b>${have ? name : '—'}</b>${have ? `<small>${desc}</small>` : ''}</div></div>`;
+  const it = (have, tag, name, desc, img, slot, hand) => `<div class="it${have ? '' : ' no'}"><div class="ic"${have && img ? ` style="background-image:url(${img})"` : ''}>${have && img ? '' : tag}</div><div><i>${slot}</i><b>${have ? name : '—'}</b>${have ? `<small>${desc}</small>` : ''}${have && hand && Hand.has(hand) ? `<u data-hand="${hand}">Take in hand</u>` : ''}</div></div>`;
   const row = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`;
   const bar = (v, m, col) => `<div class="big"><i style="width:${m ? clamp(v/m*100,0,100) : 0}%;background:${col}"></i></div>`;
   const cats = {}; journal.forEach(j => cats[j.cat] = (cats[j.cat]||0)+1);
@@ -136,7 +138,7 @@ function renderSheet(){
     ${it(player.key, 'key', 'The Unicorn key', 'Balthasar\'s side door, in the alley off the west row.', '', 'Key')}
     ${it(player.letter, 'letter', 'A letter for Tuviah', 'From Jakob ben Asher to his uncle, a ship\'s pilot in Valencia.', '', 'Letter')}
     ${it(player.flask > 0, 'wine', 'Spiced wine ×' + player.flask, 'Mother Griet\'s. Press H to drink; mends 30 health.', '', 'Provision')}
-    ${it(jq >= 1, 'paper', 'Der Judenspiegel', 'Pfefferkorn\'s pamphlet, taken from Jakob to read.', 'spiegel.jpg', 'Paper')}
+    ${it(jq >= 1, 'paper', 'Der Juden Spiegel', 'Pfefferkorn\'s pamphlet, taken from Jakob to read.', 'spiegel.jpg', 'Paper', 'spiegel')}
     ${player.shellStone ? it(true, 'stone', 'A shell-stone from the quarry', '', '', 'Stone') : ''}`;
   const arts = `<h3>Arts</h3>
     ${it(player.sigil, 'art', 'Sigil of Mars', 'Taught by Trithemius. A bolt of force. Press F.', '', 'First art')}

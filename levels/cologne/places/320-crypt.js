@@ -67,11 +67,11 @@ function toggleGlass(){
   for(const k in PANES){ PANES[k].material.map = showPrints ? PRINT[k] : GLASS[k]; PANES[k].material.needsUpdate = true; }
   toast(showPrints ? 'The windows as Dürer cut them' : 'The windows in painted glass', 1800);
 }
-const PLATES = { vladletter:['vlad-letter.jpg','A receipt in the name of Ladislaus Dragwlya, voivode of Wallachia. 1475.'], dracole:['dracole.jpg','Dracole Wayda. Title page of the Strasbourg pamphlet, 1500: the voivode at table among the impaled.'], vladface:['vlad-portrait.jpg','The portrait behind the case.'], wolfnotes:['emeis-wolf.jpg','The preacher\'s heads for a Lenten sermon at Strasbourg: seven causes why wolves do harm, and eat children and people.'], emeis:['emeis.jpg','Geiler von Kaysersberg — Die Emeis. A page of the index. Strasbourg, 1517.'], spiegel:['spiegel.jpg','Johannes Pfefferkorn — Der Judenspiegel. Title woodcut, dated 1507 in the block.'],
+Object.assign(PLATES, { vladletter:['vlad-letter.jpg','A receipt in the name of Ladislaus Dragwlya, voivode of Wallachia. 1475.'], dracole:['dracole.jpg','Dracole Wayda. Title page of the Strasbourg pamphlet, 1500: the voivode at table among the impaled.'], vladface:['vlad-portrait.jpg','The portrait behind the case.'], wolfnotes:['emeis-wolf.jpg','The preacher\'s heads for a Lenten sermon at Strasbourg: seven causes why wolves do harm, and eat children and people.'], emeis:['emeis.jpg','Geiler von Kaysersberg — Die Emeis. A page of the index. Strasbourg, 1517.'], spiegel:['spiegel.jpg','Johannes Pfefferkorn — Der Juden Spiegel. Title woodcut, dated 1507 in the block.'],
   shipcut:['shipcut.jpg','The Ship of Fools — the fools put to sea. Woodcut after the Basel cuts of 1494.'],
-  narr:['narragonien.jpg','Dat nye schip van Narragonien — Brant\'s Ship of Fools in Low German. Title page, Rostock, Ludwig Dietz, 1519.'] };
-function showPlate(key){ let src, cap; if(PLATES[key]) [src, cap] = PLATES[key]; else if(window.DURER && DURER[key]){ src = DURER[key]; cap = PLATE[key]; } else return;
-  $('plateImg').src = media(src); $('plateCap').textContent = cap; $('plate').style.display = 'block'; }
+  narr:['narragonien.jpg','Dat nye schip van Narragonien — Brant\'s Ship of Fools in Low German. Title page, Rostock, Ludwig Dietz, 1519.'] });
+// showPlate and hidePlate are the engine's (engine/246-plates.js); Dürer's prints are found for it here
+plateFrom.push(key => window.DURER && DURER[key] ? [DURER[key], PLATE[key]] : null);
 const picTex = src => { const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; const im = new Image(); im.onload = () => { t.image = im; t.needsUpdate = true; }; im.src = src; return t; };
 // painted cut-outs: a model's face rendered flat with its own outline, hung as a card; a few darker slices behind give it an edge
 function cardTex(u){ const c = cardTex.c = cardTex.c || {}; if(!c[u]){ const t = c[u] = new THREE.TextureLoader().load(u); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; } return c[u]; }

@@ -114,7 +114,7 @@ To add a recording: put the mp3 in `game/`, then add an entry under the conversa
 | `glaziers-03` | recorded | v-glass.mp3 | The window: Two tall lights on a timber frame, lit from behind. On the left Saint… |
 | `glaziers-04` | recorded | v-glass.mp3 | The painters' table: The full-size drawing, pricked along its lines. Pots of ground glass … |
 | `glaziers-05` | recorded | jakob-1.mp3 | JK: Heinrich. You are back from Paris, and in a soldier's coat. I leave y… |
-| `glaziers-06` | recorded | read.mp3 | Der Judenspiegel: Read through twice by one candle. It is short, and it is not stupid. … |
+| `glaziers-06` | recorded | read.mp3 | Der Juden Spiegel: Read through twice by one candle. It is short, and it is not stupid. … |
 | `glaziers-09` | not recorded |  | AG: Read it again. He clears them, and then he leaves the door ajar. "It … |
 | `glaziers-07` | recorded | jakob-2.mp3 | JK: Well? |
 | `glaziers-08` | recorded | jakob-3.mp3 | JK: They are saying in Deutz that a friar's gate fell down and a woman wa… |
@@ -129,7 +129,7 @@ To add a recording: put the mp3 in `game/`, then add an entry under the conversa
 | `print-shop-04` | not recorded |  | PRN: No. That is why we tell the apprentices to mind their sorts. Look aga… |
 | `print-shop-05` | not recorded |  | PRN: A b. You have the eye. Left is right and right is left, and every wor… |
 | `print-shop-06` | not recorded |  | PRN: Three hundred a day, soldier, when the paper comes. A scribe did two … |
-| `print-shop-07` | not recorded |  | The pamphlet: A small quarto in German: Der Judenspiegel, by Johannes Pfefferkorn, … |
+| `print-shop-07` | not recorded |  | The pamphlet: A small quarto in German: Der Juden Spiegel, by Johannes Pfefferkorn,… |
 | `print-shop-08` | not recorded |  | AG: The friars cannot read them. I have begun to, and what is in them is … |
 | `print-shop-09` | not recorded |  | AG: Not here. Not yet. |
 | `print-shop-10` | not recorded |  | The tall stack: Malleus Maleficarum. The sixth printing, or the seventh. The printer … |

@@ -46,6 +46,27 @@ docs/briefs/            build briefs written from the design bible; each is the 
 
 Never edit `game/index.html` by hand. Edit the parts, build, and commit the parts and the built page together.
 
+## Testing
+
+Checks catch breakage. Matt judges look and feel by playing, and he can do that in a minute. Pick the lowest level that could catch what you changed, and say which one before you start.
+
+| Level | When | Run | Time limit |
+| --- | --- | --- | --- |
+| 0 | Words, captions, styles, data, documents | `npm run check` | 1 minute |
+| 1 | One feature or one place | Level 0, then only the part of that feature's check that covers the change | 5 minutes |
+| 2 | Shared code: `engine/`, saves, build order | Level 1, then `check_load.py`, `check_save.py` and one Level 2 checkpoint | 10 minutes |
+| 3 | Matt asks for a "full pass", or before a merge to `main` or a release | Everything that applies | Give an estimate first |
+
+- **The time limit covers everything:** writing the check, running it and running it again. When it is reached, stop and report what passed, what failed and what was not run. Do not commit a known break. Going over needs Matt's yes.
+- **After a failure, run only the part that failed.** First decide whether the game or the check is wrong. If the same part fails twice more, stop and report.
+- **Test one view,** unless the change behaves differently overhead and in first person.
+- **Leave rare cases out** (touch, narrow windows, reduced motion, frame rate) unless the change is about them. List them as not checked.
+- **Do not automate what Matt will see at once.** Put it in a short "For you to play" list, with the address to open.
+- **New checks stay small:** about 60 lines, in named parts that each run alone from the command line. Print failures and a one-line total, not every pass. For a one-time question, use `G.ev` and write no file.
+- **Use `AGRIPPA_GPU=1`** on Matt's machine. Without it each page load can take a minute.
+- **Open at most three screenshots** for each piece of work.
+- **These limits override a longer test list in a brief or a prompt,** unless it says "full pass". Check what is most likely to break first, and name what you left out.
+
 ## The one thing to understand about the code
 
 The parts are **not modules**. The build joins them, in the order of `src/build-order.json`, into one script inside one function, in strict mode. They share a single scope: a part can use anything declared in an earlier part, and `const` and `let` are not usable before the line that declares them. The number at the front of a file name is its place in that order.

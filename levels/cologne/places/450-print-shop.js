@@ -91,7 +91,7 @@ pshop(3.4, 1.2, 1.8, 'Speak with the printer', () => {
   say('print-shop-06', [[PRN,'Three hundred a day, soldier, when the paper comes. A scribe did two a year.']]);
 });
 pshop(2.8, 3.4, 1.5, 'Look at the Dominicans\' pamphlet', () => say('print-shop-07', [
-  ['The pamphlet','A small quarto in German: Der Judenspiegel, by Johannes Pfefferkorn, lately a Jew and now baptised. It urges his former people to Christ. It asks the princes to end their usury and take away their books. And on one leaf it says plainly that the tale of murdered Christian children is a lie.','spiegel'],
+  ['The pamphlet','A small quarto in German: Der Juden Spiegel, by Johannes Pfefferkorn, lately a Jew and now baptised. It urges his former people to Christ. It asks the princes to end their usury and take away their books. And on one leaf it says plainly that the tale of murdered Christian children is a lie.','spiegel'],
   [AG,'He defends them from one slander and hands them over to the next. Take away their books. He does not say who is to read them first.'],
   [PRN,'The friars say the books are the root of it.']], () => {
     if(player.spoke !== undefined) return;

@@ -1,5 +1,8 @@
 /* ================= things in the hand (brief X-01) =================
-   A paper thing held up to be looked at: tilted, turned over, opened, its leaves turned. Stage B, part 1: the pamphlet, on its own.
+   A paper thing held up to be looked at: tilted, turned over, opened, its leaves turned. Stage B: the pamphlet.
+   Two ways in        on its own (takeInHand): play stands still, the keys are its own, a click on nothing puts it down.
+                     during talk (showPlate, engine/246-plates.js): shut, in the picture's place; it can be tilted and turned over, the talk never waits for it,
+                     and it goes when the talk ends. Only F is taken from the keys, and only a press on the thing itself from the pointer.
    How it is drawn   in its own scene with its own camera and lights, never added to the game's scene (the save counts that scene's objects).
                      When something is open, render() calls Hand.draw after its last pass: the thing is drawn into a smoothed buffer of its own,
                      and that buffer is laid over the finished frame. So it gets no hatching and no grade, and small print keeps clean edges.
@@ -105,53 +108,57 @@ const Hand = (() => {
     // the game's own picture, when it is drawn smaller than the screen's grain: laid in first, as it is, with no change of colour
     const base = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms:{ t:{ value:null } }, depthTest:false, depthWrite:false, vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }', fragmentShader:'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb, 1.); }' }));
     base.position.z = -.5; base.renderOrder = -1; base.visible = false; ov.add(base);
-    S = { e, key, B, P:B.P, sc, cam, lamp, pivot, ov, dim, lay, base, low:null, rt:null, t:0, in:STILL ? 1 : 0, out:0, tx:0, ty:0, flip:0, flipTo:0, zoom:1, zoomTo:1, own:opt.own !== false, to:null, toT:0, last:performance.now(), ray:new THREE.Raycaster(), ptr:new Map(), drag:null };
+    S = { e, key, B, P:B.P, sc, cam, lamp, pivot, ov, dim, lay, base, low:null, rt:null, t:0, in:STILL ? 1 : 0, out:0, tx:0, ty:0, flip:0, flipTo:0, zoom:1, zoomTo:1, own:opt.own !== false, shut:!!opt.shut, done:opt.done, to:null, toT:0, last:performance.now(), ray:new THREE.Raycaster(), ptr:new Map(), drag:null };
     if(opt.to){ const n = parseInt(opt.to); S.to = Math.max(0, Math.min(B.N, opt.to.endsWith('v') ? n : n - 1)); S.toT = STILL ? 0 : 1.5; if(STILL){ B.L = S.to; S.to = null; B.open = B.L ? 1 : 0; B.lay(); } }
-    if(S.own){ modal = true; if(document.pointerLockElement) document.exitPointerLock(); document.body.classList.add('inhand'); ui.classList.add('on'); for(const k in keys) keys[k] = false; }
+    if(document.pointerLockElement) document.exitPointerLock();   // the pointer is wanted for the thing. In talk this cannot open the pause menu: that needs no talk running (engine/800)
+    ui.classList.add('on'); ui.classList.toggle('talk', !S.own); document.body.classList.toggle('handtalk', !S.own); if(S.own){ modal = true; document.body.classList.add('inhand'); for(const k in keys) keys[k] = false; }
     for(const n in B.P.read){ renderer.initTexture(B.P.read[n].ta); renderer.initTexture(B.P.read[n].tb); }   // sent to the card now, not when the page first shows
     $('handT').textContent = e.title; label(); H.built = Math.round(performance.now() - t0); return true; }
   // the canvas's grain as the game sets it (engine/800, applySet), and the screen's own
   const grain = () => Math.min(window.devicePixelRatio || 1, 2)*SET.q, FULL = () => Math.min(window.devicePixelRatio || 1, 2);
-  function close(){ if(!S) return; const s = S; S = null; H.on = false; H.key = null; s.B.free(); if(s.rt) s.rt.dispose(); if(s.low) s.low.dispose(); s.base.geometry.dispose(); s.base.material.dispose(); if(Math.abs(renderer.getPixelRatio() - grain()) > .01) renderer.setPixelRatio(grain()); s.dim.geometry.dispose(); s.dim.material.dispose(); s.lay.geometry.dispose(); s.lay.material.dispose();
-    if(s.own){ modal = false; document.body.classList.remove('inhand'); ui.classList.remove('on'); } if(s.done) s.done(); }
+  function close(){ if(!S) return; const s = S, read = Object.keys(s.B.P.read).some(n => handRead[s.key + ':' + n]); S = null; H.on = false; H.key = null; s.B.free(); if(s.rt) s.rt.dispose(); if(s.low) s.low.dispose(); s.base.geometry.dispose(); s.base.material.dispose(); if(Math.abs(renderer.getPixelRatio() - grain()) > .01) renderer.setPixelRatio(grain()); s.dim.geometry.dispose(); s.dim.material.dispose(); s.lay.geometry.dispose(); s.lay.material.dispose();
+    ui.classList.remove('on', 'talk', 'near'); document.body.classList.remove('handtalk'); if(s.own){ modal = false; document.body.classList.remove('inhand'); } if(s.done) s.done(read); }
   // which readable page lies in view, if any
   const shown = () => { const B = S.B; if(B.fly.length || S.flipTo) return null; const R = B.N - B.L; return (R > 0 && B.P.read[(B.L + 1) + 'r']) || (B.L > 0 && B.P.read[B.L + 'v']) || null; };
   function label(){ const B = S.B, r = shown(), R = B.N - B.L, front = B.L === 0 && !B.fly.length && !S.flipTo, p1 = S.e.pages['1r'] || {};
     $('handC').textContent = front && p1.caption ? p1.caption : S.e.caption || '';
     $('handP').textContent = S.flipTo ? 'The back' : B.L === 0 ? 'Leaf 1, the front' : R <= 0 ? 'Leaf ' + B.N + ', the back' : 'Leaves ' + B.L + ' and ' + (B.L + 1);
-    const b = $('handR'), can = { turn:!S.flipTo, tilt:true, flip:true, closer:true, read:!!(r && r.has), down:true }; b.style.display = can.read ? 'block' : 'none'; if(r){ b.textContent = r.to ? 'R · the original' : 'R · in English'; $('handRk').textContent = r.to ? 'the original' : 'English'; }
+    const b = $('handR'), can = { turn:!S.flipTo && !S.shut, tilt:true, flip:true, closer:S.own, read:!!(r && r.has) && S.own, down:S.own }; b.style.display = can.read ? 'block' : 'none'; if(r){ b.textContent = r.to ? 'R · the original' : 'R · in English'; $('handRk').textContent = r.to ? 'the original' : 'English'; }
     for(const el of ui.querySelectorAll('[data-h]')) el.style.display = can[el.dataset.h] ? '' : 'none'; }
 
   // ---- what the player can do, by name
   const ACT = {
-    next(){ if(S.flipTo || S.to !== null) return; if(S.B.turn(1, STILL ? 0 : .62)) label(); },
-    prev(){ if(S.flipTo || S.to !== null) return; if(S.B.turn(-1, STILL ? 0 : .62)) label(); },
+    next(){ if(S.shut || S.flipTo || S.to !== null) return; if(S.B.turn(1, STILL ? 0 : .62)) label(); },
+    prev(){ if(S.shut || S.flipTo || S.to !== null) return; if(S.B.turn(-1, STILL ? 0 : .62)) label(); },
     flip(){ S.flipTo = S.flipTo ? 0 : 1; if(STILL) S.flip = S.flipTo; label(); },
     closer(){ S.zoomTo = S.zoomTo > 1.2 ? 1 : 1.5; },
     read(){ const r = shown(); if(!r || !r.has) return; r.to = r.to ? 0 : 1; r.fast = true; r.wait = -1; if(STILL) r.k = r.to; label(); },
     down(){ if(S.out) return; S.out = STILL ? 1 : .001; } };
   const KEYS = { KeyD:'next', ArrowRight:'next', KeyA:'prev', ArrowLeft:'prev', KeyF:'flip', KeyZ:'closer', KeyR:'read', KeyE:'down', Escape:'down' };
-  window.addEventListener('keydown', e => { if(!S || !S.own || Pause.on) return; e.stopImmediatePropagation(); e.preventDefault(); if(e.repeat && !/^(Key[AD]|Arrow)/.test(e.code)) return; const a = KEYS[e.code]; if(a) ACT[a](); }, true);
+  window.addEventListener('keydown', e => { if(!S || Pause.on) return; if(!S.own){ if(e.code === 'KeyF' && !S.out){ e.stopImmediatePropagation(); if(!e.repeat) ACT.flip(); } return; } e.stopImmediatePropagation(); e.preventDefault(); if(e.repeat && !/^(Key[AD]|Arrow)/.test(e.code)) return; const a = KEYS[e.code]; if(a) ACT[a](); }, true);
   window.addEventListener('keyup', e => { if(S && S.own) e.stopImmediatePropagation(); }, true);
   $('handR').addEventListener('click', e => { e.stopPropagation(); if(S) ACT.read(); }); $('handR').addEventListener('pointerdown', e => e.stopPropagation());
 
   // the pointer: an edge of a page turns its leaf, anywhere else tilts, a click on nothing puts it down
   const hit = e => { const B = S.B; S.ray.setFromCamera({ x:e.clientX/innerWidth*2 - 1, y:-(e.clientY/innerHeight*2 - 1) }, S.cam); S.sc.updateMatrixWorld();
     const h = S.ray.intersectObjects([B.rTop, B.lTop, B.rBot, B.lBot].filter(m => m.visible), false)[0]; if(!h) return null; const u = h.object.userData.verso ? 1 - h.uv.x : h.uv.x; return { m:h.object, s:u }; };
-  ui.addEventListener('pointerdown', e => { if(!S || S.out) return; S.ptr.set(e.pointerId, [e.clientX, e.clientY]); try { ui.setPointerCapture(e.pointerId); } catch(_){}
+  const down = e => { if(!S || S.out) return; if(!S.own && !hit(e)) return; S.ptr.set(e.pointerId, [e.clientX, e.clientY]); if(S.own) try { ui.setPointerCapture(e.pointerId); } catch(_){} else e.stopPropagation();
     if(S.ptr.size === 2){ const [a, b] = [...S.ptr.values()]; S.pinch = { d:Math.hypot(a[0] - b[0], a[1] - b[1]), z:S.zoomTo }; if(S.drag && S.drag.f){ S.drag.f.held = false; S.drag.f.dir = S.drag.f.p > .5 ? 1 : -1; } S.drag = null; return; }
     const h = hit(e), B = S.B, d = S.drag = { x:e.clientX, y:e.clientY, m:0, on:!!h, tx:S.tx, ty:S.ty, f:null };
-    if(h && h.s > .55 && !S.flipTo && S.to === null){ d.edge = h.m === B.rTop ? 1 : h.m === B.lTop ? -1 : 0; } });
-  ui.addEventListener('pointermove', e => { if(!S || !S.ptr.has(e.pointerId)) return; S.ptr.set(e.pointerId, [e.clientX, e.clientY]);
-    if(S.pinch && S.ptr.size === 2){ const [a, b] = [...S.ptr.values()]; S.zoomTo = Math.max(1, Math.min(2.4, S.pinch.z*Math.hypot(a[0] - b[0], a[1] - b[1])/S.pinch.d)); return; }
+    if(h && h.s > .55 && !S.flipTo && !S.shut && S.to === null){ d.edge = h.m === B.rTop ? 1 : h.m === B.lTop ? -1 : 0; } };
+  const move = e => { if(!S || !S.ptr.has(e.pointerId)) return; S.ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if(S.pinch && S.ptr.size === 2 && S.own && !S.shut){ const [a, b] = [...S.ptr.values()]; S.zoomTo = Math.max(1, Math.min(2.4, S.pinch.z*Math.hypot(a[0] - b[0], a[1] - b[1])/S.pinch.d)); return; }
     const d = S.drag; if(!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.m = Math.max(d.m, Math.abs(dx) + Math.abs(dy));
     if(d.edge){ if(!d.f && d.m > 6){ d.f = S.B.turn(d.edge, .3, true); if(!d.f) d.edge = 0; else d.p0 = d.f.p; } if(d.f){ d.f.p = Math.max(0, Math.min(1, d.p0 - dx/(innerHeight*.42))); return; } }
-    if(!d.edge){ S.ty = Math.max(-1, Math.min(1, d.ty + dx*.0055)); S.tx = Math.max(-.8, Math.min(.8, d.tx + dy*.0055)); } });
+    if(!d.edge){ S.ty = Math.max(-1, Math.min(1, d.ty + dx*.0055)); S.tx = Math.max(-.8, Math.min(.8, d.tx + dy*.0055)); } };
   const up = e => { if(!S) return; S.ptr.delete(e.pointerId); if(S.ptr.size < 2) S.pinch = null; const d = S.drag; S.drag = null; if(!d) return;
     if(d.f){ d.f.held = false; d.f.dir = d.f.p > .5 ? 1 : -1; d.f.dur = .3; label(); }
     else if(d.m < 6){ if(d.edge > 0) ACT.next(); else if(d.edge < 0) ACT.prev(); else if(!d.on && S.own) ACT.down(); } };
-  ui.addEventListener('pointerup', up); ui.addEventListener('pointercancel', up);
-  ui.addEventListener('wheel', e => { if(S){ e.preventDefault(); S.zoomTo = Math.max(1, Math.min(2.4, S.zoomTo*(e.deltaY < 0 ? 1.12 : .89))); } }, { passive:false });
+  ui.addEventListener('pointerdown', down); ui.addEventListener('pointermove', move); ui.addEventListener('pointerup', up); ui.addEventListener('pointercancel', up);
+  // during talk the words over it let the pointer through, so the same three are heard on the window, and only a press on the thing itself is taken
+  window.addEventListener('pointerdown', e => { if(S && !S.own) down(e); }, true); window.addEventListener('pointermove', e => { if(S && !S.own) move(e); }, true);
+  for(const n of ['pointerup', 'pointercancel']) window.addEventListener(n, e => { if(S && !S.own) up(e); }, true);
+  ui.addEventListener('wheel', e => { if(S && S.own && !S.shut){ e.preventDefault(); S.zoomTo = Math.max(1, Math.min(2.4, S.zoomTo*(e.deltaY < 0 ? 1.12 : .89))); } }, { passive:false });
 
   function step(dt){ const B = S.B, e = S.e; S.t += dt;
     if(S.out){ S.out = Math.min(1, S.out + dt/.3); if(S.out >= 1){ close(); return false; } } else S.in = Math.min(1, S.in + dt/1.0);
@@ -166,8 +173,10 @@ const Hand = (() => {
     const a = ease(S.in)*(1 - ss(S.out)), k = STILL ? 1 : Math.min(1, dt*9); S.flip = STILL ? S.flipTo : lerp(S.flip, S.flipTo, Math.min(1, dt*6)); S.zoom = lerp(S.zoom, S.zoomTo, k);
     const p = S.pivot; p.rotation.set(-.2 + S.tx + (1 - a)*-.9, S.ty + S.flip*Math.PI + (1 - a)*.7, (1 - a)*.25); p.position.set((1 - a)*.16, (1 - a)*-.34, (1 - a)*.1);
     // far enough to hold the open spread, in a wide window or a narrow one; closer goes to the page that can be read
-    const c = S.cam, asp = innerWidth/innerHeight, th = Math.tan(c.fov*Math.PI/360), fitH = B.h*1.62, fitW = B.w*2*1.3, d0 = Math.max(fitH/(2*th), fitW/(2*th*asp)), z = S.zoom, zk = (z - 1)/.5; ui.classList.toggle('near', z > 1.15);
-    if(c.aspect !== asp){ c.aspect = asp; c.updateProjectionMatrix(); } c.position.set(lerp(0, (B.open > .5 ? (B.L >= B.N ? -1 : 1) : 0)*B.w*.5, Math.min(1, zk))*(S.flipTo ? -1 : 1), .012, d0/z); c.lookAt(c.position.x, 0, 0);
+    const c = S.cam, asp = innerWidth/innerHeight, th = Math.tan(c.fov*Math.PI/360), z = S.zoom, zk = (z - 1)/.5; if(c.aspect !== asp){ c.aspect = asp; c.updateProjectionMatrix(); } ui.classList.toggle('near', z > 1.15);
+    if(S.own){ const fitH = B.h*1.62, fitW = B.w*2*1.3, d0 = Math.max(fitH/(2*th), fitW/(2*th*asp)); c.position.set(lerp(0, (B.open > .5 ? (B.L >= B.N ? -1 : 1) : 0)*B.w*.5, Math.min(1, zk))*(S.flipTo ? -1 : 1), .012, d0/z); c.lookAt(c.position.x, 0, 0); }
+    // during talk: in the picture's place, the size the picture was (engine/ui/styles.css, #plate img), and no wider than the window allows
+    else { const hp = Math.round(Math.min(.54*innerHeight, 520, .62*innerWidth*B.h/B.w)), d0 = B.h/(2*th)*innerHeight/hp, off = (.5 - (.03*innerHeight + 10 + hp/2)/innerHeight)*2*d0*th; c.position.set(0, -off, d0); c.lookAt(0, -off, 0); if(S.hp !== hp){ S.hp = hp; ui.style.setProperty('--hp', hp + 'px'); } }
     S.lamp.intensity = 2.35*(1 + .03*Math.sin(S.t*9.1) + .02*Math.sin(S.t*23.7)); S.dim.material.opacity = S.own ? .8*a : 0; return true; }
 
   // called by render() before its last pass: where that pass should draw. Nothing open, or the canvas already at the screen's grain: the screen, as ever.
@@ -175,17 +184,19 @@ const Hand = (() => {
     if(q > full - .01){ S.base.visible = false; return null; } const w = Math.floor(innerWidth*q), h = Math.floor(innerHeight*q);
     if(!S.low || S.low.width !== w || S.low.height !== h){ if(S.low) S.low.dispose(); S.low = new THREE.WebGLRenderTarget(w, h); S.base.material.uniforms.t.value = S.low.texture; } S.base.visible = true; return S.low; };
   // called by render() after its last pass
-  H.draw = () => { if(!S){ const w = H.want; if(w && w.ready && started && !dlg.lines && !trans.on && !modal){ H.want = null; open(w.key, w.opt); } return; }
+  H.draw = () => { if(!S){ const w = H.want; if(w && w.ready && started && ((w.opt && w.opt.own === false) || (!dlg.lines && !trans.on && !modal))){ H.want = null; open(w.key, w.opt); } return; }
     const now = performance.now(), dt = Math.min(.1, (now - S.last)/1000), under = S.base.visible; S.last = now;
     if(!step(dt)){ if(under){ renderer.setRenderTarget(null); renderer.render(postScene, postCam); } return; }   // put down this frame: the game's picture goes to the screen after all
     const sz = renderer.getDrawingBufferSize(new THREE.Vector2()); if(!S.rt || S.rt.width !== sz.x || S.rt.height !== sz.y){ if(S.rt) S.rt.dispose(); S.rt = new THREE.WebGLRenderTarget(sz.x, sz.y, { samples:4, colorSpace:THREE.SRGBColorSpace }); S.lay.material.map = S.rt.texture; S.lay.material.needsUpdate = true; }
     const auto = renderer.autoClear; renderer.setRenderTarget(S.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(S.sc, S.cam);
     renderer.setRenderTarget(null); renderer.autoClear = false; renderer.clearDepth(); renderer.render(S.ov, postCam); renderer.autoClear = auto; };
   // take a thing in hand. opt.to: a page to turn to by itself ('26r'). opt.own false: shown during talk, without taking the keys (stage B, part 2).
-  H.take = (key, opt) => { if(S || !EPH[key]) return false; const w = H.want = { key, opt, ready:false }, go = () => { w.ready = true; };
-    Promise.all([document.fonts.load('30px Schwabacher'), document.fonts.load('30px "IM Fell English"')]).then(go, go); return true; };
+  H.take = (key, opt) => { if(!EPH[key]) return false; if(S){ if(S.out || !S.own) close(); else return false; } const w = H.want = { key, opt, ready:false }, go = () => { w.ready = true; };
+    Promise.race([Promise.all([document.fonts.load('30px Schwabacher'), document.fonts.load('30px "IM Fell English"')]), new Promise(r => setTimeout(r, 1500))]).then(go, go); return true; };
+  // the talk is over, or has moved on: what was shown during it goes. A thing held on its own is not touched
+  H.hush = () => { if(H.want && H.want.opt && H.want.opt.own === false) H.want = null; if(S && !S.own && !S.out) S.out = STILL ? 1 : .001; };
   H.put = () => { if(S) ACT.down(); }; H.act = ACT; H.has = key => !!EPH[key];
-  Object.defineProperty(H, 'state', { get(){ return S && { L:S.B.L, fly:S.B.fly.length, to:S.to, in:S.in, flip:S.flipTo, zoom:S.zoomTo, read:Object.fromEntries(Object.entries(S.B.P.read).map(([n, r]) => [n, +r.k.toFixed(2)])), shown:(shown() || {}).name || null }; } });
+  Object.defineProperty(H, 'state', { get(){ return S && { own:S.own, shut:S.shut, tilt:[+S.tx.toFixed(2), +S.ty.toFixed(2)], L:S.B.L, fly:S.B.fly.length, to:S.to, in:S.in, flip:S.flipTo, zoom:S.zoomTo, read:Object.fromEntries(Object.entries(S.B.P.read).map(([n, r]) => [n, +r.k.toFixed(2)])), shown:(shown() || {}).name || null }; } });
   // development address: ?hand=<key> puts the thing in his hands as soon as the game is in play, and turns to its first readable page
   if(DEV){ const k = new URLSearchParams(location.search).get('hand'); if(k && EPH[k]){ const e = EPH[k], to = Object.keys(e.pages).find(n => e.pages[n].text); H.take(k, { to }); } else if(k) console.warn('Nothing called "' + k + '" in this level\'s ephemera.'); }
   return H; })();

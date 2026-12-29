@@ -189,22 +189,26 @@ function jakob1(){ say('glaziers-05', [
   [JK,'Then I am a Deutz Jew in Cologne at night, which has been a crime since my grandfather\'s day. I know. The ferryman owes my cousin money. I have an hour.'],
   [AG,'And on a Friday night. Jakob, it is your Sabbath.'],
   [JK,'It is. I have crossed water on it, and carried paper. There is a life in the matter, Heinrich, and for a life the Sabbath gives way. A rabbi might dispute that it applies. I am not yet a rabbi.'],
-  [JK,'Look at this. It came off a press on your side of the river this month. Der Judenspiegel. The Mirror of the Jews.','spiegel'],
+  [JK,'Look at this. It came off a press on your side of the river this month. Der Juden Spiegel. The Mirror of the Jews.','spiegel'],
   [AG,'Pfefferkorn. I have heard the name.'],
   [JK,'He was a butcher, and one of us. Now he is baptised and the Dominicans feed him. He writes that he loves us, and that our books should be taken from us for our own good.'],
   [JK,'I mean to be a rabbi, Heinrich. Those books are the whole of what I am studying to become. I cannot read this calmly. You can. You are the only Christian I would hand it to.'],
   [AG,'You want a lawyer\'s reading.'],
   [JK,'I want an honest one. Take it somewhere quiet. Then find me at The Ship. Mother Griet does not ask, and nobody there looks at anyone twice.']],
-  () => { jq = 1; benchPam.visible = true; refreshJakob(); toast('Taken: Der Judenspiegel, a pamphlet', 2600); }); }
+  () => { jq = 1; benchPam.visible = true; refreshJakob(); toast('Taken: Der Juden Spiegel, a pamphlet', 2600); }); }
 interactables.push({ pos:new THREE.Vector3(34.4,0,20.4), r:2.4, on:() => jq === 0 && !(stair > 0 && stair < 3), label:() => 'Speak with the man at the ferry stair', act:jakob1 });
-interactables.push({ place:'study', pos:new THREE.Vector3(SX+1.6,0,-1.6), r:1.6, on:() => jq === 1, label:() => 'Read the pamphlet by candle', act(){ say('glaziers-06', [
-  ['Der Judenspiegel','Read through twice by one candle. It is short, and it is not stupid. He urges his former people to baptism. He asks the princes to forbid their lending, to make them hear sermons, and to take away the Talmud. And in one place he says plainly that the tale of murdered Christian children is a lie, and begs Christians not to believe it.','spiegel'],
+interactables.push({ place:'study', pos:new THREE.Vector3(SX+1.6,0,-1.6), r:1.6, on:() => jq === 1, label:() => 'Read the pamphlet by candle', act(){
+  // brief X-01: the pamphlet goes into his hands with no talk running, so nothing hurries the reader. When he puts it down the talk plays:
+  // glaziers-09 if 26r has turned to English for him, then glaziers-06 with its recording. If the viewer cannot open, the talk plays at once: the quest is never left waiting.
+  const talk = () => say('glaziers-06', [
+  ['Der Juden Spiegel','Read through twice by one candle. It is short, and it is not stupid. He urges his former people to baptism. He asks the princes to forbid their lending, to make them hear sermons, and to take away the Talmud. And in one place he says plainly that the tale of murdered Christian children is a lie, and begs Christians not to believe it.','spiegel'],
   [AG,'He is not a monster. That is the difficulty. He thinks he is saving them.'],
   [AG,'But look at the remedy. Not argument. Confiscation. He would end a disputation by removing the other side\'s library.'],
   [AG,'And he hands the keys to the friars. I am beginning to know what friars do with keys.']],
-  // unrecorded, so a conversation of its own: glaziers-06 has a recording. Brief X-01 moves it before glaziers-06 once the page itself can be read
-  () => say('glaziers-09', [[AG,'Read it again. He clears them, and then he leaves the door ajar. "It may well be that some..." I know what a sentence like that is for.']],
-  () => { jq = 2; refreshJakob(); if(lore('Letters','Der Judenspiegel','Johannes Pfefferkorn\'s pamphlet of 1507: a convert urging conversion, and the seizure of Jewish books. It rejects the blood libel. The Cologne Dominicans stand behind it.',40)) toast('Journal: Der Judenspiegel', 2400); })); } });
+  () => { jq = 2; refreshJakob(); if(lore('Letters','Der Juden Spiegel','Johannes Pfefferkorn\'s pamphlet of 1507: a convert urging conversion, and the seizure of Jewish books. It rejects the blood libel. The Cologne Dominicans stand behind it.',40)) toast('Journal: Der Juden Spiegel', 2400); });
+  // unrecorded, so a conversation of its own: glaziers-06 has a recording
+  const after = read => read ? say('glaziers-09', [[AG,'Read it again. He clears them, and then he leaves the door ajar. "It may well be that some..." I know what a sentence like that is for.']], talk) : talk();
+  if(!takeInHand('spiegel', { to:'26r', done:after })) after(false); } });
 interactables.push({ place:'tavern', pos:new THREE.Vector3(TX-2.4,0,-1.3), r:1.8, on:() => jq === 2, label:() => 'Speak with Jakob', act(){ say('glaziers-07', [
   [JK,'Well?'],
   [AG,'He means it kindly. That is the worst of it. He defends you against the blood lie, and I believe he is sincere.'],
