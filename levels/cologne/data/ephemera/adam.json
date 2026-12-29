@@ -1,0 +1,15 @@
+{
+ "kind": "sheet",
+ "title": "Adam and Eve",
+ "caption": "Albrecht Dürer — Adam and Eve. Engraving, 1504.",
+ "size_mm": [
+  200,
+  251
+ ],
+ "pages": {
+  "1r": {
+   "img": "plate:adam"
+  }
+ },
+ "licence": "The width is the print's own, to the nearest few millimetres; the height follows the picture the game holds. The back is shown bare."
+}

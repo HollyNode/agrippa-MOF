@@ -1,0 +1,15 @@
+{
+ "kind": "sheet",
+ "title": "St Michael Fighting the Dragon",
+ "caption": "Albrecht Dürer — St Michael Fighting the Dragon, from the Apocalypse. Woodcut, 1498.",
+ "size_mm": [
+  283,
+  394
+ ],
+ "pages": {
+  "1r": {
+   "img": "plate:michael"
+  }
+ },
+ "licence": "The width is the print's own, to the nearest few millimetres; the height follows the picture the game holds. The back is shown bare."
+}

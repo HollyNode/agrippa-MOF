@@ -50,14 +50,18 @@ const Hand = (() => {
   const texOf = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   // the largest type that sets these words on one leaf
   function fit(o, c){ const k = c.getContext('2d'); for(let s = o.size; s > .012; s -= .0006){ const t = Object.assign({}, o, { size:s, lead:s*o.leadK }); if(setText(k, c.width, c.height, t, 0)/c.height < .925) return t; } return Object.assign({}, o, { size:.012, lead:.012*o.leadK }); }
-  function pages(e, key){ const W = PW, Hh = Math.round(PW*e.size_mm[1]/e.size_mm[0]), P = { W, Hh, map:{}, read:{}, faded:[], all:[] }, seed0 = 1507 + key.length*31;
+  function pages(e, key, single){ const W = PW, Hh = Math.round(PW*e.size_mm[1]/e.size_mm[0]), P = { W, Hh, map:{}, read:{}, faded:[], all:[] }, seed0 = 1507 + key.length*31;
     const words = Object.values(e.pages).filter(p => p.text).flatMap(p => p.text).join(' ').split(/\s+/), from = n => [words.slice(n % words.length).concat(words.slice(0, n % words.length)).join(' ')];
     const scratch = cv(W, Hh);
     // four leaves of type too faded to read, shared by every page that has neither picture nor words
-    for(let i = 0; i < 4; i++){ const c = cv(FW, Math.round(FW*Hh/W)); if(words.length) drawLeaf(c, { text:from(37 + i*61), through:from(11 + i*83), font:'Schwabacher', size:.021, lead:.0262, ink:.15, old:true, seed:seed0 + 40 + i }); else drawPaper(c.getContext('2d'), c.width, c.height, seed0 + 40 + i);
+    // a single sheet has no filler: a side with nothing given is bare paper
+    if(single){ const c = cv(FW, Math.round(FW*Hh/W)); drawPaper(c.getContext('2d'), c.width, c.height, seed0 + 9); P.blank = texOf(c); P.all.push(P.blank); }
+    else for(let i = 0; i < 4; i++){ const c = cv(FW, Math.round(FW*Hh/W)); if(words.length) drawLeaf(c, { text:from(37 + i*61), through:from(11 + i*83), font:'Schwabacher', size:.021, lead:.0262, ink:.15, old:true, seed:seed0 + 40 + i }); else drawPaper(c.getContext('2d'), c.width, c.height, seed0 + 40 + i);
       const t = texOf(c); P.faded.push(t); P.all.push(t); }
     for(const name in e.pages){ const p = e.pages[name];
-      if(p.img){ const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const im = new Image(); im.onload = () => { if(S && S.P === P){ t.image = im; t.needsUpdate = true; } }; im.src = media(p.img); P.map[name] = t; P.all.push(t); }
+      if(p.img){ const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const im = new Image(); im.onload = () => { if(S && S.P === P){ t.image = im; t.needsUpdate = true; if(P.sized) P.sized(im); } };
+        // 'plate:<key>' is a picture a level keeps elsewhere (Cologne's Dürer prints), found as showPlate finds it
+        const src = p.img.startsWith('plate:') ? (plateFrom.map(f => f(p.img.slice(6))).find(Boolean) || [])[0] : media(p.img); if(src) im.src = src; P.map[name] = t; P.all.push(t); }
       else if(p.text){ const seed = seed0 + parseInt(name), thru = from(211), a = cv(W, Hh), b = p.reading ? cv(W, Hh) : null;
         drawLeaf(a, fit({ text:p.text, through:thru, font:'Schwabacher', size:.031, leadK:1.2, ink:.72, old:true, seed }, scratch));
         if(b) drawLeaf(b, fit({ text:p.reading, through:thru, font:'"IM Fell English"', size:.034, leadK:1.24, ink:.8, old:false, seed }, scratch));
@@ -65,10 +69,10 @@ const Hand = (() => {
     return P; }
 
   // ---- the pamphlet: leaves sewn through the fold. Leaves 1..L lie turned to the left, the rest to the right, and up to three are in the air.
-  function pamphlet(e, key){ const w = e.size_mm[0]/1000, h = e.size_mm[1]/1000, N = e.leaves, g = new THREE.Group(), P = pages(e, key);
-    const tex = name => P.map[name] || P.faded[(parseInt(name)*2 + (name.endsWith('v') ? 1 : 0)) % 4];
+  function pamphlet(e, key, single){ const w = e.size_mm[0]/1000, h = e.size_mm[1]/1000, N = single ? 1 : e.leaves, g = new THREE.Group(), P = pages(e, key, single);
+    const tex = name => P.map[name] || P.blank || P.faded[(parseInt(name)*2 + (name.endsWith('v') ? 1 : 0)) % 4];
     const edge = new THREE.MeshLambertMaterial({ color:0xb9a67c, side:THREE.DoubleSide });
-    const B = { g, w, h, N, P, L:0, fly:[], open:0, shift:-w/2, tex,
+    const B = { g, w, h, N, P, single:!!single, L:0, fly:[], open:0, shift:-w/2, tex,
       rTop:face(false), rBot:face(true), lTop:face(true), lBot:face(false), rEdge:new THREE.Mesh(new THREE.BufferGeometry(), edge), lEdge:new THREE.Mesh(new THREE.BufferGeometry(), edge), leaves:[0, 1, 2].map(() => [face(false), face(true)]) };
     B.faces = [B.rTop, B.rBot, B.lTop, B.lBot, ...B.leaves.flat()]; for(const m of [...B.faces, B.rEdge, B.lEdge]){ g.add(m); m.frustumCulled = false; }
     // a block's top line: n leaves thick, rising from the fold when the thing lies open
@@ -94,8 +98,11 @@ const Hand = (() => {
       const all = B.L >= N && !B.fly.length; B.shift = lerp(B.shift, all ? w/2 : B.open > .5 ? 0 : -w/2, STILL ? 1 : Math.min(1, dt*6)); g.position.x = B.shift;
       if(landed || was !== B.open || B.sig === undefined) B.lay(); B.curl(); };
     B.free = () => { for(const t of P.all) t.dispose(); g.traverse(m => { if(m.geometry) m.geometry.dispose(); if(m.material) m.material.dispose(); }); };
+    // a sheet takes its height from its picture, so nothing is stretched
+    if(single) P.sized = im => { const k = (w*im.height/im.width)/h; g.scale.y = k; B.h = h*k; };
     B.step(0); return B; }
-  const KINDS = { pamphlet };
+  // a sheet is one leaf that does not open: printed on one side or both ('1r', '1v')
+  const KINDS = { pamphlet, sheet:(e, key) => pamphlet(e, key, true) };
 
   // ---- the viewer's own scene
   function open(key, opt = {}){ const e = EPH[key]; if(!e || !KINDS[e.kind] || S) return false; H.on = true; H.key = key; const t0 = performance.now();
@@ -108,7 +115,7 @@ const Hand = (() => {
     // the game's own picture, when it is drawn smaller than the screen's grain: laid in first, as it is, with no change of colour
     const base = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms:{ t:{ value:null } }, depthTest:false, depthWrite:false, vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }', fragmentShader:'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb, 1.); }' }));
     base.position.z = -.5; base.renderOrder = -1; base.visible = false; ov.add(base);
-    S = { e, key, B, P:B.P, sc, cam, lamp, pivot, ov, dim, lay, base, low:null, rt:null, t:0, in:STILL ? 1 : 0, out:0, tx:0, ty:0, flip:0, flipTo:0, zoom:1, zoomTo:1, own:opt.own !== false, shut:!!opt.shut, done:opt.done, to:null, toT:0, last:performance.now(), ray:new THREE.Raycaster(), ptr:new Map(), drag:null };
+    S = { e, key, B, P:B.P, sc, cam, lamp, pivot, ov, dim, lay, base, low:null, rt:null, t:0, in:STILL ? 1 : 0, out:0, tx:0, ty:0, flip:0, flipTo:0, zoom:1, zoomTo:1, own:opt.own !== false, shut:!!opt.shut || B.single, done:opt.done, to:null, toT:0, last:performance.now(), ray:new THREE.Raycaster(), ptr:new Map(), drag:null };
     if(opt.to){ const n = parseInt(opt.to); S.to = Math.max(0, Math.min(B.N, opt.to.endsWith('v') ? n : n - 1)); S.toT = STILL ? 0 : 1.5; if(STILL){ B.L = S.to; S.to = null; B.open = B.L ? 1 : 0; B.lay(); } }
     if(document.pointerLockElement) document.exitPointerLock();   // the pointer is wanted for the thing. In talk this cannot open the pause menu: that needs no talk running (engine/800)
     ui.classList.add('on'); ui.classList.toggle('talk', !S.own); document.body.classList.toggle('handtalk', !S.own); if(S.own){ modal = true; document.body.classList.add('inhand'); for(const k in keys) keys[k] = false; }
@@ -122,7 +129,7 @@ const Hand = (() => {
   const shown = () => { const B = S.B; if(B.fly.length || S.flipTo) return null; const R = B.N - B.L; return (R > 0 && B.P.read[(B.L + 1) + 'r']) || (B.L > 0 && B.P.read[B.L + 'v']) || null; };
   function label(){ const B = S.B, r = shown(), R = B.N - B.L, front = B.L === 0 && !B.fly.length && !S.flipTo, p1 = S.e.pages['1r'] || {};
     $('handC').textContent = front && p1.caption ? p1.caption : S.e.caption || '';
-    $('handP').textContent = S.flipTo ? 'The back' : B.L === 0 ? 'Leaf 1, the front' : R <= 0 ? 'Leaf ' + B.N + ', the back' : 'Leaves ' + B.L + ' and ' + (B.L + 1);
+    $('handP').textContent = S.flipTo ? 'The back' : B.single ? 'The front' : B.L === 0 ? 'Leaf 1, the front' : R <= 0 ? 'Leaf ' + B.N + ', the back' : 'Leaves ' + B.L + ' and ' + (B.L + 1);
     const b = $('handR'), can = { turn:!S.flipTo && !S.shut, tilt:true, flip:true, closer:S.own, read:!!(r && r.has) && S.own, down:S.own }; b.style.display = can.read ? 'block' : 'none'; if(r){ b.textContent = r.to ? 'R · the original' : 'R · in English'; $('handRk').textContent = r.to ? 'the original' : 'English'; }
     for(const el of ui.querySelectorAll('[data-h]')) el.style.display = can[el.dataset.h] ? '' : 'none'; }
 
@@ -174,7 +181,7 @@ const Hand = (() => {
     const p = S.pivot; p.rotation.set(-.2 + S.tx + (1 - a)*-.9, S.ty + S.flip*Math.PI + (1 - a)*.7, (1 - a)*.25); p.position.set((1 - a)*.16, (1 - a)*-.34, (1 - a)*.1);
     // far enough to hold the open spread, in a wide window or a narrow one; closer goes to the page that can be read
     const c = S.cam, asp = innerWidth/innerHeight, th = Math.tan(c.fov*Math.PI/360), z = S.zoom, zk = (z - 1)/.5; if(c.aspect !== asp){ c.aspect = asp; c.updateProjectionMatrix(); } ui.classList.toggle('near', z > 1.15);
-    if(S.own){ const fitH = B.h*1.62, fitW = B.w*2*1.3, d0 = Math.max(fitH/(2*th), fitW/(2*th*asp)); c.position.set(lerp(0, (B.open > .5 ? (B.L >= B.N ? -1 : 1) : 0)*B.w*.5, Math.min(1, zk))*(S.flipTo ? -1 : 1), .012, d0/z); c.lookAt(c.position.x, 0, 0); }
+    if(S.own){ const fitH = B.h*1.62, fitW = B.w*(B.single ? 1 : 2)*1.3, d0 = Math.max(fitH/(2*th), fitW/(2*th*asp)); c.position.set(lerp(0, (B.open > .5 ? (B.L >= B.N ? -1 : 1) : 0)*B.w*.5, Math.min(1, zk))*(S.flipTo ? -1 : 1), .012, d0/z); c.lookAt(c.position.x, 0, 0); }
     // during talk: in the picture's place, the size the picture was (engine/ui/styles.css, #plate img), and no wider than the window allows
     else { const hp = Math.round(Math.min(.54*innerHeight, 520, .62*innerWidth*B.h/B.w)), d0 = B.h/(2*th)*innerHeight/hp, off = (.5 - (.03*innerHeight + 10 + hp/2)/innerHeight)*2*d0*th; c.position.set(0, -off, d0); c.lookAt(0, -off, 0); if(S.hp !== hp){ S.hp = hp; ui.style.setProperty('--hp', hp + 'px'); } }
     S.lamp.intensity = 2.35*(1 + .03*Math.sin(S.t*9.1) + .02*Math.sin(S.t*23.7)); S.dim.material.opacity = S.own ? .8*a : 0; return true; }

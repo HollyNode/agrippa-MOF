@@ -1,0 +1,15 @@
+{
+ "kind": "sheet",
+ "title": "The Four Horsemen",
+ "caption": "Albrecht Dürer — The Four Horsemen, from the Apocalypse. Woodcut, 1498.",
+ "size_mm": [
+  281,
+  394
+ ],
+ "pages": {
+  "1r": {
+   "img": "plate:horsemen"
+  }
+ },
+ "licence": "The width is the print's own, to the nearest few millimetres; the height follows the picture the game holds. The back is shown bare."
+}

@@ -1,5 +1,5 @@
 """Things in the hand on the real route (brief X-01, stage B part 2). Each part runs alone, in one view:
-  python tools/tests/check_hand_route.py ferry|garret|skip|pack|shop|save|narrow|touch|still   [fp]
+  python tools/tests/check_hand_route.py ferry|garret|skip|pack|shop|save|sheet|narrow|touch|still   [fp]
 ferry, shop: the pamphlet shut during talk. garret: read to English, then glaziers-09 and glaziers-06. skip: put down at once, no glaziers-09.
 pack: "Take in hand". save: a save and a load keep 26r as read. narrow, touch, still (reduced motion): the rare cases. Prints failures and a total.
 """
@@ -12,7 +12,7 @@ CTX = {'narrow': dict(viewport={'width': 420, 'height': 800}), 'touch': dict(vie
 
 
 async def main():
-    if PART not in ('ferry', 'garret', 'skip', 'pack', 'shop', 'save', 'narrow', 'touch', 'still'): print(__doc__); return False
+    if PART not in ('ferry', 'garret', 'skip', 'pack', 'shop', 'save', 'sheet', 'narrow', 'touch', 'still'): print(__doc__); return False
     n, bad = 0, []
     def say(good, what, got=''):
         nonlocal n; n += 1
@@ -67,6 +67,10 @@ async def main():
             await g.page.keyboard.press('KeyE'); await until('!Hand.on', 8); await g.wait(400); say(await g.ev('jq === 2 && !modal') and not await g.page.evaluate('G.dlgOn()'), 'put down: nothing is said again')
         if PART == 'shop':
             await use('print', 'PX+2.8', 2.9, "Look at the Dominicans\\' pamphlet"); up = await until(UP, 15); s = json.loads(await st() or 'null'); say(up and s and not s['own'] and s['shut'] and 'Der Juden Spiegel' in await g.ev(TXT), 'print-shop-07 holds it up shut', s)
+            await talk_out(); say(await until('!Hand.on', 5), 'it goes when the talk ends')
+        if PART == 'sheet':   # a single sheet during talk: Dürer's print in the picture's place, turned over, gone with the talk
+            await g.ev("say('test', [['The print', 'x', 'horsemen'], ['The print', 'y']])"); up = await until(UP, 15); s = json.loads(await st() or 'null'); say(up and s and s['shut'] and not s['own'] and await g.ev("$('plate').style.display !== 'block' && $('handC').textContent.startsWith('Albrecht')"), 'the print is held up as a sheet, with its caption', s)
+            await g.wait(400); await g.shot('route-sheet'); await g.page.keyboard.press('KeyF'); await g.wait(900); await g.page.keyboard.press('KeyD'); await g.wait(300); s = json.loads(await st() or 'null'); say(s and s['flip'] == 1 and s['L'] == 0 and s['fly'] == 0, 'F turns it over; it does not open', s)
             await talk_out(); say(await until('!Hand.on', 5), 'it goes when the talk ends')
         if PART in CTX:
             await g.ev("takeInHand('spiegel', { to:'26r' })"); say(await until("Hand.on && Hand.state.to === null && Hand.state.fly === 0 && Hand.state.L === 25", 120), 'it comes up and turns to 26r', await st()); await g.wait(300); await g.shot(f'route-{PART}')

@@ -1,0 +1,15 @@
+{
+ "kind": "sheet",
+ "title": "The sheet",
+ "caption": "The preacher's heads for a Lenten sermon at Strasbourg: seven causes why wolves do harm, and eat children and people.",
+ "size_mm": [
+  160,
+  210
+ ],
+ "pages": {
+  "1r": {
+   "img": "emeis-wolf.jpg"
+  }
+ },
+ "licence": "The size is a guess; the height follows the picture. The back is shown bare."
+}
