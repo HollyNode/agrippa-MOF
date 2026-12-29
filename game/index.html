@@ -7877,6 +7877,11 @@ build(places.fortQuarry, pl => { const X = VQX, Q = FORT.q, K = Q.kit, V3 = THRE
 build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, VS = FORT.vista, V3 = THREE.Vector3, L2 = LEVEL.key === 'valencia', R = VS.R, sm = VS.sm, fbm = VS.fbm, rr = (a, b) => a + R()*(b - a);
   const tex = (w, h, fn, rx=1, ry=1) => { const t = VS.paint(w, h, fn); t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); return t; }, lam = (map, o) => new THREE.MeshLambertMaterial(Object.assign({map}, o));
   const pathZ = x => -(2.6 + Math.sin(x*.21)*.9);
+  // ---- the two ends of the strip (first person; Matt, 28 Dec: the wall must not seem to run on for ever). x is from the middle of the strip
+  //      west: the ground climbs to a rocky hill across the wall's line, with a great tower at its foot standing forward of the wall; a bank comes down from the forest to face it, and the road passes between them and turns south behind the tower
+  //      east: the corner tower is the corner. Past it the hill falls away south-east toward the sea, and the road goes down over the brow
+  const TW = { x0:-78, x1:-66, z0:1, z1:11, h:19.6 }, BROW = 62;
+  const lift = (x, z) => Math.max(22*sm(-88, -120, x), 7*sm(-60, -82, x)*sm(-5.5, -14, z)*sm(-200, -90, z)) - 34*sm(BROW - 2, 150, x)*sm(-60, -10, z);
 
   // ---- stone. A great block: one stone to a face, worn at its edges, stained and cracked. Masonry: courses of dressed blocks, twelve to the wall's height
   const megaT = (seed, c) => tex(256, 256, (g, S) => { let s = seed; const r = () => (s = (s*16807)%2147483647)/2147483647; g.fillStyle = `rgb(${c})`; g.fillRect(0, 0, S, S);
@@ -7908,6 +7913,7 @@ build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, VS = F
     if(gt === 'BoxGeometry' && z > 3.5 && (c === 0xa39a86 || c === 0x9a8f78)){ const m = megaM[(R()*3)|0]; o.material = [m, m, topM, topM, m, m]; }
     else if(gt === 'BoxGeometry' && z > 3.5 && (c === 0x6f6a60 || c === 0x5f5a52)){ const m = o.geometry.parameters.height > 3 ? masonM[c === 0x6f6a60 ? 0 : 1] : megaM[1]; o.material = [m, m, topM, topM, m, m]; }
     else if(gt === 'BoxGeometry' && c === 0x7a6c55 && o.geometry.parameters.height < .05) root.remove(o);
+    else if(gt === 'PlaneGeometry' && c === 0x5c5040 && o.geometry.parameters.width > 200) root.remove(o);   // the flat country, remade below with its hill and its brow
     else if(gt === 'PlaneGeometry' && c === 0x5c5040){ const w = o.geometry.parameters.width; o.material = lam(groundT(w/5, o.geometry.parameters.height/5), { side:THREE.DoubleSide }); }   // both sides: the mirror turned these planes face down
     else if(gt === 'SphereGeometry' && c === 0x2e3424){ balls.push([o.position.x, o.position.z, o.geometry.parameters.radius]); root.remove(o); }
     else if(gt === 'ConeGeometry' && z < -8){ if(o.geometry.parameters.radius > 1.1) pines.push([o.position.x, z, o.geometry.parameters.radius/1.3]); root.remove(o); }
@@ -7918,14 +7924,30 @@ build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, VS = F
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; root.add(m); if(hide) pl.hide.push(m); return m; };
   { const mg = [[], [], []], ms = [[], []], ml = [];
-    for(const [a, b] of [[-150, -35], [35, 150]]){ for(let x = a; x < b;){ const len = Math.min(b - x, rr(2.4, 4.8)), h = rr(2.6, 3.2), out = R()*.25; mg[(R()*3)|0].push([len - .08, h, 2.5 + out, X + x + len/2, h/2, 8.25 - out/2]); x += len; }
+    for(const [a, b] of [[-100, -35]]){   // west only, into the hill; in the east the corner tower ends it for(let x = a; x < b;){ const len = Math.min(b - x, rr(2.4, 4.8)), h = rr(2.6, 3.2), out = R()*.25; mg[(R()*3)|0].push([len - .08, h, 2.5 + out, X + x + len/2, h/2, 8.25 - out/2]); x += len; }
       for(let x = a, k = 0; x < b - .1; x += 10, k++) ms[k % 2].push([Math.min(10, b - x), 6.2, 2.3, X + x + Math.min(10, b - x)/2, 5.9, 8.35]);
       for(let x = a + .5; x < b - 1; x += 2) ml.push([1.1, 1, .4, X + x + .55, 9.5, 7.4]); }
     mg.forEach((l, k) => boxes(l, megaM[k], true)); ms.forEach((l, k) => boxes(l, masonM[k], true)); boxes(ml, megaM[1], true); }
-  { const P = [], U = [], I = [], x0 = -150, x1 = 150, n = 300; for(let k=0;k<=n;k++){ const x = x0 + (x1 - x0)*k/n, z = pathZ(x), dz = -Math.cos(x*.21)*.9*.21, l = Math.hypot(1, dz), nx = -dz/l*1.25, nz = 1/l*1.25;
-      P.push(X + x + nx, .022, z + nz, X + x - nx, .022, z - nz); U.push(x/4, 0, x/4, 1); if(k < n){ const a = k*2; I.push(a, a+2, a+1, a+1, a+2, a+3); } }
+  { const C = [], zc = pathZ(TW.x0) + 9; for(let z = 44; z > zc; z -= 2) C.push([TW.x0 - 9, z]); for(let k=0;k<=8;k++){ const t = (1 - k/8)*Math.PI/2; C.push([TW.x0 - 9*Math.sin(t), zc - 9*Math.cos(t)]); }
+    for(let x = TW.x0 + 1; x <= BROW; x++) C.push([x, pathZ(x)]); for(let x = BROW + 1; x <= 132; x++) C.push([x, pathZ(x) + (x - BROW)*(x - BROW)*.01]);
+    const P = [], U = [], I = []; let d = 0; C.forEach(([x, z], k) => { const a = C[Math.max(0, k - 1)], b = C[Math.min(C.length - 1, k + 1)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz), nx = -tz/l*1.25, nz = tx/l*1.25; if(k) d += Math.hypot(x - C[k-1][0], z - C[k-1][1]);
+      P.push(X + x + nx, lift(x + nx, z + nz) + .022, z + nz, X + x - nx, lift(x - nx, z - nz) + .022, z - nz); U.push(d/4, 0, d/4, 1); if(k < C.length - 1){ const i = k*2; I.push(i, i+2, i+1, i+1, i+2, i+3); } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); if(g.attributes.normal.getY(0) < 0){ g.setIndex(I.map((v, k) => I[k - k%3 + [0, 2, 1][k%3]])); g.computeVertexNormals(); }
+    const m = new THREE.Mesh(g, lam(roadT)); m.receiveShadow = true; root.add(m); }
+  // ---- the open ground south of the forest's edge, out to both ends: level under the strip, climbing in the west, falling in the east
+  { const xs = [], zs = [-150, -100, -60, -40, -28, -18, -10, -4, 0, 4, 8, 14, 22, 34, 50, 80], P = [], U = [], I = []; for(let x = -230; x <= 230; x += 5) xs.push(x);
+    for(const z of zs) for(const x of xs){ P.push(X + x, lift(x, z) - .04, z); U.push(x/5, z/5); }
+    for(let j=0;j<zs.length-1;j++) for(let i=0;i<xs.length-1;i++){ const a = j*xs.length + i, b = a + xs.length; I.push(a, b, a+1, b, b+1, a+1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, lam(roadT)); m.receiveShadow = true; root.add(m); if(g.attributes.normal.getY(0) < 0) g.scale(1, 1, 1) && (m.material.side = THREE.DoubleSide); }
+    const t = groundT(1, 1); t.wrapS = THREE.RepeatWrapping; const m = new THREE.Mesh(g, lam(t)); m.receiveShadow = true; root.add(m); }
+  // ---- the west tower: twice the wall's height, on great blocks, forward of the wall as far as the road. One slit shows a light
+  { const T = TW, w = T.x1 - T.x0, dp = T.z1 - T.z0, cx = X + (T.x0 + T.x1)/2, cz = (T.z0 + T.z1)/2, mg = [[], [], []], ms = [[], []], mer = [];
+    for(let x = T.x0; x < T.x1 - .1;){ const len = Math.min(T.x1 - x, rr(2.6, 4)), h = rr(3, 3.6); mg[(R()*3)|0].push([len - .08, h, 1.6, X + x + len/2, h/2, T.z0 + .5]); x += len; }
+    for(let z = T.z0 + 1.3; z < T.z1 - .1;){ const len = Math.min(T.z1 - z, rr(2.6, 4)), h = rr(3, 3.6); mg[(R()*3)|0].push([1.6, h, len - .08, X + T.x1 - .5, h/2, z + len/2]); z += len; }
+    for(let k=0;k<3;k++) ms[0].push([w - .5, 5.6, dp - .5, cx, 2.8 + 2.8 + k*5.6, cz]);
+    for(let x = T.x0 + .5; x < T.x1 - 1; x += 2.1) mer.push([1.2, 1.1, .45, X + x + .6, T.h + .55, T.z0 + .5]); for(let z = T.z0 + .5; z < T.z1 - 1; z += 2.1) mer.push([.45, 1.1, 1.2, X + T.x1 - .5, T.h + .55, z + .6]);
+    mg.forEach((l, k) => boxes(l, megaM[k], true)); ms.forEach((l, k) => boxes(l, masonM[k], true)); boxes(mer, megaM[1], true); boxes([[w - .5, 3, dp - .5, cx, 1.5, cz]], L(0x2a2620), true);
+    const sl = box(.05, 1, .24, glow(0xf0a850), X + T.x1 - .22, 14.2, cz - 1.5, root, false); pl.hide.push(sl); }
 
   // ---- torches on the wall: an iron cresset on a bracket. The one near the east end burns; the others are cold
   W.torches = [21, 6, -9, -24].map((x, k) => { const y = 5.3, z = 6.62, g = new THREE.Group(); g.position.set(X + x, y, z); root.add(g);
@@ -7941,14 +7963,16 @@ build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, VS = F
     for(const x of [27, 14, 1.5, -4, -17, -29]){ const top = rr(4.5, 7.5); for(let y = .3; y < top; y += .3){ const w = .9*(1 - y/top*.6); ivy.add(K.leafG, X + x + rr(-w, w) + Math.sin(y*1.3)*.4, y, 6.86 + (y > 3 ? .3 : 0), R()*3, R()*3, 0, rr(.2, .34), rr(.18, .3), .1); } }
     const tuft = (h, x, z, s) => { for(let k=0;k<7;k++){ const hh = rr(.22, .42)*s; h.add(blade, x + rr(-.12, .12)*s, hh*.48, z + rr(-.12, .12)*s, rr(-.3, .3), R()*6, rr(-.3, .3), s, hh, s); } };
     for(let k=0;k<150;k++){ const x = rr(-34, 34); tuft(straw, X + x, k % 3 ? rr(6.2, 6.8) : pathZ(x) + (R() < .5 ? -1 : 1)*rr(1.3, 1.9), rr(.8, 1.5)); }
-    for(let k=0;k<260;k++){ const x = rr(-80, 80), z = -rr(7, 30); tuft(strawH, X + x, z, rr(.9, 1.8)); }
+    for(let k=0;k<260;k++){ const x = rr(-80, 80), z = -rr(7, 30); if(Math.abs(lift(x, z)) < .3) tuft(strawH, X + x, z, rr(.9, 1.8)); }
     for(let k=0;k<26;k++){ const x = rr(-34, 34), s = rr(.12, .3); st.add(K.stoneG, X + x, s*.3, k % 2 ? rr(6.1, 6.7) : pathZ(x) + (R() < .5 ? -1 : 1)*rr(1.4, 2.2), R()*3, R()*3, R()*3, s*1.3, s*.7, s); }
-    for(let k=0;k<70;k++){ const x = rr(-90, 90), z = -rr(7.2, 40), s = rr(.2, .9); stH.add(K.stoneG, X + x, s*.25 + Math.max(0, -z - 28)*.055, z, R()*3, R()*3, R()*3, s*1.4, s*.7, s); }
+    for(let k=0;k<70;k++){ const x = rr(-90, 90), z = -rr(7.2, 40), s = rr(.2, .9); stH.add(K.stoneG, X + x, s*.25 + Math.max(0, -z - 28)*.055 + lift(x, z), z, R()*3, R()*3, R()*3, s*1.4, s*.7, s); }
+    for(let k=0;k<150;k++){ const w = k < 115, x = w ? rr(-112, -62) : rr(BROW + 1, 84), z = w ? rr(-22, 36) : rr(-24, 2), h = lift(x, z), s = w ? rr(.5, 2.6) : rr(.3, 1.1); if(w ? h < .6 : h > -.2) continue;   // rock breaking out of the hill and the bank; stones on the brow
+      if(w && x > TW.x0 - 2.5 && z > TW.z0 - 2) continue; stH.add(K.stoneG, X + x, h + s*.2, z, R()*3, R()*3, R()*3, s*1.5, s*rr(.6, 1), s*1.2); }
     sc.done(true); ivy.done(false); straw.done(false); strawH.done(false); st.done(true); stH.done(false); }
 
   // ---- the country to the north: the ground rising from the strip's edge, bright by the road and dark under the trees
   const land = (x, z) => { const d = Math.max(0, -z - 28);   // level as far as the forest a man can walk in goes (799k), rising behind it
-    return d*.055 + (fbm(x/40 + 3, z/40 + 3, 0, 3) - .45)*Math.min(10, d*.13); };
+    return d*.055 + (fbm(x/40 + 3, z/40 + 3, 0, 3) - .45)*Math.min(10, d*.13) + lift(x, z); };
   { const xs = [], zs = [-7, -16, -24, -28, -30, -33, -38, -46, -58, -75, -100, -130, -165, -205], P = [], U = [], C = [], I = []; for(let x = -230; x <= 230; x += 10) xs.push(x);
     for(const z of zs) for(const x of xs){ P.push(X + x, land(x, z), z); U.push(x/5, z/5); const c = 1 - .97*sm(-30, -62, z); C.push(c, c, c); }
     for(let j=0;j<zs.length-1;j++) for(let i=0;i<xs.length-1;i++){ const a = j*xs.length + i, b = a + xs.length; I.push(a, a+1, b, b, a+1, b+1); }
@@ -7962,6 +7986,8 @@ build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, VS = F
     for(const [x, z, s] of []){ const k = R() < .5 ? 1 : R() < .5 ? 0 : 2; if(!clearOf(x - X, z, 5)) continue; K.tree(k === 2 ? oak : lv, tk, k, x, land(x - X, z) - .1, z, s*1.25); if(k === 1) perch.push(new V3(x, land(x - X, z) + 6.3*s*1.25, z)); }
     let n = 0, nn = 0; for(let k=0; k<5000 && n<620; k++){ const x = rr(-225, 225), z = -28.5 - Math.pow(R(), 1.7)*172; if(!clearOf(x, z, 6.5)) continue; const near = z > -60 && Math.abs(x) < 75 && nn < 170, kind = R() < .3 ? 0 : R() < .6 ? 1 : 2, s = rr(1, 1.7)*(1 + -z/300), y = land(x, z) - .15;
       if(near) nn++; K.tree(near ? (kind === 2 ? oakN : lvN) : farT, near || z > -80 ? tkN : null, kind, X + x, y, z, s, !near, near ? undefined : octG); n++; if(near && kind === 1 && z > -44 && R() < .4) perch.push(new V3(X + x, y + 6.3*s, z)); }
+    for(let k=0, m=0; k<900 && m<70; k++){ const w = k % 5 > 0, x = w ? rr(-138, -63) : rr(BROW + 2, 92), z = w ? rr(-28, 40) : rr(-27, -4), h = lift(x, z); if(w ? h < 1.5 : h > -.3) continue; if(w && x > TW.x0 - 3 && z > TW.z0 - 3) continue;
+      const kind = R() < .4 ? 0 : R() < .7 ? 1 : 2; const far = x < -86; K.tree(kind === 2 ? oakN : lvN, tkN, kind, X + x, h - .2, z, rr(1, 1.7)*(far ? 1.25 : 1), far, far ? octG : undefined); m++; }   // the wood comes down over the west hill and its bank, and thins out on the eastern brow
     // a great tree: a leaning, thickening trunk of several lengths, roots spread at its foot, four or five boughs, each ending in a mass of leaf
     const limbG = new THREE.CylinderGeometry(.72, 1, 1, 8), up = new V3(0, 1, 0), q = new THREE.Quaternion(), e = new THREE.Euler(), bark = K.heap(K.oakD, true), crown = K.heap(K.greenM, true);
     const limb = (a, b, r) => { const d = b.clone().sub(a), l = d.length(); q.setFromUnitVectors(up, d.normalize()); e.setFromQuaternion(q); bark.add(limbG, (a.x + b.x)/2, (a.y + b.y)/2, (a.z + b.z)/2, e.x, e.y, e.z, r, l*1.06, r); };
@@ -7979,7 +8005,11 @@ build(places.fortWall, pl => { const X = VWX, W = FORT.w, K = FORT.q.kit, VS = F
     const band = (r, y0, h, rep, o) => { const t = VS.paint(2048, 256, (g, Wd, H) => VS.woods(g, Wd, H, o)); t.repeat.x = rep; const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 72, 1, true), new THREE.MeshBasicMaterial({map:t, alphaTest:.5, side:THREE.BackSide})); m.position.y = y0 + h/2; S.sky.add(m); };
     band(248, -6, 44, 3, { seed:51, f:9, r:15, trees:230, base:'#05080b', lit:'#0d151d', ridge:(u, n) => .36 + n*.4 });
     band(252, -4, 70, 2, { seed:57, f:6, r:9, trees:170, base:'#0a0f17', lit:'#111a26', ridge:(u, n) => .3 + n*.55 });
-    band(255, 0, 90, 1, { seed:63, f:7, base:'#111a29', ridge:(u, n) => .14 + n*.6 }); }
+    band(255, 0, 90, 1, { seed:63, f:7, base:'#111a29', ridge:(u, n) => .14 + n*.6 });
+    // the sea, east and south-east under the far shore: dark water, paler toward the horizon, a few long glints
+    { const t = VS.paint(1024, 128, (g, Wd, H) => { let q = 77; const r = () => (q = (q*16807)%2147483647)/2147483647, gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#1a2638'); gr.addColorStop(.06, '#111b2c'); gr.addColorStop(.4, '#090f1a'); gr.addColorStop(1, '#05080e'); g.fillStyle = gr; g.fillRect(0, 0, Wd, H);
+        for(let i=0;i<260;i++){ const y = Math.pow(r(), 1.6)*H; g.fillStyle = `rgba(120,150,190,${.05 + r()*.1})`; g.fillRect(r()*Wd, y, 8 + r()*50*(.3 + y/H), 1); } });
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(243, 243, 44, 32, 1, true, -Math.PI*.12, Math.PI*.88), new THREE.MeshBasicMaterial({map:t, side:THREE.BackSide})); m.position.y = 2 - 22; S.sky.add(m); } }
 
   // ---- owls. Each sits on a perch, turning its head; now and then it drops off, flies to another on slow wings, and settles
   { const brown = L(0x5c4a34), pale = L(0xc8b690), owls = W.owls = []; if(perch.length < 4) return;

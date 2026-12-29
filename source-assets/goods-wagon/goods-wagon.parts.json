@@ -1,0 +1,866 @@
+{
+ "wheel_fl": {
+  "pivot": "centre of mass",
+  "at": [
+   0.985,
+   0.55,
+   -0.903
+  ],
+  "size": [
+   1.109,
+   1.109,
+   0.303
+  ],
+  "mass_kg": 30.57,
+  "material": "Oak",
+  "triangles": 1320
+ },
+ "wheel_rl": {
+  "pivot": "centre of mass",
+  "at": [
+   -0.985,
+   0.55,
+   -0.903
+  ],
+  "size": [
+   1.109,
+   1.109,
+   0.303
+  ],
+  "mass_kg": 30.57,
+  "material": "Oak",
+  "triangles": 1320
+ },
+ "wheel_fr": {
+  "pivot": "centre of mass",
+  "at": [
+   0.985,
+   0.55,
+   0.903
+  ],
+  "size": [
+   1.109,
+   1.109,
+   0.303
+  ],
+  "mass_kg": 30.57,
+  "material": "Oak",
+  "triangles": 1320
+ },
+ "wheel_rr": {
+  "pivot": "centre of mass",
+  "at": [
+   -0.985,
+   0.55,
+   0.903
+  ],
+  "size": [
+   1.109,
+   1.109,
+   0.303
+  ],
+  "mass_kg": 30.57,
+  "material": "Oak",
+  "triangles": 1320
+ },
+ "side_l": {
+  "pivot": "centre of mass",
+  "at": [
+   -0.0832,
+   1.2666,
+   -0.7329
+  ],
+  "size": [
+   3.145,
+   0.549,
+   0.111
+  ],
+  "mass_kg": 51.81,
+  "material": "Oak",
+  "triangles": 3914
+ },
+ "side_r": {
+  "pivot": "centre of mass",
+  "at": [
+   -0.0832,
+   1.2666,
+   0.7329
+  ],
+  "size": [
+   3.145,
+   0.549,
+   0.111
+  ],
+  "mass_kg": 51.81,
+  "material": "Oak",
+  "triangles": 3914
+ },
+ "saint_rear_l": {
+  "pivot": "centre of mass",
+  "at": [
+   -1.14,
+   1.1597,
+   -0.7769
+  ],
+  "size": [
+   0.122,
+   0.394,
+   0.074
+  ],
+  "mass_kg": 0.94,
+  "material": "Oak",
+  "triangles": 308
+ },
+ "saint_front_l": {
+  "pivot": "centre of mass",
+  "at": [
+   1.123,
+   1.1597,
+   -0.7769
+  ],
+  "size": [
+   0.122,
+   0.394,
+   0.074
+  ],
+  "mass_kg": 0.94,
+  "material": "Oak",
+  "triangles": 308
+ },
+ "saint_rear_r": {
+  "pivot": "centre of mass",
+  "at": [
+   -1.14,
+   1.1597,
+   0.7769
+  ],
+  "size": [
+   0.122,
+   0.394,
+   0.074
+  ],
+  "mass_kg": 0.94,
+  "material": "Oak",
+  "triangles": 308
+ },
+ "saint_front_r": {
+  "pivot": "centre of mass",
+  "at": [
+   1.123,
+   1.1597,
+   0.7769
+  ],
+  "size": [
+   0.122,
+   0.394,
+   0.074
+  ],
+  "mass_kg": 0.94,
+  "material": "Oak",
+  "triangles": 308
+ },
+ "bed": {
+  "pivot": "centre of mass",
+  "at": [
+   0.1385,
+   0.905,
+   -0.0
+  ],
+  "size": [
+   3.71,
+   0.352,
+   1.66
+  ],
+  "mass_kg": 253.04,
+  "material": "Oak",
+  "triangles": 1228
+ },
+ "axle_front": {
+  "pivot": "centre of mass",
+  "at": [
+   0.985,
+   0.6942,
+   0.0
+  ],
+  "size": [
+   0.136,
+   0.443,
+   1.544
+  ],
+  "mass_kg": 47.02,
+  "material": "Oak",
+  "triangles": 124
+ },
+ "axle_rear": {
+  "pivot": "centre of mass",
+  "at": [
+   -0.985,
+   0.6942,
+   0.0
+  ],
+  "size": [
+   0.136,
+   0.443,
+   1.544
+  ],
+  "mass_kg": 47.02,
+  "material": "Oak",
+  "triangles": 124
+ },
+ "perch": {
+  "pivot": "centre of mass",
+  "at": [
+   0.0,
+   0.67,
+   0.0
+  ],
+  "size": [
+   1.834,
+   0.09,
+   0.1
+  ],
+  "mass_kg": 11.55,
+  "material": "Oak",
+  "triangles": 12
+ },
+ "driver_box": {
+  "pivot": "centre of mass",
+  "at": [
+   1.8743,
+   1.2615,
+   0.0005
+  ],
+  "size": [
+   0.492,
+   0.716,
+   1.603
+  ],
+  "mass_kg": 37.29,
+  "material": "Oak",
+  "triangles": 1152
+ },
+ "corner_post_l": {
+  "pivot": "centre of mass",
+  "at": [
+   1.446,
+   1.3213,
+   -0.7584
+  ],
+  "size": [
+   0.148,
+   0.598,
+   0.118
+  ],
+  "mass_kg": 3.22,
+  "material": "Oak",
+  "triangles": 204
+ },
+ "corner_post_r": {
+  "pivot": "centre of mass",
+  "at": [
+   1.446,
+   1.3213,
+   0.7584
+  ],
+  "size": [
+   0.148,
+   0.598,
+   0.118
+  ],
+  "mass_kg": 3.22,
+  "material": "Oak",
+  "triangles": 204
+ },
+ "bell": {
+  "pivot": "centre of mass",
+  "at": [
+   1.446,
+   1.3764,
+   0.8773
+  ],
+  "size": [
+   0.154,
+   0.226,
+   0.162
+  ],
+  "mass_kg": 10.51,
+  "material": "Brass",
+  "triangles": 228
+ },
+ "blanket": {
+  "pivot": "centre of mass",
+  "at": [
+   1.7449,
+   1.2875,
+   0.8001
+  ],
+  "size": [
+   0.3,
+   0.519,
+   0.042
+  ],
+  "mass_kg": 0.53,
+  "material": "Wool",
+  "triangles": 340
+ },
+ "step_l": {
+  "pivot": "centre of mass",
+  "at": [
+   1.6596,
+   0.7099,
+   -0.7243
+  ],
+  "size": [
+   0.272,
+   0.27,
+   0.138
+  ],
+  "mass_kg": 1.32,
+  "material": "Oak",
+  "triangles": 40
+ },
+ "step_r": {
+  "pivot": "centre of mass",
+  "at": [
+   1.6596,
+   0.7099,
+   0.7243
+  ],
+  "size": [
+   0.272,
+   0.27,
+   0.138
+  ],
+  "mass_kg": 1.32,
+  "material": "Oak",
+  "triangles": 40
+ },
+ "bench": {
+  "pivot": "centre of mass",
+  "at": [
+   1.69,
+   1.2161,
+   0.0
+  ],
+  "size": [
+   0.3,
+   0.33,
+   1.38
+  ],
+  "mass_kg": 14.7,
+  "material": "Oak",
+  "triangles": 44
+ },
+ "headboard": {
+  "pivot": "centre of mass",
+  "at": [
+   1.5,
+   1.2146,
+   0.0
+  ],
+  "size": [
+   0.048,
+   0.48,
+   1.416
+  ],
+  "mass_kg": 15.08,
+  "material": "Oak",
+  "triangles": 28
+ },
+ "tailboard": {
+  "pivot": "centre of mass",
+  "at": [
+   -1.5854,
+   1.2279,
+   0.0
+  ],
+  "size": [
+   0.05,
+   0.512,
+   1.416
+  ],
+  "mass_kg": 17.3,
+  "material": "Oak",
+  "triangles": 76
+ },
+ "cover_2": {
+  "pivot": "centre of mass",
+  "at": [
+   -0.575,
+   2.1159,
+   0.0
+  ],
+  "size": [
+   0.544,
+   1.078,
+   1.7
+  ],
+  "mass_kg": 8.68,
+  "material": "Linen canvas",
+  "triangles": 1156
+ },
+ "cover_3": {
+  "pivot": "centre of mass",
+  "at": [
+   0.0,
+   2.1159,
+   0.0
+  ],
+  "size": [
+   0.544,
+   1.078,
+   1.7
+  ],
+  "mass_kg": 8.68,
+  "material": "Linen canvas",
+  "triangles": 1156
+ },
+ "cover_4": {
+  "pivot": "centre of mass",
+  "at": [
+   0.575,
+   2.1159,
+   0.0
+  ],
+  "size": [
+   0.544,
+   1.078,
+   1.7
+  ],
+  "mass_kg": 8.68,
+  "material": "Linen canvas",
+  "triangles": 1156
+ },
+ "cover_5": {
+  "pivot": "centre of mass",
+  "at": [
+   1.15,
+   2.1159,
+   0.0
+  ],
+  "size": [
+   0.544,
+   1.078,
+   1.7
+  ],
+  "mass_kg": 8.68,
+  "material": "Linen canvas",
+  "triangles": 1156
+ },
+ "cover_1": {
+  "pivot": "centre of mass",
+  "at": [
+   -1.4707,
+   1.9314,
+   0.0
+  ],
+  "size": [
+   0.718,
+   1.078,
+   1.7
+  ],
+  "mass_kg": 44.72,
+  "material": "Linen canvas",
+  "triangles": 1504
+ },
+ "patch": {
+  "pivot": "centre of mass",
+  "at": [
+   -1.3957,
+   2.0193,
+   0.6701
+  ],
+  "size": [
+   0.12,
+   0.132,
+   0.077
+  ],
+  "mass_kg": 0.04,
+  "material": "Linen canvas",
+  "triangles": 20
+ },
+ "hoop_1": {
+  "pivot": "centre of mass",
+  "at": [
+   -1.15,
+   2.1055,
+   0.0
+  ],
+  "size": [
+   0.044,
+   0.932,
+   1.621
+  ],
+  "mass_kg": 3.73,
+  "material": "Oak",
+  "triangles": 100
+ },
+ "hoop_2": {
+  "pivot": "centre of mass",
+  "at": [
+   -0.575,
+   2.1055,
+   0.0
+  ],
+  "size": [
+   0.044,
+   0.932,
+   1.621
+  ],
+  "mass_kg": 3.73,
+  "material": "Oak",
+  "triangles": 100
+ },
+ "hoop_3": {
+  "pivot": "centre of mass",
+  "at": [
+   0.0,
+   2.1055,
+   0.0
+  ],
+  "size": [
+   0.044,
+   0.932,
+   1.621
+  ],
+  "mass_kg": 3.73,
+  "material": "Oak",
+  "triangles": 100
+ },
+ "hoop_4": {
+  "pivot": "centre of mass",
+  "at": [
+   0.575,
+   2.1055,
+   0.0
+  ],
+  "size": [
+   0.044,
+   0.932,
+   1.621
+  ],
+  "mass_kg": 3.73,
+  "material": "Oak",
+  "triangles": 100
+ },
+ "hoop_5": {
+  "pivot": "centre of mass",
+  "at": [
+   1.15,
+   2.1055,
+   0.0
+  ],
+  "size": [
+   0.044,
+   0.932,
+   1.621
+  ],
+  "mass_kg": 3.73,
+  "material": "Oak",
+  "triangles": 100
+ },
+ "ridge_pole": {
+  "pivot": "centre of mass",
+  "at": [
+   -0.0,
+   2.364,
+   -0.0
+  ],
+  "size": [
+   2.84,
+   0.102,
+   0.102
+  ],
+  "mass_kg": 3.92,
+  "material": "Oak",
+  "triangles": 284
+ },
+ "lantern": {
+  "pivot": "centre of mass",
+  "at": [
+   0.25,
+   2.0608,
+   -0.0
+  ],
+  "size": [
+   0.186,
+   0.43,
+   0.186
+  ],
+  "mass_kg": 12.72,
+  "material": "Wrought iron",
+  "triangles": 372
+ },
+ "lantern_glass": {
+  "pivot": "centre of mass",
+  "at": [
+   0.25,
+   2.013,
+   0.0
+  ],
+  "size": [
+   0.134,
+   0.198,
+   0.134
+  ],
+  "mass_kg": 6.31,
+  "material": "Glass",
+  "triangles": 28
+ },
+ "barrel_r": {
+  "pivot": "centre of mass",
+  "at": [
+   -0.862,
+   1.3912,
+   0.39
+  ],
+  "size": [
+   0.58,
+   0.87,
+   0.58
+  ],
+  "mass_kg": 131.74,
+  "material": "Oak",
+  "triangles": 548
+ },
+ "barrel_l": {
+  "pivot": "centre of mass",
+  "at": [
+   0.862,
+   1.3912,
+   -0.39
+  ],
+  "size": [
+   0.58,
+   0.87,
+   0.58
+  ],
+  "mass_kg": 131.74,
+  "material": "Oak",
+  "triangles": 548
+ },
+ "crate_1": {
+  "pivot": "centre of mass",
+  "at": [
+   -0.29,
+   1.1883,
+   0.42
+  ],
+  "size": [
+   0.52,
+   0.452,
+   0.532
+  ],
+  "mass_kg": 61.79,
+  "material": "Pine",
+  "triangles": 76
+ },
+ "crate_2": {
+  "pivot": "centre of mass",
+  "at": [
+   0.29,
+   1.1883,
+   0.42
+  ],
+  "size": [
+   0.52,
+   0.452,
+   0.532
+  ],
+  "mass_kg": 61.79,
+  "material": "Pine",
+  "triangles": 76
+ },
+ "crate_3": {
+  "pivot": "centre of mass",
+  "at": [
+   0.862,
+   1.1883,
+   0.42
+  ],
+  "size": [
+   0.52,
+   0.452,
+   0.532
+  ],
+  "mass_kg": 61.79,
+  "material": "Pine",
+  "triangles": 76
+ },
+ "crate_4": {
+  "pivot": "centre of mass",
+  "at": [
+   -0.862,
+   1.1883,
+   -0.42
+  ],
+  "size": [
+   0.52,
+   0.452,
+   0.532
+  ],
+  "mass_kg": 61.79,
+  "material": "Pine",
+  "triangles": 76
+ },
+ "crate_5": {
+  "pivot": "centre of mass",
+  "at": [
+   -0.29,
+   1.1883,
+   -0.42
+  ],
+  "size": [
+   0.52,
+   0.452,
+   0.532
+  ],
+  "mass_kg": 61.79,
+  "material": "Pine",
+  "triangles": 76
+ },
+ "crate_6": {
+  "pivot": "centre of mass",
+  "at": [
+   0.29,
+   1.1883,
+   -0.42
+  ],
+  "size": [
+   0.52,
+   0.452,
+   0.532
+  ],
+  "mass_kg": 61.79,
+  "material": "Pine",
+  "triangles": 76
+ },
+ "sack_r": {
+  "pivot": "centre of mass",
+  "at": [
+   -0.29,
+   1.5751,
+   0.44
+  ],
+  "size": [
+   0.43,
+   0.44,
+   0.452
+  ],
+  "mass_kg": 19.46,
+  "material": "Burlap",
+  "triangles": 340
+ },
+ "sack_l": {
+  "pivot": "centre of mass",
+  "at": [
+   -0.862,
+   1.5751,
+   -0.44
+  ],
+  "size": [
+   0.43,
+   0.44,
+   0.452
+  ],
+  "mass_kg": 19.46,
+  "material": "Burlap",
+  "triangles": 340
+ },
+ "chest_r": {
+  "pivot": "centre of mass",
+  "at": [
+   0.29,
+   1.5725,
+   0.4403
+  ],
+  "size": [
+   0.498,
+   0.333,
+   0.386
+  ],
+  "mass_kg": 38.56,
+  "material": "Oak",
+  "triangles": 316
+ },
+ "chest_l": {
+  "pivot": "centre of mass",
+  "at": [
+   -0.29,
+   1.5725,
+   -0.4403
+  ],
+  "size": [
+   0.498,
+   0.333,
+   0.386
+  ],
+  "mass_kg": 38.56,
+  "material": "Oak",
+  "triangles": 316
+ },
+ "chest_carved_r": {
+  "pivot": "centre of mass",
+  "at": [
+   0.862,
+   1.5716,
+   0.4407
+  ],
+  "size": [
+   0.5,
+   0.325,
+   0.377
+  ],
+  "mass_kg": 38.22,
+  "material": "Oak",
+  "triangles": 352
+ },
+ "chest_carved_l": {
+  "pivot": "centre of mass",
+  "at": [
+   0.29,
+   1.5716,
+   -0.4407
+  ],
+  "size": [
+   0.5,
+   0.325,
+   0.377
+  ],
+  "mass_kg": 38.22,
+  "material": "Oak",
+  "triangles": 352
+ },
+ "pole": {
+  "pivot": "centre of mass",
+  "at": [
+   2.63,
+   0.7396,
+   0.0
+  ],
+  "size": [
+   3.35,
+   0.211,
+   0.135
+  ],
+  "mass_kg": 16.43,
+  "material": "Oak",
+  "triangles": 196
+ },
+ "draw_bar": {
+  "pivot": "centre of mass",
+  "at": [
+   2.1555,
+   0.8165,
+   -0.0
+  ],
+  "size": [
+   0.192,
+   0.09,
+   1.46
+  ],
+  "mass_kg": 5.06,
+  "material": "Ash",
+  "triangles": 276
+ }
+}
