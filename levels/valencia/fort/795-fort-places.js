@@ -68,10 +68,10 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
     Q.table = V(X+.5, 0, 3.5); slab(X-.6,2.8,X+1.6,4.2,.72,.84,C.wood); for(const [dx, dz] of [[-.5,-.6],[1.5,-.6],[-.5,.6],[1.5,.6]]) box(.1,.72,.1,C.wood,X+dx,.36,3.5+dz,root,false);
     slab(X-.5,2.9,X+1.5,4.1,.84,.9,C.sand,{shadow:false}); { const h = new THREE.Mesh(new THREE.SphereGeometry(.5,12,6,0,6.283,0,1.57), C.sand); h.scale.set(1.3,.42,.7); h.position.set(X+.5,.9,3.4); root.add(h); }
     for(let k=0;k<7;k++) box(.16,.06,.05,C.mason,X-.05+k*.17,.9+.18*Math.sin((k+1)/8*3.1),3.18,root,false); box(.14,.12,.12,C.dark,X+1.05,1.08,3.25,root,false); collide(X-.6,2.8,X+1.6,4.2);
-    // Ruprecht's wagon on the east side: a covered armourer's wagon, tailboard down toward the fire
-    { const wx = X+15.6, wz = 2; slab(wx-.85,wz-1.7,wx+.85,wz+1.7,.75,1.2,C.wood); for(const dz of [-1.1,1.1]) for(const dx of [-.9,.9]){ const w = cyl(.55,.55,.1,C.bark,wx+dx,.55,wz+dz,root,12); w.rotation.z = Math.PI/2; }
-      const tl = new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,3.2,12,1,true,0,Math.PI), C.canvas); tl.rotation.x = Math.PI/2; tl.rotation.y = Math.PI/2; tl.position.set(wx,1.2,wz); tl.material.side = THREE.DoubleSide; tl.castShadow = true; root.add(tl);
-      slab(wx-1.5,wz-.7,wx-.85,wz+.7,.6,.68,C.wood); box(.5,.5,.7,C.wood,wx-1.7,.25,wz+1.4); box(1.2,.05,.4,C.iron,wx-1.4,.72,wz-.2,root,false); collide(wx-1.2,wz-1.8,wx+1.1,wz+1.8); Q.wagon = V(wx-1.9, 0, wz); }
+    // Ruprecht's wagon on the east side: Matt's goods wagon (game/goodswagon.js), unhitched, its pole taken off, its right side toward the fire; and the armourer's bench beside it
+    { const wx = X+15.6, wz = 2, wg = goodsWagon(false, ['pole','draw_bar']); wg.position.set(wx,0,wz); wg.rotation.y = -Math.PI/2; root.add(wg);
+      slab(wx-1.85,wz-.7,wx-1.25,wz+.7,.6,.68,C.wood); for(const dx of [-1.78,-1.32]) for(const dz of [-.6,.6]) box(.08,.6,.08,C.wood,wx+dx,.3,wz+dz,root,false); box(.5,.5,.7,C.wood,wx-1.7,.25,wz+1.4); box(1.2,.05,.4,C.iron,wx-1.55,.72,wz-.2,root,false);
+      collide(wx-1.1,wz-1.75,wx+1.1,wz+2.1); collide(wx-1.85,wz-.7,wx-1.1,wz+.7); Q.wagon = V(wx-2.3, 0, wz); }
     // the shooting lane along the north face: a firing line at the east end, marks at 10, 15 and 20 metres, a butt of spoil at 25
     { const z = -11, x0 = X+14; Q.lane = { from:V(x0,0,z) }; slab(x0-.15,z-1.2,x0+.15,z+1.2,0,.08,C.linen,{shadow:false}); slab(x0-26,z-2,x0-24,z+2,0,2.2,C.earth,{col:true});
       for(let k=0;k<12;k++) box(.3,.16,.3,C.rockD,x0-2-k*2,.08,z+1.8,root,false);

@@ -15,8 +15,8 @@ function horse(x,z,ry,coat,imperial){ AMBH.push({ root, x, z }); const S = imper
   const n = nagGeo(S, imperial ? Math.PI : Math.PI/2), k = ((coat >> 16) & 255)/255, tint = new THREE.Color(.72 + k*.7, .7 + k*.66, .68 + k*.6), mesh = new THREE.Mesh(n.g, new THREE.MeshLambertMaterial({vertexColors:true, color:imperial ? 0xffffff : tint, emissive:0x0c0906})); mesh.scale.setScalar(imperial ? 1.9 : 1.82); mesh.castShadow = true; mesh.frustumCulled = false; g.add(mesh);
   collide(x-.8,z-.8,x+.8,z+.8); life.idlers.push({nag:true, geo:n.g, base:n.base, w:n.w, ph:(x*1.7 + z*2.3) % 20}); return g; }
 function wagon(x,z,ry,covered,coat){ const g = new THREE.Group(); g.position.set(x,0,z); g.rotation.y = ry; root.add(g); const c = Math.cos(ry), s = Math.sin(ry);
-  if(window.MODEL_IWAGON){ const wg = unpackModel(MODEL_IWAGON, 1, 1.45, .2); wg.rotateY(Math.PI); const m = new THREE.Mesh(wg, new THREE.MeshLambertMaterial({vertexColors:true, emissive:0x0c0906})); m.scale.setScalar(2.55); m.position.x = .65; m.castShadow = true; g.add(m);
-    for(const o of [-.9,.9]) collide(x+c*o-1.25,z-s*o-1.25,x+c*o+1.25,z-s*o+1.25); horse(x+c*4.05,z-s*4.05,ry,coat,true); return g; }
+  if(window.MODEL_GOODSWAGON_LIGHT){ const w = goodsWagon(true); w.position.x = .45; g.add(w);
+    for(const o of [-.1,1.4]) collide(x+c*o-1.25,z-s*o-1.25,x+c*o+1.25,z-s*o+1.25); horse(x+c*4.05,z-s*4.05,ry,coat,true); return g; }
   box(3,.16,1.5,M.wood,0,.82,0,g); for(const sd of [-.74,.74]) box(3,.5,.07,M.wood,0,1.1,sd,g);
   for(const wx of [-1,1]) for(const wz of [-.86,.86]){ const w = cyl(.62,.62,.1,M.wood,wx,.62,wz,g,12); w.rotation.x = Math.PI/2; }
   collide(x-1.9,z-1.9,x+1.9,z+1.9); horse(x+c*2.9,z-s*2.9,ry,coat); return g; }

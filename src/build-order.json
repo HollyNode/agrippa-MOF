@@ -14,6 +14,7 @@
     "engine/040-hatch-pass.js",
     "engine/050-cameras.js",
     "engine/060-primitives.js",
+    "engine/065-model-parts.js",
     "levels/cologne/town/100-house-kit.js",
     "levels/cologne/town/110-houses.js",
     "levels/cologne/town/120-cathedral-exterior.js",
