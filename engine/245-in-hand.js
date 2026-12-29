@@ -1,0 +1,175 @@
+/* ================= things in the hand (brief X-01) =================
+   A paper thing held up to be looked at: tilted, turned over, opened, its leaves turned. Stage B, part 1: the pamphlet, on its own.
+   How it is drawn   in its own scene with its own camera and lights, never added to the game's scene (the save counts that scene's objects).
+                     When something is open, render() calls Hand.draw after its last pass: the thing is drawn into a smoothed buffer of its own,
+                     and that buffer is laid over the finished frame. So it gets no hatching and no grade, and small print keeps clean edges.
+                     When nothing is open, Hand.draw is one test and returns.
+   What it costs     nothing closed. The buffer, the page pictures and the geometry are made when a thing is taken up and freed when it is put down.
+   The list          levels/<level>/data/ephemera/<key>.json, one file for each thing, read by the build.
+   The actions       are named (ACT) and the keys only point at them, so a controller can be given the same names later.
+   Mine, not the brief's (for Matt): the words on the hints and the button; the dimming behind; where the light stands;
+                     the faded type on pages that have no words of their own is the object's own real text, started at another word, too faint to read. */
+let handRead = {};                                    // pages already read in English, 'spiegel:26r': true. Saved.
+const Hand = (() => {
+  const LISTS = { cologne:EPHEMERA_COLOGNE }, EPH = LISTS[LEVEL.key] || {};
+  const NS = 24, PAPER = .00021, PW = 1024, STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const H = { on:false, key:null, want:null }; let S = null;        // S: everything that exists only while a thing is open
+  const lerp = (a, b, t) => a + (b - a)*t, ss = t => { t = Math.max(0, Math.min(1, t)); return t*t*(3 - 2*t); }, ease = t => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+  const sound = n => { try { const a = new Audio(media('amb-paper-' + n + '.mp3')); a.volume = Math.min(1, .5*SET.master*SET.amb); a.play().catch(() => {}); } catch(e){} };
+
+  // ---- the words over it: caption, hints, and the button for English
+  const ui = document.createElement('div'); ui.id = 'handUI';
+  ui.innerHTML = '<div id="handCap"><b class="fraktur" id="handT"></b><span id="handC"></span><i id="handP"></i></div><button id="handR"></button><div id="handK"><kbd>A</kbd><kbd>D</kbd>turn a leaf<kbd>Drag</kbd>tilt<kbd>F</kbd>turn it over<kbd>Z</kbd>closer<kbd>R</kbd>English<kbd>E</kbd>put it down</div>';
+  document.body.appendChild(ui);
+
+  // ---- one face of a leaf: a strip of NS quads along the leaf, bent by giving it a line of [x, z] points from the spine outward.
+  //      A recto is seen from the front with the picture's left edge at the spine; a verso from behind, with its right edge there.
+  function face(verso){ const g = new THREE.BufferGeometry(), n = (NS + 1)*2, uv = new Float32Array(n*2), ix = [];
+    for(let i = 0; i <= NS; i++){ const u = verso ? 1 - i/NS : i/NS; uv.set([u, 0, u, 1], i*4); if(i < NS){ const a = i*2; ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n*3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix);
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ side:verso ? THREE.BackSide : THREE.FrontSide })); m.frustumCulled = false; m.userData.verso = verso; return m; }
+  function bend(m, line, h){ const p = m.geometry.attributes.position; for(let i = 0; i <= NS; i++){ p.setXYZ(i*2, line[i][0], -h/2, line[i][1]); p.setXYZ(i*2 + 1, line[i][0], h/2, line[i][1]); } p.needsUpdate = true; m.geometry.computeVertexNormals(); }
+  // the cut edges of a block of leaves: a skirt from its top line down to the table
+  function skirt(m, line, h){ const v = [], q = (a, b, c, d) => v.push(...a, ...b, ...c, ...b, ...d, ...c);
+    for(let i = 0; i < NS; i++){ const [x0, z0] = line[i], [x1, z1] = line[i + 1]; for(const y of [-h/2, h/2]) q([x0, y, 0], [x1, y, 0], [x0, y, z0], [x1, y, z1]); }
+    for(const [x, z] of [line[0], line[NS]]) q([x, -h/2, 0], [x, h/2, 0], [x, -h/2, z], [x, h/2, z]);
+    m.geometry.dispose(); const g = m.geometry = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); }
+
+  // ---- the pages' pictures
+  const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const texOf = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  // the largest type that sets these words on one leaf
+  function fit(o, c){ const k = c.getContext('2d'); for(let s = o.size; s > .012; s -= .0006){ const t = Object.assign({}, o, { size:s, lead:s*o.leadK }); if(setText(k, c.width, c.height, t, 0)/c.height < .925) return t; } return Object.assign({}, o, { size:.012, lead:.012*o.leadK }); }
+  function pages(e, key){ const W = PW, Hh = Math.round(PW*e.size_mm[1]/e.size_mm[0]), P = { W, Hh, map:{}, read:{}, faded:[], all:[] }, seed0 = 1507 + key.length*31;
+    const words = Object.values(e.pages).filter(p => p.text).flatMap(p => p.text).join(' ').split(/\s+/), from = n => [words.slice(n % words.length).concat(words.slice(0, n % words.length)).join(' ')];
+    const scratch = cv(W, Hh);
+    // four leaves of type too faded to read, shared by every page that has neither picture nor words
+    for(let i = 0; i < 4; i++){ const c = cv(W/2, Math.round(Hh/2)); if(words.length) drawLeaf(c, { text:from(37 + i*61), through:from(11 + i*83), font:'Schwabacher', size:.021, lead:.0262, ink:.15, old:true, seed:seed0 + 40 + i }); else drawPaper(c.getContext('2d'), c.width, c.height, seed0 + 40 + i);
+      const t = texOf(c); P.faded.push(t); P.all.push(t); }
+    for(const name in e.pages){ const p = e.pages[name];
+      if(p.img){ const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const im = new Image(); im.onload = () => { if(S && S.P === P){ t.image = im; t.needsUpdate = true; } }; im.src = media(p.img); P.map[name] = t; P.all.push(t); }
+      else if(p.text){ const seed = seed0 + parseInt(name), thru = from(211), a = cv(W, Hh), b = cv(W, Hh), d = cv(W, Hh), old = fit({ text:p.text, through:thru, font:'Schwabacher', size:.031, leadK:1.2, ink:.72, old:true, seed }, scratch);
+        drawLeaf(a, old);
+        if(p.reading) drawLeaf(b, fit({ text:p.reading, through:thru, font:'"IM Fell English"', size:.034, leadK:1.24, ink:.8, old:false, seed }, scratch));
+        const r = { name, a, b, d, tmp:cv(W, Hh), tex:texOf(d), k:handRead[key + ':' + name] ? 1 : 0, to:0, wait:0, has:!!p.reading }; r.to = r.k; paint(r); P.map[name] = r.tex; P.read[name] = r; P.all.push(r.tex); } }
+    return P; }
+  // a readable page part-way between its two settings: English above the line, the original below, on the one sheet
+  function paint(r){ const c = r.d.getContext('2d'), W = r.d.width, Hh = r.d.height; c.globalCompositeOperation = 'source-over'; c.drawImage(r.k >= 1 ? r.b : r.a, 0, 0);
+    if(r.k > 0 && r.k < 1){ const t = r.tmp.getContext('2d'), band = .09, y = (r.k*(1 + band) - band)*Hh; t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, W, Hh); t.drawImage(r.b, 0, 0);
+      const g = t.createLinearGradient(0, y, 0, y + band*Hh); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); t.globalCompositeOperation = 'destination-in'; t.fillStyle = g; t.fillRect(0, 0, W, Hh); c.drawImage(r.tmp, 0, 0); }
+    r.tex.needsUpdate = true; }
+
+  // ---- the pamphlet: leaves sewn through the fold. Leaves 1..L lie turned to the left, the rest to the right, and up to three are in the air.
+  function pamphlet(e, key){ const w = e.size_mm[0]/1000, h = e.size_mm[1]/1000, N = e.leaves, g = new THREE.Group(), P = pages(e, key);
+    const tex = name => P.map[name] || P.faded[(parseInt(name)*2 + (name.endsWith('v') ? 1 : 0)) % 4];
+    const edge = new THREE.MeshLambertMaterial({ color:0xb9a67c, side:THREE.DoubleSide });
+    const B = { g, w, h, N, P, L:0, fly:[], open:0, shift:-w/2, tex,
+      rTop:face(false), rBot:face(true), lTop:face(true), lBot:face(false), rEdge:new THREE.Mesh(new THREE.BufferGeometry(), edge), lEdge:new THREE.Mesh(new THREE.BufferGeometry(), edge), leaves:[0, 1, 2].map(() => [face(false), face(true)]) };
+    for(const m of [B.rTop, B.rBot, B.lTop, B.lBot, B.rEdge, B.lEdge, ...B.leaves.flat()]){ g.add(m); m.frustumCulled = false; }
+    // a block's top line: n leaves thick, rising from the fold when the thing lies open
+    B.rest = (n, side) => { const T = n*PAPER, o = B.open, line = []; for(let i = 0; i <= NS; i++){ const s = i/NS; line.push([side*s*w*(1 - .012*o*(1 - s)), T*lerp(1, 1 - Math.exp(-s/.045), o) + o*.0052*6.75*s*(1 - s)*(1 - s)*Math.min(1, n/6 + .35)]); } return line; };
+    B.flat = side => { const line = []; for(let i = 0; i <= NS; i++) line.push([side*i/NS*w, 0]); return line; };
+    B.lay = () => { const F = B.fly.length, R = N - B.L - F; B.sig = B.L + ':' + F + ':' + B.open.toFixed(3);
+      B.rTop.visible = B.rBot.visible = B.rEdge.visible = R > 0; B.lTop.visible = B.lBot.visible = B.lEdge.visible = B.L > 0;
+      if(R > 0){ const line = B.rest(R, 1); bend(B.rTop, line, h); bend(B.rBot, B.flat(1), h); skirt(B.rEdge, line, h); B.rTop.material.map = tex((N - R + 1) + 'r'); B.rBot.material.map = tex(N + 'v'); }
+      if(B.L > 0){ const line = B.rest(B.L, -1); bend(B.lTop, line, h); bend(B.lBot, B.flat(-1), h); skirt(B.lEdge, line, h); B.lTop.material.map = tex(B.L + 'v'); B.lBot.material.map = tex('1r'); }
+      for(const m of [B.rTop, B.rBot, B.lTop, B.lBot]) m.material.needsUpdate = true; };
+    // a leaf in the air: bent as if round a cylinder that rolls from the free edge to the spine, so the edge leads and the fold follows
+    B.curl = () => { const F = B.fly.length, R = N - B.L - F, K = .62;
+      B.leaves.forEach((pair, i) => { const f = B.fly[i]; pair[0].visible = pair[1].visible = !!f; if(!f) return;
+        const under = B.fly.filter(o => o.n > f.n).length, over = B.fly.filter(o => o.n < f.n).length, a0 = B.rest(R + under + 1, 1), a1 = B.rest(B.L + over + 1, -1), line = []; let x = 0, z = 0;
+        for(let j = 0; j <= NS; j++){ const s = j/NS, a = Math.PI*ss(f.p*(1 + K) - K*(1 - s)), t = a/Math.PI; if(j){ x += Math.cos(a)*w/NS; z += Math.sin(a)*w/NS; } line.push([x, z + lerp(a0[j][1], a1[j][1], t) + .0003]); }
+        bend(pair[0], line, h); bend(pair[1], line, h);
+        if(f.set !== f.n){ f.set = f.n; pair[0].material.map = tex(f.n + 'r'); pair[1].material.map = tex(f.n + 'v'); pair[0].material.needsUpdate = pair[1].material.needsUpdate = true; } }); };
+    B.turn = (dir, dur, held) => { if(B.fly.length >= 3 || B.fly.some(f => f.dir !== dir)) return null; const F = B.fly.length; let f;
+      if(dir > 0){ if(B.L + F >= N) return null; f = { n:B.L + F + 1, p:0, dir, dur, held }; } else { if(B.L < 1) return null; f = { n:B.L, p:1, dir, dur, held }; B.L--; }
+      B.fly.push(f); sound(1 + (f.n & 1)); B.lay(); return f; };
+    B.step = dt => { let landed = false; for(const f of B.fly){ if(f.held) continue; f.p += f.dir*dt/Math.max(.001, f.dur); if(f.p >= 1 && f.dir > 0){ f.done = true; B.L++; landed = true; } else if(f.p <= 0 && f.dir < 0){ f.done = true; landed = true; } }
+      if(landed) B.fly = B.fly.filter(f => !f.done); const o = B.L > 0 || B.fly.length ? 1 : 0, was = B.open; B.open = STILL ? o : lerp(B.open, o, Math.min(1, dt*7)); if(Math.abs(B.open - o) < .002) B.open = o;
+      const all = B.L >= N && !B.fly.length; B.shift = lerp(B.shift, all ? w/2 : B.open > .5 ? 0 : -w/2, STILL ? 1 : Math.min(1, dt*6)); g.position.x = B.shift;
+      if(landed || was !== B.open || B.sig === undefined) B.lay(); B.curl(); };
+    B.free = () => { for(const t of P.all) t.dispose(); g.traverse(m => { if(m.geometry) m.geometry.dispose(); if(m.material) m.material.dispose(); }); };
+    B.step(0); return B; }
+  const KINDS = { pamphlet };
+
+  // ---- the viewer's own scene
+  function open(key, opt = {}){ const e = EPH[key]; if(!e || !KINDS[e.kind] || S) return false; H.on = true; H.key = key;
+    const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, .02, 6), lamp = new THREE.DirectionalLight(0xffe9cf, 2.35), pivot = new THREE.Group(), B = KINDS[e.kind](e, key);
+    sc.add(new THREE.AmbientLight(0x90867a, 1.1)); lamp.position.set(-.5, .55, 1); sc.add(lamp); const cool = new THREE.DirectionalLight(0x6f86a8, .5); cool.position.set(.8, -.2, .6); sc.add(cool);
+    pivot.add(B.g); sc.add(pivot);
+    const ov = new THREE.Scene(), dim = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color:0x060403, transparent:true, opacity:0, depthTest:false, depthWrite:false })),
+      lay = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ transparent:true, depthTest:false, depthWrite:false, toneMapped:false, blending:THREE.CustomBlending, blendSrc:THREE.OneFactor, blendDst:THREE.OneMinusSrcAlphaFactor }));
+    dim.position.z = lay.position.z = -.5; dim.renderOrder = 0; lay.renderOrder = 1; ov.add(dim, lay);
+    S = { e, key, B, P:B.P, sc, cam, lamp, pivot, ov, dim, lay, rt:null, t:0, in:STILL ? 1 : 0, out:0, tx:0, ty:0, flip:0, flipTo:0, zoom:1, zoomTo:1, own:opt.own !== false, to:null, toT:0, last:performance.now(), ray:new THREE.Raycaster(), ptr:new Map(), drag:null };
+    if(opt.to){ const n = parseInt(opt.to); S.to = Math.max(0, Math.min(B.N, opt.to.endsWith('v') ? n : n - 1)); S.toT = STILL ? 0 : 1.5; if(STILL){ B.L = S.to; S.to = null; B.open = B.L ? 1 : 0; B.lay(); } }
+    if(S.own){ modal = true; if(document.pointerLockElement) document.exitPointerLock(); document.body.classList.add('inhand'); ui.classList.add('on'); for(const k in keys) keys[k] = false; }
+    $('handT').textContent = e.title; $('handC').textContent = e.caption || ''; label(); return true; }
+  function close(){ if(!S) return; const s = S; S = null; H.on = false; H.key = null; s.B.free(); if(s.rt) s.rt.dispose(); s.dim.geometry.dispose(); s.dim.material.dispose(); s.lay.geometry.dispose(); s.lay.material.dispose();
+    if(s.own){ modal = false; document.body.classList.remove('inhand'); ui.classList.remove('on'); } if(s.done) s.done(); }
+  // which readable page lies in view, if any
+  const shown = () => { const B = S.B; if(B.fly.length || S.flipTo) return null; const R = B.N - B.L; return (R > 0 && B.P.read[(B.L + 1) + 'r']) || (B.L > 0 && B.P.read[B.L + 'v']) || null; };
+  function label(){ const B = S.B, r = shown(), R = B.N - B.L; $('handP').textContent = S.flipTo ? 'The back' : B.L === 0 ? 'Leaf 1, the front' : R <= 0 ? 'Leaf ' + B.N + ', the back' : 'Leaves ' + B.L + ' and ' + (B.L + 1);
+    const b = $('handR'); b.style.display = r && r.has ? 'block' : 'none'; if(r) b.textContent = r.to ? 'R · the original' : 'R · in English'; }
+
+  // ---- what the player can do, by name
+  const ACT = {
+    next(){ if(S.flipTo || S.to !== null) return; if(S.B.turn(1, STILL ? 0 : .62)) label(); },
+    prev(){ if(S.flipTo || S.to !== null) return; if(S.B.turn(-1, STILL ? 0 : .62)) label(); },
+    flip(){ S.flipTo = S.flipTo ? 0 : 1; if(STILL) S.flip = S.flipTo; label(); },
+    closer(){ S.zoomTo = S.zoomTo > 1.2 ? 1 : 1.5; },
+    read(){ const r = shown(); if(!r || !r.has) return; r.to = r.to ? 0 : 1; r.fast = true; r.wait = -1; if(STILL){ r.k = r.to; paint(r); } handRead[S.key + ':' + r.name] = true; label(); },
+    down(){ if(S.out) return; S.out = STILL ? 1 : .001; } };
+  const KEYS = { KeyD:'next', ArrowRight:'next', KeyA:'prev', ArrowLeft:'prev', KeyF:'flip', KeyZ:'closer', KeyR:'read', KeyE:'down', Escape:'down' };
+  window.addEventListener('keydown', e => { if(!S || !S.own) return; e.stopImmediatePropagation(); e.preventDefault(); if(e.repeat && !/^(Key[AD]|Arrow)/.test(e.code)) return; const a = KEYS[e.code]; if(a) ACT[a](); }, true);
+  window.addEventListener('keyup', e => { if(S && S.own) e.stopImmediatePropagation(); }, true);
+  $('handR').addEventListener('click', e => { e.stopPropagation(); if(S) ACT.read(); }); $('handR').addEventListener('pointerdown', e => e.stopPropagation());
+
+  // the pointer: an edge of a page turns its leaf, anywhere else tilts, a click on nothing puts it down
+  const hit = e => { const B = S.B; S.ray.setFromCamera({ x:e.clientX/innerWidth*2 - 1, y:-(e.clientY/innerHeight*2 - 1) }, S.cam); S.sc.updateMatrixWorld();
+    const h = S.ray.intersectObjects([B.rTop, B.lTop, B.rBot, B.lBot].filter(m => m.visible), false)[0]; if(!h) return null; const u = h.object.userData.verso ? 1 - h.uv.x : h.uv.x; return { m:h.object, s:u }; };
+  ui.addEventListener('pointerdown', e => { if(!S || S.out) return; S.ptr.set(e.pointerId, [e.clientX, e.clientY]); try { ui.setPointerCapture(e.pointerId); } catch(_){}
+    if(S.ptr.size === 2){ const [a, b] = [...S.ptr.values()]; S.pinch = { d:Math.hypot(a[0] - b[0], a[1] - b[1]), z:S.zoomTo }; if(S.drag && S.drag.f){ S.drag.f.held = false; S.drag.f.dir = S.drag.f.p > .5 ? 1 : -1; } S.drag = null; return; }
+    const h = hit(e), B = S.B, d = S.drag = { x:e.clientX, y:e.clientY, m:0, on:!!h, tx:S.tx, ty:S.ty, f:null };
+    if(h && h.s > .55 && !S.flipTo && S.to === null){ d.edge = h.m === B.rTop ? 1 : h.m === B.lTop ? -1 : 0; } });
+  ui.addEventListener('pointermove', e => { if(!S || !S.ptr.has(e.pointerId)) return; S.ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if(S.pinch && S.ptr.size === 2){ const [a, b] = [...S.ptr.values()]; S.zoomTo = Math.max(1, Math.min(2.4, S.pinch.z*Math.hypot(a[0] - b[0], a[1] - b[1])/S.pinch.d)); return; }
+    const d = S.drag; if(!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.m = Math.max(d.m, Math.abs(dx) + Math.abs(dy));
+    if(d.edge){ if(!d.f && d.m > 6){ d.f = S.B.turn(d.edge, .3, true); if(!d.f) d.edge = 0; else d.p0 = d.f.p; } if(d.f){ d.f.p = Math.max(0, Math.min(1, d.p0 - dx/(innerHeight*.42))); return; } }
+    if(!d.edge){ S.ty = Math.max(-1, Math.min(1, d.ty + dx*.0055)); S.tx = Math.max(-.8, Math.min(.8, d.tx + dy*.0055)); } });
+  const up = e => { if(!S) return; S.ptr.delete(e.pointerId); if(S.ptr.size < 2) S.pinch = null; const d = S.drag; S.drag = null; if(!d) return;
+    if(d.f){ d.f.held = false; d.f.dir = d.f.p > .5 ? 1 : -1; d.f.dur = .3; label(); }
+    else if(d.m < 6){ if(d.edge > 0) ACT.next(); else if(d.edge < 0) ACT.prev(); else if(!d.on && S.own) ACT.down(); } };
+  ui.addEventListener('pointerup', up); ui.addEventListener('pointercancel', up);
+  ui.addEventListener('wheel', e => { if(S){ e.preventDefault(); S.zoomTo = Math.max(1, Math.min(2.4, S.zoomTo*(e.deltaY < 0 ? 1.12 : .89))); } }, { passive:false });
+
+  function step(dt){ const B = S.B, e = S.e; S.t += dt;
+    if(S.out){ S.out = Math.min(1, S.out + dt/.3); if(S.out >= 1){ close(); return false; } } else S.in = Math.min(1, S.in + dt/1.0);
+    // turning to a leaf by itself: no more than three in the air
+    if(S.to !== null && S.in >= 1){ S.toT -= dt; if(S.toT <= 0){ const at = B.L + B.fly.length; if(at === S.to){ if(!B.fly.length){ S.to = null; label(); } } else if(B.turn(at < S.to ? 1 : -1, .27)) S.toT = .085; } }
+    const had = B.fly.length, hadL = B.L; B.step(dt); if((had && !B.fly.length) || hadL !== B.L) label();
+    // the page turns into English by itself, once, after the wait
+    for(const n in B.P.read){ const r = B.P.read[n], vis = shown() === r; if(vis && r.has && !r.k && !r.to && r.wait >= 0 && S.to === null && S.in >= 1){ r.wait += dt; if(r.wait >= (SET.handWait === undefined ? 4 : SET.handWait)){ r.to = 1; r.fast = false; handRead[S.key + ':' + n] = true; label(); } }
+      if(r.k !== r.to){ const d = dt/(r.fast ? 1.1 : 3.5); r.k = r.to > r.k ? Math.min(1, r.k + d) : Math.max(0, r.k - d); if(STILL) r.k = r.to; paint(r); } }
+    // where it is held: handed up from below, leaning back a little, and wherever the player has tilted it
+    const a = ease(S.in)*(1 - ss(S.out)), k = STILL ? 1 : Math.min(1, dt*9); S.flip = STILL ? S.flipTo : lerp(S.flip, S.flipTo, Math.min(1, dt*6)); S.zoom = lerp(S.zoom, S.zoomTo, k);
+    const p = S.pivot; p.rotation.set(-.2 + S.tx + (1 - a)*-.9, S.ty + S.flip*Math.PI + (1 - a)*.7, (1 - a)*.25); p.position.set((1 - a)*.16, (1 - a)*-.34, (1 - a)*.1);
+    // far enough to hold the open spread, in a wide window or a narrow one; closer goes to the page that can be read
+    const c = S.cam, asp = innerWidth/innerHeight, th = Math.tan(c.fov*Math.PI/360), fitH = B.h*1.62, fitW = B.w*2*1.3, d0 = Math.max(fitH/(2*th), fitW/(2*th*asp)), z = S.zoom, zk = (z - 1)/.5; ui.classList.toggle('near', z > 1.15);
+    if(c.aspect !== asp){ c.aspect = asp; c.updateProjectionMatrix(); } c.position.set(lerp(0, (B.open > .5 ? (B.L >= B.N ? -1 : 1) : 0)*B.w*.5, Math.min(1, zk))*(S.flipTo ? -1 : 1), .012, d0/z); c.lookAt(c.position.x, 0, 0);
+    S.lamp.intensity = 2.35*(1 + .03*Math.sin(S.t*9.1) + .02*Math.sin(S.t*23.7)); S.dim.material.opacity = S.own ? .8*a : 0; return true; }
+
+  // called by render() after its last pass
+  H.draw = () => { if(!S){ const w = H.want; if(w && w.ready && started && !dlg.lines && !trans.on && !modal){ H.want = null; open(w.key, w.opt); } return; }
+    const now = performance.now(), dt = Math.min(.1, (now - S.last)/1000); S.last = now; if(!step(dt)) return;
+    const sz = renderer.getDrawingBufferSize(new THREE.Vector2()); if(!S.rt || S.rt.width !== sz.x || S.rt.height !== sz.y){ if(S.rt) S.rt.dispose(); S.rt = new THREE.WebGLRenderTarget(sz.x, sz.y, { samples:4, type:THREE.HalfFloatType }); S.lay.material.map = S.rt.texture; S.lay.material.needsUpdate = true; }
+    const auto = renderer.autoClear; renderer.setRenderTarget(S.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(S.sc, S.cam);
+    renderer.setRenderTarget(null); renderer.autoClear = false; renderer.clearDepth(); renderer.render(S.ov, postCam); renderer.autoClear = auto; };
+  // take a thing in hand. opt.to: a page to turn to by itself ('26r'). opt.own false: shown during talk, without taking the keys (stage B, part 2).
+  H.take = (key, opt) => { if(S || !EPH[key]) return false; const w = H.want = { key, opt, ready:false }, go = () => { w.ready = true; };
+    Promise.all([document.fonts.load('30px Schwabacher'), document.fonts.load('30px "IM Fell English"')]).then(go, go); return true; };
+  H.put = () => { if(S) ACT.down(); }; H.act = ACT; H.has = key => !!EPH[key];
+  Object.defineProperty(H, 'state', { get(){ return S && { L:S.B.L, fly:S.B.fly.length, to:S.to, in:S.in, flip:S.flipTo, zoom:S.zoomTo, read:Object.fromEntries(Object.entries(S.B.P.read).map(([n, r]) => [n, +r.k.toFixed(2)])), shown:(shown() || {}).name || null }; } });
+  // development address: ?hand=<key> puts the thing in his hands as soon as the game is in play, and turns to its first readable page
+  if(DEV){ const k = new URLSearchParams(location.search).get('hand'); if(k && EPH[k]){ const e = EPH[k], to = Object.keys(e.pages).find(n => e.pages[n].text); H.take(k, { to }); } else if(k) console.warn('Nothing called "' + k + '" in this level\'s ephemera.'); }
+  return H; })();
+const takeInHand = (key, opt) => Hand.take(key, opt), putDown = () => Hand.put();

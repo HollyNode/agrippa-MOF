@@ -32,11 +32,12 @@ const Pause = { on:false, held:[], set(on){ if(on === this.on || !started || end
     else { this.held.forEach(a => a.play().catch(() => {})); this.held = []; if(Music.ac) Music.ac.resume().catch(() => {}); canvas.focus(); } } };
 function applySet(){ Music.vol(SET.master*SET.music); for(const k in AUD) AUD[k].volume = Math.min(1, SET.master*SET.voice); const v = $('cardV'); if(v) v.volume = Math.min(1, SET.master*SET.voice);
   const pr = Math.min(window.devicePixelRatio || 1, 2)*SET.q; if(Math.abs(renderer.getPixelRatio() - pr) > .01){ renderer.setPixelRatio(pr); resize(); }
-  for(const [id, k] of [['vMaster','master'],['vMusic','music'],['vVoice','voice'],['vAmb','amb']]){ const e = $(id); e.value = Math.round(SET[k]*100); e.nextElementSibling.textContent = e.value; } $('vQual').value = String(SET.q); $('vFps').value = String(SET.fps || 0); $('vStats').value = SET.stats ? '1' : '0'; Stats.show(SET.stats);
+  for(const [id, k] of [['vMaster','master'],['vMusic','music'],['vVoice','voice'],['vAmb','amb']]){ const e = $(id); e.value = Math.round(SET[k]*100); e.nextElementSibling.textContent = e.value; } $('vQual').value = String(SET.q); $('vFps').value = String(SET.fps || 0); $('vStats').value = SET.stats ? '1' : '0'; $('vHand').value = String(SET.handWait); Stats.show(SET.stats);
   try { localStorage.setItem('agrippaSet', JSON.stringify(SET)); } catch(e){} }
 for(const [id, k] of [['vMaster','master'],['vMusic','music'],['vVoice','voice'],['vAmb','amb']]) $(id).addEventListener('input', e => { SET[k] = e.target.value/100; applySet(); });
 $('vQual').addEventListener('change', e => { SET.manualQ = true; SET.q = +e.target.value; applySet(); render(performance.now()/1000); });
 $('vFps').addEventListener('change', e => { SET.fps = +e.target.value; applySet(); });
+$('vHand').addEventListener('change', e => { SET.handWait = +e.target.value; applySet(); });
 $('vStats').addEventListener('change', e => { SET.stats = e.target.value === '1'; applySet(); });
 window.addEventListener('keydown', e => { if(e.code === 'F3'){ e.preventDefault(); SET.stats = !SET.stats; applySet(); } }, true);
 $('pResume').addEventListener('click', () => Pause.set(false));

@@ -15,6 +15,7 @@ function render(time){
   renderer.setClearColor(0x000000, 0); renderer.setRenderTarget(rtH); renderer.render(scene, cam);
   scene.background = bg; scene.overrideMaterial = null; if(skyPts) skyPts.visible = true; for(const o of noHatch) o.visible = o.userData.v;
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
+  Hand.draw();   // a thing held in the hand is drawn over the finished frame (engine/245-in-hand.js); nothing happens when none is
 }
 let frameN = 0; renderer.shadowMap.autoUpdate = false;
 const GRADE0 = [5,.72]; places.olib.grade = [3.1,.85]; places.tavern.grade = [3.4,.82]; places.town.grade = [7.2,.67]; places.town.mist = .9; places.crypt.mist = .8; places.cathedral.mist = .2;

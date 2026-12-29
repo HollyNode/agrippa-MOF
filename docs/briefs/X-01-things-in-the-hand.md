@@ -140,3 +140,18 @@ Leave the flat copies lying on the workbench and in the print shop as they are.
 - Any other pages to be readable, copied from the same reader.
 - Clearance for a title leaf: the Bavarian State Library for this one, or Cologne University Library for the right edition.
 - Sounds: a leaf turning (`amb-paper-1` and `-2` will do to begin with), a seal cracking, a clasp.
+
+## 10. Decisions after stage A (Matt, 29 December)
+
+1. **A smoothed buffer.** The game's renderer has smoothing off, so the viewer is drawn into a smoothed buffer of its own and that is laid over the frame. Made when an object opens, freed when it closes. Still one context and one renderer.
+2. **During talk:** drags on the object tilt it, the dialogue box advances the talk, and the pointer lock is freed while an object is shown. Losing the lock this way must not open the pause menu.
+3. **The list is a folder,** `levels/<level>/data/ephemera/`, one file for each object, with a page's words inside that object's file (not a second file). This replaces the single `ephemera.json` of section 3.
+4. **"Der Juden Spiegel"** in all on-screen text. No spoken line changes.
+5. **Barks.** `wagon-01` and the other spoken barks under the wall are in the quarry's table, words unchanged, and still show as toasts (done: `order-01` to `order-04`, `wagon-02`, `wagon-01`).
+6. `showPlate` and `hidePlate` move to the engine; each level registers its own pictures.
+7. What has been read in English is saved (`handRead`). A save cannot be taken with an object open.
+8. The garret plays `glaziers-09`, then `glaziers-06` with its recording and cues unchanged.
+9. The health, quest text and prompts are hidden while an object is held on its own.
+10. Turning to 26r by itself is a riffle of about two seconds, no more than three leaves in the air.
+
+**Built so far (stage B, part 1):** the viewer and the pamphlet at `?hand=spiegel` only: `engine/244-page-ink.js`, `engine/245-in-hand.js`, `levels/cologne/data/ephemera/spiegel.json`, `tools/tests/check_hand.py`. The three conversations are untouched. Decisions 2, 4, 6 and 8 wait for part 2.

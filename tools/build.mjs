@@ -23,6 +23,8 @@ const json = f => JSON.parse(read(f));
 const data = d => statSync(join(root, d)).isDirectory() ? Object.fromEntries(readdirSync(join(root, d)).filter(f => f.endsWith('.json')).sort().map(f => [f.slice(0, -5), json(d + '/' + f)])) : json(d);
 const part = p => typeof p === 'string' ? strip(read(p)) : p.flag ? 'const ' + p.flag + ' = ' + !release + ';' : 'const ' + p.as + ' = ' + JSON.stringify(data(p.data)) + ';';
 const script = order.parts.map(part).join('\n');
+// the list of things in the hand: every entry must say where its pictures and words came from, because the game will be sold
+for(const p of order.parts) if(typeof p !== 'string' && /ephemera/.test(p.data || '')) for(const [k, e] of Object.entries(data(p.data))) if(!e.source) console.warn('warning   ' + p.data + '/' + k + '.json has no "source": say where each picture came from, and its licence');
 const styles = strip(read(order.styles));
 const fill = (text, mark, body) => { const i = text.indexOf(mark); if(i < 0 || text.indexOf(mark, i + 1) >= 0) throw new Error('template must hold ' + mark + ' exactly once'); return text.slice(0, i) + body + text.slice(i + mark.length); };
 const html = fill(fill(read(order.template), '/*@@STYLES@@*/', styles), '/*@@GAME@@*/', script);
