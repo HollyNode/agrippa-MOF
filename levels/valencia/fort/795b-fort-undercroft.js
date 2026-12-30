@@ -20,6 +20,7 @@
   const romanM = lam(courses(11, [150,138,114], 2, 250, 440, true)), gothM = lam(courses(23, [198,166,108], 6, 80, 170, false)), gothD = lam(gothM.map, { color:0x8a7c66 });
   const woodM = lam(paint(256, 256, (g, S) => { const r = rng(5); g.fillStyle = 'rgb(96,66,38)'; g.fillRect(0, 0, S, S); for(let x = 0; x < S; x += 43){ g.fillStyle = `rgba(${r() < .5 ? '40,24,10' : '150,110,66'},${.08 + r()*.14})`; g.fillRect(x, 0, 41, S); g.fillStyle = 'rgba(20,12,6,.7)'; g.fillRect(x + 41, 0, 2, S); }
     for(let i = 0; i < 260; i++){ g.strokeStyle = `rgba(30,18,8,${.08 + r()*.16})`; g.lineWidth = 1; const x = r()*S, y = r()*S; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - .5)*3, y + 12 + r()*50); g.stroke(); } }));
+  FORT.stone = { rng, paint, lam, courses, romanM, gothM, gothD, woodM };   // the yard and the court are built of the same (795c)
   const ironM = C.iron, jarM = L(0x9a5a34), strawM = L(0xb0923f), ropeM = L(0x8a7550);
 
   make('fortInside', { bounds:[X-16.1, X+13.2, -8.1, 8.1], zoom:11, music:'crypt', title:'The Black Fort', sub:'The undercroft' }, pl => {
@@ -135,7 +136,7 @@
     blk(12, -5.5, 13.6, Z0-N*RUN, HE-.25, HE, gothD, 2, 2.4); I.stairTop = V(X+12.8, HE, -5);
     // 14: under the stair, open from the stores, closed at its low end by a boarding that is there only for a man on the floor
     box(1.4,1.9,.08,woodM,X+12.8,.95,Z0-6*RUN-.04); I.underStair = collide(X+12.1, Z0-6*RUN-.15, X+13.6, Z0-6*RUN+.05); hide(14, 12.15, -5.5, 13.6, -1.95, { floor:true });
-    door('fortInside', X+12.8, -5, 'Up to the yard', 'fortYard', VYX-10.1, -3, Math.PI/2, () => player.pos.y > 1.5, HE+2.3);
+    door('fortInside', X+12.8, -5, 'Up to the yard', 'fortYard', VYX-15.6, -3, Math.PI/2, () => player.pos.y > 1.5, HE+2.3);
     pl.heightAt = (x, z) => { const lx = x - X; if(lx < 12 || lx > 13.6 || z > Z0) return 0; const k = Math.floor((Z0 - z)/RUN), h = k >= N ? HE : (k+1)*RISE; return player.pos.y < 1.2 && h > 1.9 ? 0 : h; };
     I.hides = hides;
     // Sebastian's three places (799p), nearest the hatch first, and the way he walks to each from the west aisle

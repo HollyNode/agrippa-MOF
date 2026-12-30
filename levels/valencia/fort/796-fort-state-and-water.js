@@ -25,7 +25,7 @@ const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
   // the ladder only while the walkway is clear
   for(const it of interactables) if(it.place === 'fortCistern' && it.label() === 'Climb to the hatch') it.on = () => !flooded();
   // the gate: it will lift only once the counterweight floats, that is, with the cistern drained to .2 (scene 6)
-  interactables.push({ place:'fortYard', pos:new THREE.Vector3(VYX, 0, -8.6), r:2, label:() => 'Raise the gate', on:() => fort.gateUp === 0 && fort.lv <= .21, act(){ fort.gateUp = .001; } });
+  interactables.push({ place:'fortYard', pos:Y.winchAt, r:2, label:() => 'Raise the gate',   /* at the winch, until stage C of brief L2-05 gives the gate its own play */ on:() => fort.gateUp === 0 && fort.lv <= .21, act(){ fort.gateUp = .001; } });
   // the act at each checkpoint, so each one starts where the story would have it
   FORT.setup = at => { const order = Object.keys(FORT.checkpoints), k = order.indexOf(at);
     if(k >= order.indexOf('wall')){ fort.xbow = fort.buckler = fort.brig = true; fort.bolts = 10; }
@@ -71,7 +71,7 @@ const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
     Cn.wet = fl0() ? 1 : Math.max(0, Cn.wet - dt/60); Cn.wetM.opacity = .5*Cn.wet;
     if(place.key === 'fortCistern'){ loop('sluiceQuiet', fort.sB ? flow*.7 : 0); loop('sluiceLoud', fort.sA ? flow : 0); loop('windlass', crank !== 0 ? .6 : 0); } else for(const k in loops) loops[k].volume = 0;
     Y.cw.position.y = -2.4 + fort.pit*1.7; Y.cwChain.position.y = -.7 + fort.pit*.85;
-    if(fort.gateUp > 0 && fort.gateUp < 1) fort.gateUp = Math.min(1, fort.gateUp + dt/3); Y.gate.position.y = fort.gateUp*3.9; Y.gateCol.off = fort.gateUp > .6;
+    if(fort.gateUp > 0 && fort.gateUp < 1) fort.gateUp = Math.min(1, fort.gateUp + dt/3); Y.gate.position.y = fort.gateUp*3.9; Y.gateCol.off = fort.gateUp > .6; Y.frame();
     // the walkway's mouth, and a man caught on the walkway as it floods: the water carries him back to the landing
     const fl = flooded(), lw = Cn.walk[2]; mouth.off = !(fl && player.pos.x > lw - .3);
     if(fl && place.key === 'fortCistern' && player.pos.x < lw - .8 && player.pos.z < -2.8 && !trans.on) player.pos.x += 2.4*dt;

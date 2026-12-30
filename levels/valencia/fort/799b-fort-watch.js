@@ -215,6 +215,7 @@
     for(const e of watch){ if(e.lamp && (e.lamp.gl.material === glassOn) !== e.w.lit) e.w.lit ? lampOn(e) : (e.lamp.gl.material = glassOff, e.lamp.lt.intensity = 0); if(e.w.killed) stain(e); }
     const here = place.key === 'fortWall' ? 'fortWall' : place.key === 'fortInside' ? 'fortInside' : null;
     if(here === 'fortInside' && !Death.on){ PA.cover = inHide() ? 'nook' : null; PA.sinceSeen = PA.saw ? 0 : PA.sinceSeen + dt; PA.saw = false; PA.hidOK = !!PA.cover && (PA.hidOK || PA.sinceSeen > .35); }
+    if(place.key === 'fortYard' && !Death.on){ const p = player.pos; PA.cover = player.crouch && p.y < 1 && FORT.y.hides.some(h => p.x > h.x0 && p.x < h.x1 && p.z > h.z0 && p.z < h.z1) ? 'nook' : null; PA.sinceSeen = PA.saw ? 0 : PA.sinceSeen + dt; PA.saw = false; PA.hidOK = !!PA.cover && (PA.hidOK || PA.sinceSeen > .35); }   // the yard's furniture (brief L2-05): the same rule
     // the three hanging lamps, as the act has them
     for(let k = 0; k < I.hang.length; k++){ const h = I.hang[k], on = fort.lamps[k]; if(h.on !== on){ h.on = on; h.lt.intensity = on ? h.base : 0; h.gl.material = on ? glassOn : glassOff; h.pool.visible = on; } }
     if(here !== 'fortWall' || Death.on){ if(PA.alarm) lose(); }
@@ -272,6 +273,6 @@
     for(const e of watch) if(e.w.kind === 'sleep' && fort.loud && e.spec.id === 's1' && !e.dead && e.w.mode !== 'alert'){ e.w.kind = 'idle'; e.spec = Object.assign({}, e.spec, { kind:'idle', at:[I.cots[1].x - X, I.cots[1].z + .8], yaw:Math.PI }); }
     // the alarm runs out when nobody has had him in sight for four seconds, or nobody is left to look
     if(here === 'fortWall' && PA.alarm){ if(PA.saw || PA.wallSaw) PA.unseen = 0; else PA.unseen += dt; if(PA.unseen >= 4) lose(); else top = 1; }
-    $('seenB').style.width = Math.min(100, top*100) + '%'; $('seenT').textContent = top <= 0 ? (here === 'fortInside' && PA.cover && PA.hidOK ? 'Hidden' : player.crouch ? 'Unseen · crouched' : 'Unseen') : seeing || top >= 1 ? 'A lantern turns your way' : 'They are listening';
+    $('seenB').style.width = Math.min(100, top*100) + '%'; $('seenT').textContent = top <= 0 ? ((here === 'fortInside' || place.key === 'fortYard') && PA.cover && PA.hidOK ? 'Hidden' : player.crouch ? 'Unseen · crouched' : 'Unseen') : seeing || top >= 1 ? 'A lantern turns your way' : 'They are listening';
   });
 }

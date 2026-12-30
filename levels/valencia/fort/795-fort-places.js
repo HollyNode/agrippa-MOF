@@ -186,46 +186,9 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
   });
 
   /* ---- B4. Inside: the undercroft, the stores, the guardroom and the stair are in 795b-fort-undercroft.js (brief L2-04, stage A) ---- */
-  FORT.kit = { slab, part, run, make, C, V, flat };
+  FORT.kit = { slab, part, run, make, C, V, flat, merged, nightSky };
 
-  /* ---- B5. The yard (22 by 18 inside its walls), the gatehouse on the south side with a gate that lifts and its counterweight pit, the strongroom, and the stair to the parapet on the north wall ---- */
-  make('fortYard', { bounds:[VYX-13.4,VYX+13.4,-11.4,10.4], zoom:12, title:'The Black Fort', sub:'The yard', turn:'half', cx:VYX, store:FORT.y }, () => { const X = VYX, Y = FORT.y, TOP = 5;
-    Y.night = nightSky(X, [-70, 85, -150]);   // kept: first light turns it to day (C6)
-    for(const [x0, x1, z0, z1] of [[-11,11,-9,5.6],[-11,2,5.6,6.9],[4.2,11,5.6,6.9],[-11,11,6.9,9]]) flat(C.flags, X+(x0+x1)/2, (z0+z1)/2, x1-x0, z1-z0);
-    // the north wall carries the walk; Agrippa walks its top, so it is held by height, not a collider. The others are plain
-    slab(X-13.5, -11.5, X+13.5, -9, 0, TOP, C.mason); for(let x = -13.4; x < 13.4; x += 1.6) slab(X+x, -11.9, X+x+.9, -11.5, TOP, TOP+1.2, C.mason); slab(X-13.5,-11.9,X+13.5,-11.5,TOP,TOP+.5,C.mason);
-    slab(X-13.5, -9, X-11, 9, 0, 7, C.mason, { col:true }); slab(X+11, -9, X+13.5, 2.4, 0, 7, C.mason, { col:true, hide:true }); slab(X+11, 3.6, X+13.5, 9, 0, 7, C.mason, { col:true, hide:true }); slab(X+11, 2.4, X+13.5, 3.6, 2.6, 7, C.mason, { hide:true }); collide(X+11.4, 2.4, X+13.5, 3.6);
-    slab(X+11, 2.4, X+13.5, 9, 0, 1.2, C.masonD); slab(X+11, -9, X+13.5, 2.4, 0, 1.2, C.masonD);
-    slab(X+10.96, 2.5, X+11, 3.5, 0, 2.5, C.pit, { shadow:false }); door('fortYard', X+10.2, 3, 'Down to the undercroft', 'fortInside', VFX+12.8, -4.8, 0, undefined, 3.1);
-    // the gatehouse: two towers and the arch between, a gate that lifts, and beside it, under a grating, the pit where its counterweight sits
-    for(const s of [-1, 1]){ slab(X+s*1.6, 7, X+s*4.5, 11.5, 0, 9, C.mason, { col:true, hide:true }); slab(X+s*1.6, 7, X+s*4.5, 11.5, 0, 1.2, C.masonD); }
-    slab(X-11, 9, X-4.5, 11.5, 0, 7, C.mason, { col:true, hide:true }); slab(X+4.5, 9, X+11, 11.5, 0, 7, C.mason, { col:true, hide:true }); slab(X-11, 9, X-4.5, 11.5, 0, 1.2, C.masonD); slab(X+4.5, 9, X+11, 11.5, 0, 1.2, C.masonD);
-    slab(X-1.6, 7, X+1.6, 11.5, 4.4, 9, C.mason, { hide:true });
-    { const g = new THREE.Group(); g.position.set(X, 0, 10.3); root.add(g); for(let k=0;k<7;k++) box(.1,4.3,.1,C.iron,-1.5+k*.5,2.15,0,g,false); for(let k=0;k<5;k++) box(3.2,.1,.1,C.iron,0,.3+k*.95,0,g,false); box(3.3,.25,.25,C.wood,0,4.3,0,g,false);
-      Y.gate = g; Y.gateCol = collide(X-1.6, 10.1, X+1.6, 10.5); Y.gateUp = 0; }
-    { const px = X+3.1, pz = 6.25, W = 1.1, D = .65; slab(px-W,pz-D,px+W,pz+D,-3.1,-3,C.pit,{shadow:false}); for(let k=0;k<8;k++) box(.06,.06,D*2,C.iron,px-W+.14+k*.27,.04,pz,root,false); box(W*2,.06,.06,C.iron,px,.04,pz-D,root,false); box(W*2,.06,.06,C.iron,px,.04,pz+D,root,false);
-      for(const s of [-1,1]){ slab(px-W,pz+s*D-.05,px+W,pz+s*D+.05,-3,0,C.masonD,{shadow:false}); slab(px+s*W-.05,pz-D,px+s*W+.05,pz+D,-3,0,C.masonD,{shadow:false}); }
-      const cw = box(1.2,.9,.8,C.masonD,px,-2.4,pz,root,false); const ch = cyl(.03,.03,2.6,C.iron,px,-.7,pz+.2,root,5); Y.cw = cw; Y.cwChain = ch; Y.cwY = -2.4; Y.pit = V(px,0,pz); collide(px-W,pz-D,px+W,pz+D); }
-    // the strongroom, in the north-west corner: its door shut until morning (scene 8), the garrison's pay chest inside
-    { const x0 = X-11, x1 = X-7, z0 = -9, z1 = -5; slab(x0, z1-.3, x1, z1, 0, 1.2, C.masonD, { col:true }); slab(x0, z1-.3, x1, z1, 1.2, 3.2, C.mason, { hide:true });
-      slab(x1-.3, z0, x1, -7.6, 0, 1.2, C.masonD, { col:true }); slab(x1-.3, -6.4, x1, z1-.3, 0, 1.2, C.masonD, { col:true }); slab(x1-.3, z0, x1, z1-.3, 1.2, 3.2, C.mason, { hide:true }); slab(x1-.3, -7.6, x1, -6.4, 2.4, 3.2, C.mason);
-      pl.hide.push(slab(x0, z0, x1, z1, 3.2, 3.5, C.dark, { shadow:false }));
-      const dr = slab(x1-.22, -7.6, x1-.1, -6.4, 0, 2.4, C.wood); box(.06,.2,.2,C.iron,x1-.04,1.1,-6.7,root,false); Y.strongDoor = dr; Y.strongCol = collide(x1-.3, -7.6, x1, -6.4); Y.strongAt = V(x1+.6, 0, -7);
-      const chest = box(1,.6,.6,C.wood,x0+1.4,.3,z0+1,root); box(.18,.22,.04,C.iron,x0+1.4,.4,z0+1.31,root,false); collide(x0+.9,z0+.7,x0+1.9,z0+1.3); Y.chest = chest; Y.chestAt = V(x0+1.4, 0, z0+1.9); }
-    // the stair to the parapet, against the north wall: fifteen steps west to east, a landing, then the walk
-    const N = 15, RISE = TOP/N, RUN = .45, S0 = 2.5;
-    for(let k=0;k<N;k++) slab(X+S0+k*RUN, -9, X+S0+(k+1)*RUN, -7.8, 0, (k+1)*RISE, C.mason, { shadow:k > 9 });
-    slab(X+S0+N*RUN, -9, X+11, -7.8, 0, TOP, C.mason); Y.parapet = V(X, TOP, -10.2);
-    pl.heightAt = (x, z) => { const lx = x - X; if(z < -9) return TOP; if(z <= -7.8 && lx >= S0){ const k = Math.floor((lx - S0)/RUN); return k >= N ? TOP : (k+1)*RISE; } return 0; };
-    // torches: two at the gate, one by the strongroom, one at the stair door
-    for(const [tx, tz] of [[-1.9, 6.8], [1.9, 6.8], [-6.7, -4.6], [10.7, 2.1]]) { box(.06,.5,.06,C.iron,X+tx,2.1,tz,root,false); fire(X+tx, 2.3, tz, 12, 0xffb070, .3); torchFlame(pl, X+tx, 2.33, tz, .28); }
-    // beyond the parapet: the city's roofs falling away, the sea past them, the country inland to east and west. As written in the brief (see the hand-back)
-    { const R = [], B = []; let s = 29; const rnd = () => (s = (s*16807)%2147483647)/2147483647;
-      for(let i=0;i<190;i++){ const x = -95 + rnd()*190, z = -18 - rnd()*82, y0 = -6 - (-z - 18)*.32, w = 3.5 + rnd()*4, d = 4 + rnd()*5, h = 4 + rnd()*5, ry = (rnd()-.5)*.5; B.push([w, h, d, X+x, y0 + h/2, z, ry]); R.push([w*.72, 1.6, d*1.02, X+x, y0 + h + .8, z, ry + Math.PI/4]); }
-      pl.hide.push(merged(B, C.plaster), merged(R, L(0x6a4a38)));
-      const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 110), new THREE.MeshLambertMaterial({color:0x0a1420, emissive:0x04080e})); sea.rotation.x = -Math.PI/2; sea.position.set(X, -36, -150); root.add(sea); pl.hide.push(sea); Y.sea = sea;
-      for(const [hx, hz, r, h] of [[-120,-30,40,40],[-150,40,46,52],[125,-20,38,36],[150,50,44,48],[-60,120,50,46],[60,130,46,50]]){ const m = new THREE.Mesh(new THREE.ConeGeometry(r,h,7), L(0x2a2e36)); m.position.set(X+hx,h/2-12,hz); root.add(m); pl.hide.push(m); } }
-  });
+  /* ---- B5. The yard, its two walks and the outer court are in 795c-fort-yard.js (brief L2-05, stage B) ---- */
 }
 // The act's checkpoints, in order, and where each one puts the player. setup will put the act's state where it should be at that point, once the act has state (stage C).
 FORT.checkpoints = {
@@ -234,7 +197,7 @@ FORT.checkpoints = {
   wall:   { place:'fortWall',   x:VWX+32,   z:-3,   yaw:-Math.PI/2, quest:'Grey box. Under the wall, at the east end of the path.' },
   water:  { place:'fortCistern',x:VCX+8,    z:0,    yaw:-Math.PI/2, quest:'Grey box. The Roman drain, rising to the cistern.' },
   inside: { place:'fortInside', x:VFX-14.8, z:4.9,  yaw:Math.PI/2,  quest:'Grey box. The undercroft, at the top of the ladder.' },
-  gate:   { place:'fortYard',   x:VYX,      z:-5,   yaw:Math.PI,        quest:'Grey box. The yard, by the gatehouse.' },
+  gate:   { place:'fortYard',   x:VYX-15.6, z:-3,   yaw:Math.PI/2,        quest:'Grey box. The yard, by the gatehouse.' },
   word:   { place:'fortYard',   x:VYX,      z:0,    yaw:0,      quest:'Grey box. The yard, after the fight.' },
-  light:  { place:'fortYard',   x:VYX,      z:10.2, yaw:0,      quest:'Grey box. The parapet, first light.' } };
+  light:  { place:'fortYard',   x:VYX,      z:15.2, yaw:0,      quest:'Grey box. The parapet, first light.' } };
 FORT.buildMs = performance.now() - FORT.t0;

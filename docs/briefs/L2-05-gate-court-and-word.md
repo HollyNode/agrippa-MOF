@@ -12,7 +12,7 @@ Agrippa opens the fort's inner gate behind its garrison. Caught between that gat
 
 | Stage | What |
 |---|---|
-| B | The spaces: yard, new wall walk, outer court |
+| B | The spaces: yard, new wall walk, outer court. Built 29 December; see the end of this file |
 | C | The gate: the signal, the garrison turning out, winch and pin, the fight in the arch, `fort-08`, `fort-09` |
 | D | The word: `fort-17`, `fort-18`, the way back, the shut gate, the court after, `fort-10` to `fort-12` |
 | E | The rest of the act's script: `fort-16` in the undercroft; `fort-05`, `fort-06`, `fort-07`; first light with `fort-13` to `fort-15`; the end card |
@@ -109,3 +109,16 @@ Follow "Testing" in `CLAUDE.md`. Each stage is level 2 work. First what is most 
 - E: `fort-16` plays once, hidden or at the door.
 
 Two still frames a stage. Say when saves stop working.
+
+## 9. Built: stage B
+
+- `levels/valencia/fort/795c-fort-yard.js` holds the yard, both walks and the court. It is built on the real map (north is -z), with no turning afterwards.
+- **One place.** The court is part of `fortYard`. It is drawn only when it can be seen: in first person from a walk, through the raised gate, or from inside it; overhead only from the north walk or inside it (`FORT.y.frame`).
+- **Overhead,** the north wall's upper part, its walk and its stair are drawn only while he is on them. Three steps stay to show where the stair is.
+- **Furniture is in units:** `FORT.y.units.<name>` (`forge`, `stable`, `trough`, `well`, `cart`, `barrels`, `barrack`, `niche`, `winch`, four braziers, `courtCarts`, `smithy`). Each has its drawing in one group, its colliders and its hiding places; `unit.remove()` takes all three away. A brazier's light stays in the place and is put out by `remove()`.
+- **Hiding places** use the undercroft's rule. Nobody is in the yard to hide from until stage C.
+- **The gate** is solid. It lifts in a frame that stands above the walk's inner edge, so the walk passes behind it. This frame is not in the brief.
+- **"Raise the gate"** is at the winch until stage C, and still wants the water down.
+- **The pin, the small door, the drain and the main gate** are drawn and do nothing yet. The small door stands open.
+- **Examine notes** for the well, forge, niche and barrack are not written: each unit has its `examine` point and no words.
+- **Not done:** Sebastian does not climb the stairs (he never did here); the walk over the arch is held by Agrippa's own height, so another figure could not yet walk both over and under it.
