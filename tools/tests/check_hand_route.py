@@ -1,5 +1,5 @@
 """Things in the hand on the real route (brief X-01, stage B part 2). Each part runs alone, in one view:
-  python tools/tests/check_hand_route.py ferry|garret|skip|pack|shop|save|sheet|letter|narrow|touch|still   [fp]
+  python tools/tests/check_hand_route.py ferry|garret|skip|pack|shop|save|sheet|letter|book|shelf|narrow|touch|still   [fp]
 ferry, shop: the pamphlet shut during talk. garret: read to English, then glaziers-09 and glaziers-06. skip: put down at once, no glaziers-09.
 pack: "Take in hand". save: a save and a load keep 26r as read. narrow, touch, still (reduced motion): the rare cases. Prints failures and a total.
 """
@@ -12,7 +12,7 @@ CTX = {'narrow': dict(viewport={'width': 420, 'height': 800}), 'touch': dict(vie
 
 
 async def main():
-    if PART not in ('ferry', 'garret', 'skip', 'pack', 'shop', 'save', 'sheet', 'letter', 'narrow', 'touch', 'still'): print(__doc__); return False
+    if PART not in ('ferry', 'garret', 'skip', 'pack', 'shop', 'save', 'sheet', 'letter', 'book', 'shelf', 'narrow', 'touch', 'still'): print(__doc__); return False
     n, bad = 0, []
     def say(good, what, got=''):
         nonlocal n; n += 1
@@ -72,6 +72,19 @@ async def main():
             await g.ev("say('test', [['The print', 'x', 'horsemen'], ['The print', 'y']])"); up = await until(UP, 15); s = json.loads(await st() or 'null'); say(up and s and s['shut'] and not s['own'] and await g.ev("$('plate').style.display !== 'block' && $('handC').textContent.startsWith('Albrecht')"), 'the print is held up as a sheet, with its caption', s)
             await g.wait(400); await g.shot('route-sheet'); await g.page.keyboard.press('KeyF'); await g.wait(900); await g.page.keyboard.press('KeyD'); await g.wait(300); s = json.loads(await st() or 'null'); say(s and s['flip'] == 1 and s['L'] == 0 and s['fly'] == 0, 'F turns it over; it does not open', s)
             await talk_out(); say(await until('!Hand.on', 5), 'it goes when the talk ends')
+        if PART == 'book':   # the bound book on its own: shut, open, leaf 1 in English, a leaf turned, shut again, turned over, put down; memory after ten openings
+            mem = "JSON.stringify([renderer.info.memory.geometries, renderer.info.memory.textures])"; m0 = await g.ev(mem)
+            await g.ev("takeInHand('narrenschiff')"); await until(UP, 15); s = json.loads(await st()); say(s['board'] == 0 and s['shown'] is None and await g.ev("$('handP').textContent === 'Shut'"), 'it arrives shut', s); await g.shot('book-shut')
+            await g.page.keyboard.press('KeyD'); await g.page.evaluate("new Promise(r => { const f = () => { if(G.ev('Hand.state.board') > .45){ G.ev('Hand.rate = 0'); r(); } else requestAnimationFrame(f); }; f(); })"); await g.shot('book-half'); await g.ev('Hand.rate = 1'); await until('Hand.state.board >= 1', 8); s = json.loads(await st()); say(s['L'] == 0 and s['shown'] == '1r', 'the clasp and board open onto leaf 1', s)
+            await g.page.keyboard.press('KeyR'); say(await until("Hand.state.read['1r'] >= 1", 12), 'leaf 1 turns to English'); await g.wait(300); await g.shot('book-english'); say(await g.ev("$('handC').textContent === 'Of Useless Books'"), 'leaf 1 has its title', await g.ev("$('handC').textContent"))
+            await g.page.keyboard.press('KeyD'); await until('Hand.state.L === 1 && !Hand.state.fly', 8); say(await g.ev("$('handC').textContent === 'Of Gamblers'"), 'a leaf turns, and leaf 2 has its title', await g.ev("$('handC').textContent"))
+            await g.page.keyboard.press('KeyA'); say(await until('Hand.state.L === 0 && !Hand.state.fly', 8), 'back to leaf 1'); await g.page.keyboard.press('KeyA'); say(await until('Hand.state.board === 0', 8) and await g.ev("$('handP').textContent === 'Shut'"), 'turning back past leaf 1 shuts it')
+            await g.page.keyboard.press('KeyF'); await g.wait(700); say(json.loads(await st())['flip'] == 1, 'F turns it over'); await g.page.keyboard.press('KeyE'); say(await until('!Hand.on', 8), 'E puts it down')
+            for _ in range(10): await g.ev("takeInHand('narrenschiff')"); await until(UP, 15); await g.ev('putDown()'); await until('!Hand.on', 8)
+            say(await g.ev(mem) == m0, 'memory is the same after ten openings', (m0, await g.ev(mem)))
+        if PART == 'shelf':   # the garret shelf once the book is bound: shut during the line, then in his hands
+            await g.ev('bookDone = true'); await use('study', await g.ev('SX - 1.6'), -1.4, 'Look over your shelf'); up = await until(UP, 15); s = json.loads(await st() or 'null'); say(up and s and s['shut'] and not s['own'], 'the book is shown shut during the line', s)
+            await talk_out(); say(await until(UP + ' && Hand.state.own && !Hand.state.shut', 15), 'when the line ends it is in his hands, to open'); await g.page.keyboard.press('KeyE'); await until('!Hand.on', 8)
         if PART == 'letter':   # Vlad's receipt: open during talk; on its own it arrives folded and unfolds in two steps. Dracole stays shut
             await g.ev("say('test', [['The cabinet', 'x', 'vladletter'], ['The cabinet', 'y']])"); up = await until(UP, 15); s = json.loads(await st() or 'null'); say(up and s and s['fold'] == 0 and s['shut'], 'during talk the letter lies open', s); await g.wait(400); await g.shot('route-letter-talk'); await talk_out(); await until('!Hand.on', 5)
             await g.ev("takeInHand('vladletter')"); await until(UP, 15); s = json.loads(await st() or 'null'); say(s and s['fold'] == 1, 'on its own it arrives folded', s); await g.page.keyboard.press('KeyD'); await g.wait(900); await g.shot('route-letter-half'); await g.page.keyboard.press('KeyD'); await g.wait(900)

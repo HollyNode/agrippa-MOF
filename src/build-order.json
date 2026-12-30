@@ -39,6 +39,7 @@
       "data": "levels/cologne/data/ephemera",
       "as": "EPHEMERA_COLOGNE"
     },
+    "engine/243-pose-book.js",
     "engine/244-page-ink.js",
     "engine/245-in-hand.js",
     "engine/246-plates.js",

@@ -145,7 +145,7 @@ function renderSheet(){
     ${it(player.jupiter || player.maxMp >= 85, 'art', 'Table of Jupiter', 'The magic square from the crypt. Deepens the will.', '', 'Planetary table')}
     ${it(player.saturn, 'art', 'Table of Saturn', 'Scratched on the old font under the choir. He endures more.', '', 'Planetary table')}
     <h3>Library</h3>
-    ${it(n > 0, 'book', 'The Ship of Fools', bookDone ? 'Sebastian Brant. All ten leaves, read with the Abbot and bound in red.' : `Sebastian Brant. ${n} of 10 leaves found.`, 'shipcut.jpg', bookDone ? 'Bound, on the shelf' : 'Loose leaves')}
+    ${it(n > 0, 'book', 'The Ship of Fools', bookDone ? 'Sebastian Brant. All ten leaves, read with the Abbot and bound in red.' : `Sebastian Brant. ${n} of 10 leaves found.`, 'shipcut.jpg', bookDone ? 'Bound, on the shelf' : 'Loose leaves', bookDone ? 'narrenschiff' : '')}
     <div class="pips">${got.map((g,i) => `<s class="${g ? 'on' : ''}">${i+1}</s>`).join('')}</div>
     ${it(player.readHohenheim, 'book', 'The Hohenheim notebook', 'Read in the still-room and left there. The dose makes the poison.', '', 'Read, not kept')}
     ${it(player.hebrew, 'book', 'De Rudimentis Hebraicis', 'Reuchlin, 1506. Bought from Kilian. He can read Hebrew letters, slowly.', '', 'Bought')}

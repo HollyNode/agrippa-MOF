@@ -1,4 +1,4 @@
-/* A leaf printed in old type, drawn once on a canvas. For brief X-01. Copied from source-assets/ephemera/page-ink.js; one change, marked, in setText.
+/* A leaf printed in old type, drawn once on a canvas. For brief X-01. Copied from source-assets/ephemera/page-ink.js; two changes, marked, in setText: the space, and verse.
    drawLeaf(canvas, { text:[paragraphs], font, size, lead, ink, old, seed, through })
      size, lead   the type's height and the line's, as shares of the leaf's height
      ink          0 to 1: how strongly the leaf took the ink. .72 is subtly faded; .15 cannot be read
@@ -17,9 +17,10 @@ function drawPaper(c, W, H, seed){ const r = rndOf(seed); c.fillStyle = '#dccfae
 function setText(c, W, H, o, ink){ const r = rndOf(o.seed*7+3), px = o.size*H, lead = o.lead*H, x0 = W*.125, x1 = W*.885, col = x1 - x0; let y = H*.085 + px; c.font = `${px}px ${o.font}`; c.textBaseline = 'alphabetic';
   // the inking: some parts of the leaf took it better than others
   const pt = Array.from({length:9}, () => [r()*W, r()*H, .25+r()*.35]), took = (x, y) => { let d = 0; for(const [a,b,s] of pt) d += Math.exp(-((x-a)**2+(y-b)**2)/(s*W)**2)*.17; return 1 - Math.min(.42,d*.6); }, sp0 = c.measureText(' ').width || px*.27;   // the Schwabacher's own space has no width, so one is given here
-  for(const para of o.text){ const words = (o.old ? longS(para) : para).split(/\s+/).filter(Boolean); let i = 0, first = true;
-    while(i < words.length){ const ind = first && para !== o.text[0] ? px*1.1 : 0, line = []; let w = ind; while(i < words.length){ const ww = c.measureText(words[i]).width; if(line.length && w + sp0 + ww > col) break; w += ww + (line.length ? sp0 : 0); line.push([words[i], ww]); i++; }
-      const last = i >= words.length, gap = last || line.length < 2 ? sp0 : sp0 + (col - w)/(line.length - 1); let x = x0 + ind;
+  for(const para of o.text){ if(o.verse && !para.trim()){ y += lead*.6; continue; }   // verse (added here): each string is one line, set to the left; an empty one is a gap
+    const words = (o.old ? longS(para) : para).split(/\s+/).filter(Boolean); let i = 0, first = true;
+    while(i < words.length){ const ind = !o.verse && first && para !== o.text[0] ? px*1.1 : 0, line = []; let w = ind; while(i < words.length){ const ww = c.measureText(words[i]).width; if(line.length && w + sp0 + ww > col) break; w += ww + (line.length ? sp0 : 0); line.push([words[i], ww]); i++; }
+      const last = i >= words.length, gap = o.verse || last || line.length < 2 ? sp0 : sp0 + (col - w)/(line.length - 1); let x = x0 + ind;
       for(const [t, ww] of line){ const a = ink*took(x,y)*(.86+r()*.18); c.fillStyle = `rgba(${34+r()*14|0},${23+r()*8|0},14,${a})`; c.fillText(t, x + (r()-.5)*px*.02, y + (o.old ? (r()-.5)*px*.045 : 0)); x += ww + gap; }
       y += lead; first = false; } }
   return y; }

@@ -1,0 +1,57 @@
+{
+ "kind": "book",
+ "title": "The Ship of Fools",
+ "caption": "Sebastian Brant, Basel, 1494",
+ "size_mm": [
+  156,
+  207
+ ],
+ "leaves": 72,
+ "printed": 10,
+ "leather": "#7a2018",
+ "wear": 0.3,
+ "pages": {
+  "1r": {
+   "verse": true,
+   "caption": "Of Useless Books",
+   "text": [
+    "Den vordantz hat man mir gelan",
+    "Dan jch on nutz vil bücher han",
+    "Die jch nit lyß / vnd nyt verstan",
+    "",
+    "Von vnnutzen buchern",
+    "",
+    "Das jch sytz vornan jn dem schyff",
+    "Das hat worlich eyn sundren gryff",
+    "On vrsach ist das nit gethan",
+    "Vff myn libry ich mych verlan",
+    "Von büchern hab ich grossen hort",
+    "Verstand doch drynn gar wenig wort",
+    "Vnd halt sie dennacht jn den eren",
+    "Das ich jnn wil der fliegen weren"
+   ],
+   "reading": [
+    "They let me lead the dance,",
+    "for I have many books, and no use of them:",
+    "I do not read them, and I do not understand.",
+    "",
+    "Of Useless Books",
+    "",
+    "That I sit foremost in the ship",
+    "has truly a meaning of its own.",
+    "It was not done without a cause:",
+    "I put my trust in my library.",
+    "Of books I have a mighty hoard,",
+    "and understand hardly a word in them,",
+    "and yet I hold them in such honour",
+    "that I will keep the flies away."
+   ]
+  },
+  "6r": {
+   "img": "narrenschiff-6r.jpg",
+   "caption": "The Ship of Cockaigne. Woodcut after the Basel cuts of 1494."
+  }
+ },
+ "source": "1r: the opening of chapter 1, Basel, Johann Bergmann, 11 February 1494 (GW 5041). The words are out of copyright; spelling follows an e-book of the 1494 text and was checked in part against Narragonien digital, Univ. Wuerzburg. The English was made for the game. 6r: game/shipcut.jpg, redrawn on paper; where that scan came from is not recorded, and it must be cleared before sale.",
+ "licence": "The real book has 158 leaves. Here it is the ten leaves Agrippa found, bound with 62 blank ones for his own notes. The binding is invented, in the manner of the time. The cut on 6r matches the one on the Rostock title page of 1519."
+}

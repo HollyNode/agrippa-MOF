@@ -49,28 +49,32 @@ const Hand = (() => {
   const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const texOf = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   // the largest type that sets these words on one leaf
-  function fit(o, c){ const k = c.getContext('2d'); for(let s = o.size; s > .012; s -= .0006){ const t = Object.assign({}, o, { size:s, lead:s*o.leadK }); if(setText(k, c.width, c.height, t, 0)/c.height < .925) return t; } return Object.assign({}, o, { size:.012, lead:.012*o.leadK }); }
+  function fit(o, c){ const k = c.getContext('2d');
+    // verse is not broken: the type is no larger than its longest line allows
+    if(o.verse){ k.font = '100px ' + o.font; const sp = k.measureText(' ').width || 27, wide = Math.max(...o.text.map(t => (o.old ? longS(t) : t).split(/\s+/).filter(Boolean).reduce((a, w, i) => a + k.measureText(w).width + (i ? sp : 0), 0))); o = Object.assign({}, o, { size:Math.min(o.size, c.width*.75/(wide/100)/c.height) }); }
+    for(let s = o.size; s > .012; s -= .0006){ const t = Object.assign({}, o, { size:s, lead:s*o.leadK }); if(setText(k, c.width, c.height, t, 0)/c.height < .925) return t; } return Object.assign({}, o, { size:.012, lead:.012*o.leadK }); }
   function pages(e, key, single){ const W = PW, Hh = Math.round(PW*e.size_mm[1]/e.size_mm[0]), P = { W, Hh, map:{}, read:{}, faded:[], all:[] }, seed0 = 1507 + key.length*31;
     const words = Object.values(e.pages).filter(p => p.text).flatMap(p => p.text).join(' ').split(/\s+/), from = n => [words.slice(n % words.length).concat(words.slice(0, n % words.length)).join(' ')];
     const scratch = cv(W, Hh);
     // four leaves of type too faded to read, shared by every page that has neither picture nor words
     // a single sheet has no filler: a side with nothing given is bare paper
-    if(single){ const c = cv(FW, Math.round(FW*Hh/W)); drawPaper(c.getContext('2d'), c.width, c.height, seed0 + 9); P.blank = texOf(c); P.all.push(P.blank); }
-    else for(let i = 0; i < 4; i++){ const c = cv(FW, Math.round(FW*Hh/W)); if(words.length) drawLeaf(c, { text:from(37 + i*61), through:from(11 + i*83), font:'Schwabacher', size:.021, lead:.0262, ink:.15, old:true, seed:seed0 + 40 + i }); else drawPaper(c.getContext('2d'), c.width, c.height, seed0 + 40 + i);
+    if(single || e.printed){ const c = cv(FW, Math.round(FW*Hh/W)); drawPaper(c.getContext('2d'), c.width, c.height, seed0 + 9); P.blank = texOf(c); P.all.push(P.blank); }
+    if(!single) for(let i = 0; i < 4; i++){ const c = cv(FW, Math.round(FW*Hh/W)); if(words.length) drawLeaf(c, { text:from(37 + i*61), through:from(11 + i*83), font:'Schwabacher', size:.021, lead:.0262, ink:.15, old:true, seed:seed0 + 40 + i }); else drawPaper(c.getContext('2d'), c.width, c.height, seed0 + 40 + i);
       const t = texOf(c); P.faded.push(t); P.all.push(t); }
     for(const name in e.pages){ const p = e.pages[name];
       if(p.img){ const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const im = new Image(); im.onload = () => { if(S && S.P === P){ t.image = im; t.needsUpdate = true; if(P.sized) P.sized(im); } };
         // 'plate:<key>' is a picture a level keeps elsewhere (Cologne's Dürer prints), found as showPlate finds it
         const src = p.img.startsWith('plate:') ? (plateFrom.map(f => f(p.img.slice(6))).find(Boolean) || [])[0] : media(p.img); if(src) im.src = src; P.map[name] = t; P.all.push(t); }
       else if(p.text){ const seed = seed0 + parseInt(name), thru = from(211), a = cv(W, Hh), b = p.reading ? cv(W, Hh) : null;
-        drawLeaf(a, fit({ text:p.text, through:thru, font:'Schwabacher', size:.031, leadK:1.2, ink:.72, old:true, seed }, scratch));
-        if(b) drawLeaf(b, fit({ text:p.reading, through:thru, font:'"IM Fell English"', size:.034, leadK:1.24, ink:.8, old:false, seed }, scratch));
+        drawLeaf(a, fit({ text:p.text, through:thru, font:'Schwabacher', size:.031, leadK:1.2, ink:.72, old:true, seed, verse:p.verse }, scratch));
+        if(b) drawLeaf(b, fit({ text:p.reading, through:thru, font:'"IM Fell English"', size:.034, leadK:1.24, ink:.8, old:false, seed, verse:p.verse }, scratch));
         const ta = texOf(a), tb = b ? texOf(b) : ta, r = { name, ta, tb, k:handRead[key + ':' + name] ? 1 : 0, to:0, wait:0, has:!!b }; r.to = r.k; ta.userData.r = r; P.map[name] = ta; P.read[name] = r; P.all.push(ta); if(b) P.all.push(tb); } }
     return P; }
 
   // ---- the pamphlet: leaves sewn through the fold. Leaves 1..L lie turned to the left, the rest to the right, and up to three are in the air.
   function pamphlet(e, key, single){ const w = e.size_mm[0]/1000, h = e.size_mm[1]/1000, N = single ? 1 : e.leaves, g = new THREE.Group(), P = pages(e, key, single);
-    const tex = name => P.map[name] || P.blank || P.faded[(parseInt(name)*2 + (name.endsWith('v') ? 1 : 0)) % 4];
+    // a book's leaves after its printed ones ("printed") are bare paper
+    const tex = name => P.map[name] || (P.blank && (single || parseInt(name) > e.printed) ? P.blank : null) || P.faded[(parseInt(name)*2 + (name.endsWith('v') ? 1 : 0)) % 4];
     const edge = new THREE.MeshLambertMaterial({ color:0xb9a67c, side:THREE.DoubleSide });
     const B = { g, w, h, N, P, single:!!single, L:0, fly:[], open:0, shift:-w/2, tex,
       rTop:face(false), rBot:face(true), lTop:face(true), lBot:face(false), rEdge:new THREE.Mesh(new THREE.BufferGeometry(), edge), lEdge:new THREE.Mesh(new THREE.BufferGeometry(), edge), leaves:[0, 1, 2].map(() => [face(false), face(true)]) };
@@ -94,7 +98,7 @@ const Hand = (() => {
       if(dir > 0){ if(B.L + F >= N) return null; f = { n:B.L + F + 1, p:0, dir, dur, held }; } else { if(B.L < 1) return null; f = { n:B.L, p:1, dir, dur, held }; B.L--; }
       B.fly.push(f); sound(1 + (f.n & 1)); B.lay(); return f; };
     B.step = dt => { let landed = false; for(const f of B.fly){ if(f.held) continue; f.p += f.dir*dt/Math.max(.001, f.dur); if(f.p >= 1 && f.dir > 0){ f.done = true; B.L++; landed = true; } else if(f.p <= 0 && f.dir < 0){ f.done = true; landed = true; } }
-      if(landed) B.fly = B.fly.filter(f => !f.done); const o = B.L > 0 || B.fly.length ? 1 : 0, was = B.open; B.open = STILL ? o : lerp(B.open, o, Math.min(1, dt*7)); if(Math.abs(B.open - o) < .002) B.open = o;
+      if(landed) B.fly = B.fly.filter(f => !f.done); const o = B.wide ? B.wide() : B.L > 0 || B.fly.length ? 1 : 0, was = B.open; B.open = STILL ? o : lerp(B.open, o, Math.min(1, dt*7)); if(Math.abs(B.open - o) < .002) B.open = o;
       const all = B.L >= N && !B.fly.length; B.shift = lerp(B.shift, all ? w/2 : B.open > .5 ? 0 : -w/2, STILL ? 1 : Math.min(1, dt*6)); g.position.x = B.shift;
       if(landed || was !== B.open || B.sig === undefined) B.lay(); B.curl(); };
     B.free = () => { for(const t of P.all) t.dispose(); g.traverse(m => { if(m.geometry) m.geometry.dispose(); if(m.material) m.material.dispose(); }); };
@@ -118,8 +122,23 @@ const Hand = (() => {
     P.sized = im => { const k = (w*(im.height*(1 - c[1] - c[3]))/(im.width*(1 - c[0] - c[2])))/h; g.scale.y = k; B.h = h*k; };
     B.free = () => { for(const t of P.all) t.dispose(); front.dispose(); back.dispose(); for(const m of B.hits) m.geometry.dispose(); };
     B.step(0); return B; }
+  // ---- the bound book: the supplied model (MODEL_BOUNDBOOK, posed by poseBook) round the pamphlet's own leaves.
+  //      It arrives shut. The first turn undoes the clasp and swings the front board over; turning back past leaf 1 shuts and fastens it.
+  //      It never closes over on its back board: one leaf always stays on the right.
+  function book(e, key){ const B = pamphlet(e, key), T = Math.max(.010, B.N*PAPER), MB = window.MODEL_BOUNDBOOK, lea = new THREE.Color(e.leather || '#6a4a30'), mat = new THREE.MeshLambertMaterial({ vertexColors:true }), p = {};
+    for(const n in MB.parts){ const pos = [], nor = [], col = [], idx = []; MB.meshes[MB.parts[n].mesh].forEach((gr, gi) => { const q = new Int16Array(bytesOf(gr.pos).buffer), nr = new Int8Array(bytesOf(gr.nor).buffer), c = bytesOf(gr.col), ix = new Uint16Array(bytesOf(gr.idx).buffer), o = pos.length/3, k = gi === 0 && n !== 'clasp' && n !== 'tip' ? lea : null;   // the first group is the leather, white in the file
+        for(let i = 0; i < q.length; i += 3){ pos.push(q[i]*MB.scale, q[i + 1]*MB.scale, q[i + 2]*MB.scale); nor.push(nr[i]/127, nr[i + 1]/127, nr[i + 2]/127); col.push(c[i]/255*(k ? k.r : 1), c[i + 1]/255*(k ? k.g : 1), c[i + 2]/255*(k ? k.b : 1)); } for(const j of ix) idx.push(j + o); });
+      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); G.setIndex(idx);
+      p[n] = new THREE.Mesh(G, mat); p[n].frustumCulled = false; B.g.add(p[n]); }
+    B.kind = 'book'; B.o = B.c = B.oTo = 0; B.solid = [p.front, p.back]; B.closed = () => B.o < 1; B.wide = () => B.oTo && B.o >= 1 ? 1 : 0;
+    const turn0 = B.turn, step0 = B.step;
+    B.turn = (dir, dur, held) => { if(!B.oTo){ if(dir < 0 || held) return null; B.oTo = 1; sound(2); return true; } if(B.o < 1) return null;
+      if(dir > 0 && B.L + B.fly.length >= B.N - 1) return null; if(dir < 0 && B.L === 0 && !B.fly.length){ if(held) return null; B.oTo = 0; sound(1); return true; } return turn0(dir, dur, held); };
+    B.step = dt => { if(STILL){ B.o = B.c = B.oTo; } else if(B.oTo){ B.c = Math.min(1, B.c + dt/.35); if(B.c >= 1) B.o = Math.min(1, B.o + dt/.8); } else { B.o = Math.max(0, B.o - dt/.8); if(B.o <= 0) B.c = Math.max(0, B.c - dt/.35); }
+      poseBook(p, T, ss(B.o), ss(B.c)); step0(dt); };
+    B.step(0); return B; }
   // a sheet is one leaf that does not open: printed on one side or both ('1r', '1v')
-  const KINDS = { pamphlet, sheet:(e, key) => pamphlet(e, key, true), letter };
+  const KINDS = { pamphlet, sheet:(e, key) => pamphlet(e, key, true), letter, book };
 
   // ---- the viewer's own scene
   function open(key, opt = {}){ const e = EPH[key]; if(!e || !KINDS[e.kind] || S) return false; H.on = true; H.key = key; const t0 = performance.now();
@@ -144,11 +163,12 @@ const Hand = (() => {
   function close(){ if(!S) return; const s = S, read = Object.keys(s.B.P.read).some(n => handRead[s.key + ':' + n]); S = null; H.on = false; H.key = null; s.B.free(); if(s.rt) s.rt.dispose(); if(s.low) s.low.dispose(); s.base.geometry.dispose(); s.base.material.dispose(); if(Math.abs(renderer.getPixelRatio() - grain()) > .01) renderer.setPixelRatio(grain()); s.dim.geometry.dispose(); s.dim.material.dispose(); s.lay.geometry.dispose(); s.lay.material.dispose();
     ui.classList.remove('on', 'talk', 'near'); document.body.classList.remove('handtalk'); if(s.own){ modal = false; document.body.classList.remove('inhand'); } if(s.done) s.done(read); }
   // which readable page lies in view, if any
-  const shown = () => { const B = S.B; if(B.fly.length || S.flipTo) return null; const R = B.N - B.L; return (R > 0 && B.P.read[(B.L + 1) + 'r']) || (B.L > 0 && B.P.read[B.L + 'v']) || null; };
+  const shown = () => { const B = S.B; if(B.fly.length || S.flipTo || (B.closed && B.closed())) return null; const R = B.N - B.L; return (R > 0 && B.P.read[(B.L + 1) + 'r']) || (B.L > 0 && B.P.read[B.L + 'v']) || null; };
   function label(){ const B = S.B, r = shown(), R = B.N - B.L, front = B.L === 0 && !B.fly.length && !S.flipTo, p1 = S.e.pages['1r'] || {};
-    $('handC').textContent = front && p1.caption ? p1.caption : S.e.caption || '';
+    const leaf = B.kind === 'book' && B.oTo && !S.flipTo ? (S.e.pages[(B.L + 1) + 'r'] || {}).caption || (H.cap[S.key] && H.cap[S.key](B.L + 1)) : null;   // an open book names the leaf on the right
+    $('handC').textContent = leaf || (front && p1.caption && B.kind !== 'book' ? p1.caption : S.e.caption || '');
     $('handTk').textContent = B.kind === 'letter' ? 'unfold, fold' : 'turn a leaf';
-    $('handP').textContent = S.flipTo ? 'The back' : B.kind === 'letter' ? (B.fTo === 0 ? 'Open' : B.fTo === 1 ? 'Folded' : 'Half open') : B.single ? 'The front' : B.L === 0 ? 'Leaf 1, the front' : R <= 0 ? 'Leaf ' + B.N + ', the back' : 'Leaves ' + B.L + ' and ' + (B.L + 1);
+    $('handP').textContent = S.flipTo ? 'The back' : B.kind === 'letter' ? (B.fTo === 0 ? 'Open' : B.fTo === 1 ? 'Folded' : 'Half open') : B.single ? 'The front' : B.kind === 'book' && !B.oTo ? 'Shut' : B.L === 0 ? (B.kind === 'book' ? 'Leaf 1' : 'Leaf 1, the front') : R <= 0 ? 'Leaf ' + B.N + ', the back' : 'Leaves ' + B.L + ' and ' + (B.L + 1);
     const b = $('handR'), can = { turn:!S.flipTo && !S.shut, tilt:true, flip:true, closer:S.own, read:!!(r && r.has) && S.own, down:S.own }; b.style.display = can.read ? 'block' : 'none'; if(r){ b.textContent = r.to ? 'R · the original' : 'R · in English'; $('handRk').textContent = r.to ? 'the original' : 'English'; }
     for(const el of ui.querySelectorAll('[data-h]')) el.style.display = can[el.dataset.h] ? '' : 'none'; }
 
@@ -167,7 +187,7 @@ const Hand = (() => {
 
   // the pointer: an edge of a page turns its leaf, anywhere else tilts, a click on nothing puts it down
   const hit = e => { const B = S.B; S.ray.setFromCamera({ x:e.clientX/innerWidth*2 - 1, y:-(e.clientY/innerHeight*2 - 1) }, S.cam); S.sc.updateMatrixWorld();
-    const h = S.ray.intersectObjects(B.hits || [B.rTop, B.lTop, B.rBot, B.lBot].filter(m => m.visible), false)[0]; if(!h) return null; if(B.hits) return { m:h.object, s:0 }; const u = h.object.userData.verso ? 1 - h.uv.x : h.uv.x; return { m:h.object, s:u }; };
+    const h = S.ray.intersectObjects(B.hits || [B.rTop, B.lTop, B.rBot, B.lBot].filter(m => m.visible).concat(B.solid || []), false)[0]; if(!h) return null; if(B.hits || !h.uv) return { m:h.object, s:0 }; const u = h.object.userData.verso ? 1 - h.uv.x : h.uv.x; return { m:h.object, s:u }; };
   const down = e => { if(!S || S.out) return; if(!S.own && !hit(e)) return; S.ptr.set(e.pointerId, [e.clientX, e.clientY]); if(S.own) try { ui.setPointerCapture(e.pointerId); } catch(_){} else e.stopPropagation();
     if(S.ptr.size === 2){ const [a, b] = [...S.ptr.values()]; S.pinch = { d:Math.hypot(a[0] - b[0], a[1] - b[1]), z:S.zoomTo }; if(S.drag && S.drag.f){ S.drag.f.held = false; S.drag.f.dir = S.drag.f.p > .5 ? 1 : -1; } S.drag = null; return; }
     const h = hit(e), B = S.B, d = S.drag = { x:e.clientX, y:e.clientY, m:0, on:!!h, tx:S.tx, ty:S.ty, f:null };
@@ -190,7 +210,7 @@ const Hand = (() => {
     if(S.out){ S.out = Math.min(1, S.out + dt/.3); if(S.out >= 1){ close(); return false; } } else S.in = Math.min(1, S.in + dt/1.0);
     // turning to a leaf by itself: no more than three in the air
     if(S.to !== null && S.in >= 1){ S.toT -= dt; if(S.toT <= 0){ const at = B.L + B.fly.length; if(at === S.to){ if(!B.fly.length){ S.to = null; label(); } } else if(B.turn(at < S.to ? 1 : -1, .27)) S.toT = .085; } }
-    const had = B.fly.length, hadL = B.L; B.step(dt); if((had && !B.fly.length) || hadL !== B.L) label();
+    const had = B.fly.length, hadL = B.L, hadO = B.o < 1; B.step(dt); if((had && !B.fly.length) || hadL !== B.L || hadO !== (B.o < 1)) label();
     // the page turns into English by itself, once, after the wait
     for(const n in B.P.read){ const r = B.P.read[n], vis = shown() === r; if(vis && r.has && !r.k && !r.to && r.wait >= 0 && S.to === null && S.in >= 1){ r.wait += dt; if(r.wait >= (SET.handWait === undefined ? 4 : SET.handWait)){ r.to = 1; r.fast = false; label(); } }
       if(r.k !== r.to){ const d = dt/(r.fast ? 1.1 : 3.5); r.k = r.to > r.k ? Math.min(1, r.k + d) : Math.max(0, r.k - d); if(STILL) r.k = r.to; if(r.k >= 1) handRead[S.key + ':' + n] = true; } }
@@ -211,7 +231,7 @@ const Hand = (() => {
     if(!S.low || S.low.width !== w || S.low.height !== h){ if(S.low) S.low.dispose(); S.low = new THREE.WebGLRenderTarget(w, h); S.base.material.uniforms.t.value = S.low.texture; } S.base.visible = true; return S.low; };
   // called by render() after its last pass
   H.draw = () => { if(!S){ const w = H.want; if(w && w.ready && started && ((w.opt && w.opt.own === false) || (!dlg.lines && !trans.on && !modal))){ H.want = null; open(w.key, w.opt); } return; }
-    const now = performance.now(), dt = Math.min(.1, (now - S.last)/1000), under = S.base.visible; S.last = now;
+    const now = performance.now(), dt = Math.min(.1, (now - S.last)/1000)*H.rate, under = S.base.visible; S.last = now;
     if(!step(dt)){ if(under){ renderer.setRenderTarget(null); renderer.render(postScene, postCam); } return; }   // put down this frame: the game's picture goes to the screen after all
     const sz = renderer.getDrawingBufferSize(new THREE.Vector2()); if(!S.rt || S.rt.width !== sz.x || S.rt.height !== sz.y){ if(S.rt) S.rt.dispose(); S.rt = new THREE.WebGLRenderTarget(sz.x, sz.y, { samples:4, colorSpace:THREE.SRGBColorSpace }); S.lay.material.map = S.rt.texture; S.lay.material.needsUpdate = true; }
     const auto = renderer.autoClear; renderer.setRenderTarget(S.rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(S.sc, S.cam);
@@ -221,8 +241,8 @@ const Hand = (() => {
     Promise.race([Promise.all([document.fonts.load('30px Schwabacher'), document.fonts.load('30px "IM Fell English"')]), new Promise(r => setTimeout(r, 1500))]).then(go, go); return true; };
   // the talk is over, or has moved on: what was shown during it goes. A thing held on its own is not touched
   H.hush = () => { if(H.want && H.want.opt && H.want.opt.own === false) H.want = null; if(S && !S.own && !S.out) S.out = STILL ? 1 : .001; };
-  H.put = () => { if(S) ACT.down(); }; H.act = ACT; H.has = key => !!EPH[key];
-  Object.defineProperty(H, 'state', { get(){ return S && { fold:S.B.fTo, own:S.own, shut:S.shut, tilt:[+S.tx.toFixed(2), +S.ty.toFixed(2)], L:S.B.L, fly:S.B.fly.length, to:S.to, in:S.in, flip:S.flipTo, zoom:S.zoomTo, read:Object.fromEntries(Object.entries(S.B.P.read).map(([n, r]) => [n, +r.k.toFixed(2)])), shown:(shown() || {}).name || null }; } });
+  H.put = () => { if(S) ACT.down(); }; H.act = ACT; H.cap = {}; H.rate = 1; /* H.cap[key] = leaf number => its caption: a level's own titles for a book's leaves. H.rate: 0 holds it still, for a check's picture */ H.has = key => !!EPH[key];
+  Object.defineProperty(H, 'state', { get(){ return S && { board:S.B.o, fold:S.B.fTo, own:S.own, shut:S.shut, tilt:[+S.tx.toFixed(2), +S.ty.toFixed(2)], L:S.B.L, fly:S.B.fly.length, to:S.to, in:S.in, flip:S.flipTo, zoom:S.zoomTo, read:Object.fromEntries(Object.entries(S.B.P.read).map(([n, r]) => [n, +r.k.toFixed(2)])), shown:(shown() || {}).name || null }; } });
   // development address: ?hand=<key> puts the thing in his hands as soon as the game is in play, and turns to its first readable page
   if(DEV){ const k = new URLSearchParams(location.search).get('hand'); if(k && EPH[k]){ const e = EPH[k], to = Object.keys(e.pages).find(n => e.pages[n].text); H.take(k, { to }); } else if(k) console.warn('Nothing called "' + k + '" in this level\'s ephemera.'); }
   return H; })();

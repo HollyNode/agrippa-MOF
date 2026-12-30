@@ -12,6 +12,7 @@ const PAGES = [
   ['The Wise Man','The last leaf praises the man who knows himself a fool. Printed at Basel, 1494. By Sebastian Brant, doctor of both laws.']
 ];
 const got = new Array(10).fill(false);
+Hand.cap.narrenschiff = n => PAGES[n - 1] && PAGES[n - 1][0];   // the bound book's leaves carry the same titles (brief X-01 stage D)
 const pageCount = () => got.filter(Boolean).length;
 const bookReady = () => pageCount() === 10 && !bookDone;
 function addPage(i){
