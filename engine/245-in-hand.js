@@ -24,7 +24,7 @@ const Hand = (() => {
 
   // ---- the words over it: caption, hints, and the button for English
   const ui = document.createElement('div'); ui.id = 'handUI';
-  ui.innerHTML = '<div id="handCap"><b class="fraktur" id="handT"></b><span id="handC"></span><i id="handP"></i></div><button id="handR"></button><div id="handK"><span data-h="turn"><kbd>A</kbd><kbd>D</kbd>turn a leaf</span><span data-h="tilt"><kbd>Drag</kbd>tilt</span><span data-h="flip"><kbd>F</kbd>turn it over</span><span data-h="closer"><kbd>Z</kbd>closer</span><span data-h="read"><kbd>R</kbd><em id="handRk"></em></span><span data-h="down"><kbd>E</kbd>put it down</span></div>';
+  ui.innerHTML = '<div id="handCap"><b class="fraktur" id="handT"></b><span id="handC"></span><i id="handP"></i></div><button id="handR"></button><div id="handK"><span data-h="turn"><kbd>A</kbd><kbd>D</kbd><em id="handTk"></em></span><span data-h="tilt"><kbd>Drag</kbd>tilt</span><span data-h="flip"><kbd>F</kbd>turn it over</span><span data-h="closer"><kbd>Z</kbd>closer</span><span data-h="read"><kbd>R</kbd><em id="handRk"></em></span><span data-h="down"><kbd>E</kbd>put it down</span></div>';
   document.body.appendChild(ui);
 
   // ---- one face of a leaf: a strip of NS quads along the leaf, bent by giving it a line of [x, z] points from the spine outward.
@@ -101,8 +101,25 @@ const Hand = (() => {
     // a sheet takes its height from its picture, so nothing is stretched
     if(single) P.sized = im => { const k = (w*im.height/im.width)/h; g.scale.y = k; B.h = h*k; };
     B.step(0); return B; }
+  // ---- the letter: one sheet folded in three each way. Folded, the top and bottom thirds lie on the middle, and then the two sides on that.
+  //      It unfolds in two steps: the sides swing out, then the top and bottom. B.f runs from 1 (folded) to 0 (flat); the written side is '1r'.
+  function letter(e, key){ const w = e.size_mm[0]/1000, h = e.size_mm[1]/1000, g = new THREE.Group(), P = pages(e, key, true), c = e.crop || [0, 0, 0, 0];
+    const front = new THREE.MeshLambertMaterial({ side:THREE.FrontSide, map:P.map['1r'] || P.blank }), back = new THREE.MeshLambertMaterial({ side:THREE.BackSide, map:P.map['1v'] || P.blank });
+    const B = { g, w, h, N:1, P, single:true, kind:'letter', L:0, fly:[], open:0, faces:[], hits:[], f:1, fTo:1, cols:[], rows:[] };
+    for(const cx of [-1, 0, 1]){ const col = new THREE.Group(); col.position.x = cx*w/6; g.add(col); if(cx) B.cols.push([col, cx]);
+      for(const ry of [-1, 0, 1]){ const row = new THREE.Group(); row.position.y = ry*h/6; col.add(row); if(ry) B.rows.push([row, ry]);
+        for(const m of [front, back]){ const q = new THREE.PlaneGeometry(w/3, h/3), uv = q.attributes.uv, x0 = (cx + 1)/3, y0 = (ry + 1)/3;
+          for(let i = 0; i < 4; i++){ const u = x0 + uv.getX(i)/3, v = y0 + uv.getY(i)/3; if(m === front) uv.setXY(i, c[0] + u*(1 - c[0] - c[2]), c[3] + v*(1 - c[1] - c[3])); else uv.setXY(i, 1 - u, v); }
+          const p = new THREE.Mesh(q, m); p.position.set(cx*w/6, ry*h/6, 0); p.frustumCulled = false; row.add(p); B.hits.push(p); } } }
+    B.turn = dir => { const to = Math.max(0, Math.min(1, B.fTo - dir*.5)); if(to === B.fTo) return null; B.fTo = to; sound(1 + (to > .25)); return true; };
+    B.start = own => { B.f = B.fTo = own || e.open === false ? 1 : 0; B.step(0); };
+    B.step = dt => { const d = dt/.55*.5; B.f = STILL ? B.fTo : B.fTo > B.f ? Math.min(B.fTo, B.f + d) : Math.max(B.fTo, B.f - d);
+      const ca = ss((B.f - .5)*2), ra = ss(B.f*2); for(const [col, cx] of B.cols) col.rotation.y = -cx*ca*(Math.PI - (cx < 0 ? .1 : .2)); for(const [row, ry] of B.rows) row.rotation.x = ry*ra*(Math.PI - (ry > 0 ? .06 : .12)); };
+    P.sized = im => { const k = (w*(im.height*(1 - c[1] - c[3]))/(im.width*(1 - c[0] - c[2])))/h; g.scale.y = k; B.h = h*k; };
+    B.free = () => { for(const t of P.all) t.dispose(); front.dispose(); back.dispose(); for(const m of B.hits) m.geometry.dispose(); };
+    B.step(0); return B; }
   // a sheet is one leaf that does not open: printed on one side or both ('1r', '1v')
-  const KINDS = { pamphlet, sheet:(e, key) => pamphlet(e, key, true) };
+  const KINDS = { pamphlet, sheet:(e, key) => pamphlet(e, key, true), letter };
 
   // ---- the viewer's own scene
   function open(key, opt = {}){ const e = EPH[key]; if(!e || !KINDS[e.kind] || S) return false; H.on = true; H.key = key; const t0 = performance.now();
@@ -115,7 +132,8 @@ const Hand = (() => {
     // the game's own picture, when it is drawn smaller than the screen's grain: laid in first, as it is, with no change of colour
     const base = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms:{ t:{ value:null } }, depthTest:false, depthWrite:false, vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }', fragmentShader:'uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb, 1.); }' }));
     base.position.z = -.5; base.renderOrder = -1; base.visible = false; ov.add(base);
-    S = { e, key, B, P:B.P, sc, cam, lamp, pivot, ov, dim, lay, base, low:null, rt:null, t:0, in:STILL ? 1 : 0, out:0, tx:0, ty:0, flip:0, flipTo:0, zoom:1, zoomTo:1, own:opt.own !== false, shut:!!opt.shut || B.single, done:opt.done, to:null, toT:0, last:performance.now(), ray:new THREE.Raycaster(), ptr:new Map(), drag:null };
+    S = { e, key, B, P:B.P, sc, cam, lamp, pivot, ov, dim, lay, base, low:null, rt:null, t:0, in:STILL ? 1 : 0, out:0, tx:0, ty:0, flip:0, flipTo:0, zoom:1, zoomTo:1, own:opt.own !== false, shut:!!opt.shut || e.open === false || (B.single && !B.kind), done:opt.done, to:null, toT:0, last:performance.now(), ray:new THREE.Raycaster(), ptr:new Map(), drag:null };
+    if(B.start) B.start(S.own);
     if(opt.to){ const n = parseInt(opt.to); S.to = Math.max(0, Math.min(B.N, opt.to.endsWith('v') ? n : n - 1)); S.toT = STILL ? 0 : 1.5; if(STILL){ B.L = S.to; S.to = null; B.open = B.L ? 1 : 0; B.lay(); } }
     if(document.pointerLockElement) document.exitPointerLock();   // the pointer is wanted for the thing. In talk this cannot open the pause menu: that needs no talk running (engine/800)
     ui.classList.add('on'); ui.classList.toggle('talk', !S.own); document.body.classList.toggle('handtalk', !S.own); if(S.own){ modal = true; document.body.classList.add('inhand'); for(const k in keys) keys[k] = false; }
@@ -129,7 +147,8 @@ const Hand = (() => {
   const shown = () => { const B = S.B; if(B.fly.length || S.flipTo) return null; const R = B.N - B.L; return (R > 0 && B.P.read[(B.L + 1) + 'r']) || (B.L > 0 && B.P.read[B.L + 'v']) || null; };
   function label(){ const B = S.B, r = shown(), R = B.N - B.L, front = B.L === 0 && !B.fly.length && !S.flipTo, p1 = S.e.pages['1r'] || {};
     $('handC').textContent = front && p1.caption ? p1.caption : S.e.caption || '';
-    $('handP').textContent = S.flipTo ? 'The back' : B.single ? 'The front' : B.L === 0 ? 'Leaf 1, the front' : R <= 0 ? 'Leaf ' + B.N + ', the back' : 'Leaves ' + B.L + ' and ' + (B.L + 1);
+    $('handTk').textContent = B.kind === 'letter' ? 'unfold, fold' : 'turn a leaf';
+    $('handP').textContent = S.flipTo ? 'The back' : B.kind === 'letter' ? (B.fTo === 0 ? 'Open' : B.fTo === 1 ? 'Folded' : 'Half open') : B.single ? 'The front' : B.L === 0 ? 'Leaf 1, the front' : R <= 0 ? 'Leaf ' + B.N + ', the back' : 'Leaves ' + B.L + ' and ' + (B.L + 1);
     const b = $('handR'), can = { turn:!S.flipTo && !S.shut, tilt:true, flip:true, closer:S.own, read:!!(r && r.has) && S.own, down:S.own }; b.style.display = can.read ? 'block' : 'none'; if(r){ b.textContent = r.to ? 'R · the original' : 'R · in English'; $('handRk').textContent = r.to ? 'the original' : 'English'; }
     for(const el of ui.querySelectorAll('[data-h]')) el.style.display = can[el.dataset.h] ? '' : 'none'; }
 
@@ -148,7 +167,7 @@ const Hand = (() => {
 
   // the pointer: an edge of a page turns its leaf, anywhere else tilts, a click on nothing puts it down
   const hit = e => { const B = S.B; S.ray.setFromCamera({ x:e.clientX/innerWidth*2 - 1, y:-(e.clientY/innerHeight*2 - 1) }, S.cam); S.sc.updateMatrixWorld();
-    const h = S.ray.intersectObjects([B.rTop, B.lTop, B.rBot, B.lBot].filter(m => m.visible), false)[0]; if(!h) return null; const u = h.object.userData.verso ? 1 - h.uv.x : h.uv.x; return { m:h.object, s:u }; };
+    const h = S.ray.intersectObjects(B.hits || [B.rTop, B.lTop, B.rBot, B.lBot].filter(m => m.visible), false)[0]; if(!h) return null; if(B.hits) return { m:h.object, s:0 }; const u = h.object.userData.verso ? 1 - h.uv.x : h.uv.x; return { m:h.object, s:u }; };
   const down = e => { if(!S || S.out) return; if(!S.own && !hit(e)) return; S.ptr.set(e.pointerId, [e.clientX, e.clientY]); if(S.own) try { ui.setPointerCapture(e.pointerId); } catch(_){} else e.stopPropagation();
     if(S.ptr.size === 2){ const [a, b] = [...S.ptr.values()]; S.pinch = { d:Math.hypot(a[0] - b[0], a[1] - b[1]), z:S.zoomTo }; if(S.drag && S.drag.f){ S.drag.f.held = false; S.drag.f.dir = S.drag.f.p > .5 ? 1 : -1; } S.drag = null; return; }
     const h = hit(e), B = S.B, d = S.drag = { x:e.clientX, y:e.clientY, m:0, on:!!h, tx:S.tx, ty:S.ty, f:null };
@@ -183,7 +202,7 @@ const Hand = (() => {
     const c = S.cam, asp = innerWidth/innerHeight, th = Math.tan(c.fov*Math.PI/360), z = S.zoom, zk = (z - 1)/.5; if(c.aspect !== asp){ c.aspect = asp; c.updateProjectionMatrix(); } ui.classList.toggle('near', z > 1.15);
     if(S.own){ const fitH = B.h*1.62, fitW = B.w*(B.single ? 1 : 2)*1.3, d0 = Math.max(fitH/(2*th), fitW/(2*th*asp)); c.position.set(lerp(0, (B.open > .5 ? (B.L >= B.N ? -1 : 1) : 0)*B.w*.5, Math.min(1, zk))*(S.flipTo ? -1 : 1), .012, d0/z); c.lookAt(c.position.x, 0, 0); }
     // during talk: in the picture's place, the size the picture was (engine/ui/styles.css, #plate img), and no wider than the window allows
-    else { const hp = Math.round(Math.min(.54*innerHeight, 520, .62*innerWidth*B.h/B.w)), d0 = B.h/(2*th)*innerHeight/hp, off = (.5 - (.03*innerHeight + 10 + hp/2)/innerHeight)*2*d0*th; c.position.set(0, -off, d0); c.lookAt(0, -off, 0); if(S.hp !== hp){ S.hp = hp; ui.style.setProperty('--hp', hp + 'px'); } }
+    else { const hp = Math.round(Math.min(.54*innerHeight, 520, Math.min(.52*innerWidth, 600)*B.h/B.w)), d0 = B.h/(2*th)*innerHeight/hp, off = (.5 - (.03*innerHeight + 10 + hp/2)/innerHeight)*2*d0*th; c.position.set(0, -off, d0); c.lookAt(0, -off, 0); if(S.hp !== hp){ S.hp = hp; ui.style.setProperty('--hp', hp + 'px'); } }
     S.lamp.intensity = 2.35*(1 + .03*Math.sin(S.t*9.1) + .02*Math.sin(S.t*23.7)); S.dim.material.opacity = S.own ? .8*a : 0; return true; }
 
   // called by render() before its last pass: where that pass should draw. Nothing open, or the canvas already at the screen's grain: the screen, as ever.
@@ -203,7 +222,7 @@ const Hand = (() => {
   // the talk is over, or has moved on: what was shown during it goes. A thing held on its own is not touched
   H.hush = () => { if(H.want && H.want.opt && H.want.opt.own === false) H.want = null; if(S && !S.own && !S.out) S.out = STILL ? 1 : .001; };
   H.put = () => { if(S) ACT.down(); }; H.act = ACT; H.has = key => !!EPH[key];
-  Object.defineProperty(H, 'state', { get(){ return S && { own:S.own, shut:S.shut, tilt:[+S.tx.toFixed(2), +S.ty.toFixed(2)], L:S.B.L, fly:S.B.fly.length, to:S.to, in:S.in, flip:S.flipTo, zoom:S.zoomTo, read:Object.fromEntries(Object.entries(S.B.P.read).map(([n, r]) => [n, +r.k.toFixed(2)])), shown:(shown() || {}).name || null }; } });
+  Object.defineProperty(H, 'state', { get(){ return S && { fold:S.B.fTo, own:S.own, shut:S.shut, tilt:[+S.tx.toFixed(2), +S.ty.toFixed(2)], L:S.B.L, fly:S.B.fly.length, to:S.to, in:S.in, flip:S.flipTo, zoom:S.zoomTo, read:Object.fromEntries(Object.entries(S.B.P.read).map(([n, r]) => [n, +r.k.toFixed(2)])), shown:(shown() || {}).name || null }; } });
   // development address: ?hand=<key> puts the thing in his hands as soon as the game is in play, and turns to its first readable page
   if(DEV){ const k = new URLSearchParams(location.search).get('hand'); if(k && EPH[k]){ const e = EPH[k], to = Object.keys(e.pages).find(n => e.pages[n].text); H.take(k, { to }); } else if(k) console.warn('Nothing called "' + k + '" in this level\'s ephemera.'); }
   return H; })();

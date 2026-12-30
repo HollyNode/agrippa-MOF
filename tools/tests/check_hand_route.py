@@ -1,5 +1,5 @@
 """Things in the hand on the real route (brief X-01, stage B part 2). Each part runs alone, in one view:
-  python tools/tests/check_hand_route.py ferry|garret|skip|pack|shop|save|sheet|narrow|touch|still   [fp]
+  python tools/tests/check_hand_route.py ferry|garret|skip|pack|shop|save|sheet|letter|narrow|touch|still   [fp]
 ferry, shop: the pamphlet shut during talk. garret: read to English, then glaziers-09 and glaziers-06. skip: put down at once, no glaziers-09.
 pack: "Take in hand". save: a save and a load keep 26r as read. narrow, touch, still (reduced motion): the rare cases. Prints failures and a total.
 """
@@ -12,7 +12,7 @@ CTX = {'narrow': dict(viewport={'width': 420, 'height': 800}), 'touch': dict(vie
 
 
 async def main():
-    if PART not in ('ferry', 'garret', 'skip', 'pack', 'shop', 'save', 'sheet', 'narrow', 'touch', 'still'): print(__doc__); return False
+    if PART not in ('ferry', 'garret', 'skip', 'pack', 'shop', 'save', 'sheet', 'letter', 'narrow', 'touch', 'still'): print(__doc__); return False
     n, bad = 0, []
     def say(good, what, got=''):
         nonlocal n; n += 1
@@ -72,6 +72,11 @@ async def main():
             await g.ev("say('test', [['The print', 'x', 'horsemen'], ['The print', 'y']])"); up = await until(UP, 15); s = json.loads(await st() or 'null'); say(up and s and s['shut'] and not s['own'] and await g.ev("$('plate').style.display !== 'block' && $('handC').textContent.startsWith('Albrecht')"), 'the print is held up as a sheet, with its caption', s)
             await g.wait(400); await g.shot('route-sheet'); await g.page.keyboard.press('KeyF'); await g.wait(900); await g.page.keyboard.press('KeyD'); await g.wait(300); s = json.loads(await st() or 'null'); say(s and s['flip'] == 1 and s['L'] == 0 and s['fly'] == 0, 'F turns it over; it does not open', s)
             await talk_out(); say(await until('!Hand.on', 5), 'it goes when the talk ends')
+        if PART == 'letter':   # Vlad's receipt: open during talk; on its own it arrives folded and unfolds in two steps. Dracole stays shut
+            await g.ev("say('test', [['The cabinet', 'x', 'vladletter'], ['The cabinet', 'y']])"); up = await until(UP, 15); s = json.loads(await st() or 'null'); say(up and s and s['fold'] == 0 and s['shut'], 'during talk the letter lies open', s); await g.wait(400); await g.shot('route-letter-talk'); await talk_out(); await until('!Hand.on', 5)
+            await g.ev("takeInHand('vladletter')"); await until(UP, 15); s = json.loads(await st() or 'null'); say(s and s['fold'] == 1, 'on its own it arrives folded', s); await g.page.keyboard.press('KeyD'); await g.wait(900); await g.shot('route-letter-half'); await g.page.keyboard.press('KeyD'); await g.wait(900)
+            s = json.loads(await st() or 'null'); say(s and s['fold'] == 0, 'D twice unfolds it', s); await g.page.keyboard.press('KeyE'); await until('!Hand.on', 8)
+            await g.ev("takeInHand('dracole')"); await until(UP, 15); await g.page.keyboard.press('KeyD'); await g.wait(400); s = json.loads(await st() or 'null'); say(s and s['shut'] and s['L'] == 0 and s['fly'] == 0, 'the Dracole pamphlet stays shut', s); await g.page.keyboard.press('KeyE'); await until('!Hand.on', 8)
         if PART in CTX:
             await g.ev("takeInHand('spiegel', { to:'26r' })"); say(await until("Hand.on && Hand.state.to === null && Hand.state.fly === 0 && Hand.state.L === 25", 120), 'it comes up and turns to 26r', await st()); await g.wait(300); await g.shot(f'route-{PART}')
             if PART == 'narrow': say(await g.ev("['handK','handCap'].every(i => { const r = document.getElementById(i).getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })"), 'caption and hints stay inside a window 420 wide')

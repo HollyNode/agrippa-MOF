@@ -1,0 +1,17 @@
+{
+ "kind": "pamphlet",
+ "open": false,
+ "title": "Dracole Wayda",
+ "caption": "Dracole Wayda. Title page of the Strasbourg pamphlet, 1500: the voivode at table among the impaled.",
+ "size_mm": [
+  140,
+  195
+ ],
+ "leaves": 6,
+ "pages": {
+  "1r": {
+   "img": "dracole.jpg"
+  }
+ },
+ "licence": "Only the title page is held, so the pamphlet stays shut. The size and the number of leaves are guesses. The back is shown as type too faded to read."
+}

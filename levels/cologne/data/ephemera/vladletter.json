@@ -1,0 +1,21 @@
+{
+ "kind": "letter",
+ "title": "The voivode's receipt",
+ "caption": "A receipt in the name of Ladislaus Dragwlya, voivode of Wallachia. 1475.",
+ "size_mm": [
+  215,
+  150
+ ],
+ "crop": [
+  0.005,
+  0.065,
+  0,
+  0.05
+ ],
+ "pages": {
+  "1r": {
+   "img": "vlad-letter.jpg"
+  }
+ },
+ "licence": "The size and the folds are guesses; the height follows the picture. The picture is a photograph of the sheet lying on a table, trimmed to the paper, and it shows two archive stamps of a later age beside the seal. The back is shown bare."
+}
