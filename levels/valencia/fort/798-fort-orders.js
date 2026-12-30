@@ -35,7 +35,8 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
   // ---- a ring on the ground where he is sent, for a moment
   const ring = new THREE.Mesh(new THREE.RingGeometry(.32, .42, 28), glow(0xe6d5ae)); ring.rotation.x = -Math.PI/2; ring.visible = false; ring.material.transparent = true; scene.add(ring); let ringT = 0;
   const mark = p => { ring.position.set(p.x, p.y + .04, p.z); ring.visible = true; ringT = 1.2; };
-  const order = () => { if(!here() || Death.on) return; const t = look(), s = seb.g.position, o = fort.order;
+  const order = () => { if(fort.sebOut) return; if(!here() || Death.on) return; const t = look(), s = seb.g.position, o = fort.order;
+    if(o && o.kind === 'nook') return bark('wait');   // in his hiding place in the undercroft he keeps it (L2-04)
     const follow = () => { fort.order = null; fort.held = null; seb.away = false; bark('follow'); };
     if(!t || t.kind === 'seb'){ if(o) follow(); else { fort.order = { kind:'wait', place:place.key, x:s.x, z:s.z }; bark('wait'); } return; }
     if(t.kind === 'hold'){ const H = t.o; if(o && o.kind === 'hold' && o.key === H.key) return bark('hold');

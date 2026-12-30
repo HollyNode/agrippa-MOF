@@ -42,7 +42,8 @@ async def main():
         await g.ev(f"{USE}('Climb to the hatch')"); await g.wait(1500)
         while await g.ev("trans.on"): await g.wait(300)
         await game_wait(30); s = await g.ev(f"({{ place:place.key, ...{SEB} }})")
-        check('Agrippa climbs out; Sebastian stays at the windlass and the water stays down (30 s)', s['place'] == 'fortInside' and s['in'] and s['held'] == 'windlass' and s['lv'] <= .21, s)
+        w = await g.ev("({ wedge:fort.wedge, inside:seb.g.parent === places.fortInside.group })")
+        check('Agrippa climbs out; Sebastian wedges the windlass, comes up and hides, and the water stays down (30 s; brief L2-04)', s['place'] == 'fortInside' and w['wedge'] and w['inside'] and s['order'] == 'nook' and s['lv'] <= .21, {**s, **w})
 
         await g.ev("travel('fortCistern', VCX-10.5, 0, -Math.PI/2)"); await g.wait(1500)
         while await g.ev("trans.on"): await g.wait(300)

@@ -7,7 +7,9 @@ const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
   // the quarry (brief L2-02, stage Q-D): which conversations have played; the wager (0 not tried, 1 lost, 2 won) and its prize; Monsieur (0 there, 1 spoken to, 2 gone); the crouch tip shown
   said:{ 'quarry-01':false, 'fort-01':false, 'fort-02':false, 'fort-03':false, 'quarry-02':false, 'fort-04':false, 'quarry-07':false, 'quarry-08':false, 'quarry-09':false, 'quarry-10':false, 'quarry-11':false, 'quarry-12':false, 'quarry-13':false, 'quarry-14':false, 'quarry-15':false, 'quarry-16':false, 'quarry-17':false, 'wagon-01':false }, wager:0, string:false, dog:0, steadyTip:false,
   // under the wall (brief L2-03): which of the three patrol patterns this telling of the act has (-1: not yet chosen); deaths on the path
-  pathVar:-1, pathKills:0, coverTip:false, wagon:0, wreckX:0, scared:false, drainKey:false, boxOpen:false, drainOpen:false };   // wagon: 1 once it has come and stands on the road                 // the arms from Ruprecht's wagon (scene 2), and what Sebastian holds
+  pathVar:-1, pathKills:0, coverTip:false, wagon:0, wreckX:0, scared:false, drainKey:false, boxOpen:false, drainOpen:false,
+  // the undercroft (brief L2-04): the windlass wedged by Sebastian (counts as held); which hiding place he took (-1: none yet); he is out of it for a fight; the three hanging lamps
+  wedge:false, sebAt:-1, sebOut:false, lamps:[true, true, true] };   // wagon: 1 once it has come and stands on the road                 // the arms from Ruprecht's wagon (scene 2), and what Sebastian holds
 { const Cn = FORT.c, Y = FORT.y, L2 = LEVEL.key === 'valencia';
   const R = { drain:.067, rise:.0285, creep:.2, crank:.5 };                    // per second: level fall at full opening, level rise when shut, penstock creep back, cranking
   const flooded = () => Cn.yAt(fort.lv) > Cn.walkY - .05;
@@ -28,7 +30,7 @@ const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
   FORT.setup = at => { const order = Object.keys(FORT.checkpoints), k = order.indexOf(at);
     if(k >= order.indexOf('wall')){ fort.xbow = fort.buckler = fort.brig = true; fort.bolts = 10; }
     if(k >= order.indexOf('water')) fort.drainKey = fort.boxOpen = fort.drainOpen = true;   // past the outflow's grate (Matt, 27 Dec)
-    if(k >= order.indexOf('inside')){ fort.lv = .2; fort.route = 'B'; fort.sB = true; fort.pit = 1; }
+    if(k >= order.indexOf('inside')){ fort.lv = .2; fort.route = 'B'; fort.sB = true; fort.pit = 1; fort.p = 1; fort.wedge = true; }   // Sebastian wedged the windlass and came up (L2-04)
     if(k >= order.indexOf('word')) fort.gateUp = 1;
     if(at === 'light') fort.dawn = true; };   // first light (C6)
   FORT.flooded = flooded; FORT.water = R;
@@ -45,7 +47,7 @@ const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
     player.shut = !!player.crouch; lantern.intensity += ((player.shut || fort.dawn ? 0 : 16) - lantern.intensity)*Math.min(1, dt*10);   // and put out by day (C6)
     // the windlass: cranked by Agrippa, held by Agrippa standing at it or by Sebastian ordered to; otherwise it creeps back and the penstock shuts
     if(crank > 0){ crank = Math.max(0, crank - dt); fort.p = Math.min(1, fort.p + R.crank*dt); } else if(crank < 0){ crank = Math.min(0, crank + dt); fort.p = Math.max(0, fort.p - R.crank*dt); }
-    const held = crank !== 0 || fort.held === 'windlass' || nearHold(Cn.windlass.hold, 1.6);
+    const held = crank !== 0 || fort.held === 'windlass' || fort.wedge || nearHold(Cn.windlass.hold, 1.6);
     if(!held && crank === 0) fort.p = Math.max(0, fort.p - R.creep*dt);
     // the level: it falls through the open penstock when a sluice gives it somewhere to go, and rises again as the penstock shuts
     const out = fort.route ? fort.p : 0, d = (-R.drain*out + R.rise*(1 - fort.p))*dt; fort.lv = clamp(fort.lv + d, .2, 1);

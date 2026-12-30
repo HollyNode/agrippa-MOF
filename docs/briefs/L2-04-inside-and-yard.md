@@ -15,7 +15,7 @@ Where this differs from briefs L2-01 to L2-03, this one is right.
 
 | Stage | What | Status |
 |---|---|---|
-| A | The undercroft, and Sebastian in it | Build |
+| A | The undercroft, and Sebastian in it | Built 29 December; see the end of this file |
 | B to E | The yard, the gate, the court and the end of the act | See brief L2-05 |
 
 **No line of dialogue is added, changed or removed in stages A and B.**
@@ -66,3 +66,11 @@ Follow "Testing" in `CLAUDE.md`. Stages A and B are level 2 work each. Most like
 - `check_l2_walk.py`, `check_l2_watch.py` and `check_l2_orders.py` hold coordinates that will move. Update them; run only the parts that cover the stage.
 
 Two still frames for each stage, one in each view. Give the frame rate in each room beside the old one. Say when saves stop working.
+
+## 5. Built: stage A
+
+- `levels/valencia/fort/795b-fort-undercroft.js`: the room, its stone, piers, vault, props, lamps and hiding places (`FORT.i.hides`, numbered as on the plan), with the stores, guardroom and stair as they were. `799p-inside-seb.js`: Sebastian. The guards' beats, their way about the piers (`FORT.gpath`), the hiding rule and the hanging lamps are in `799b-fort-watch.js`.
+- **Moved from the plan:** he comes up at the hatch's south-west side, behind a pier, because at the hatch itself the west beat saw him at once. The west guard starts at his beat's far corner. Places 4 to 5 and 5 to 13 are about 6 metres apart, not 5.
+- **Sebastian, one addition:** if Agrippa goes back down the hatch with the windlass not wedged, Sebastian leaves his place and goes down with him, so that he can be set to hold it. Without that nobody could.
+- **Checkpoints from `inside` on** start with the windlass wedged and the penstock open, so the water stays down.
+- **Not done:** a dark bay does not change what a guard can see (the sight rules were to stay as they are); the fallen bay is a dark patch in the ceiling, not a hole; the vault is ribs under a flat stone ceiling.

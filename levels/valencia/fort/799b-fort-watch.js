@@ -24,8 +24,8 @@
     const lt = new THREE.PointLight(0xffc890, 0, 7, 2); g.add(lt); return { g, gl, lt }; };
   // inside: X-relative spots. A beat loops (loop) or goes back and forth. Dice men sit at the table's stools; sleepers lie on cots 1 and 2
   const X = VFX, IN = [
-    { id:'b1', kind:'beat', path:[[-2,0],[4.4,0],[4.4,-2.6],[-2,-2.6]], loop:true, sp:1.3, coat:0x4a4436 },
-    { id:'b2', kind:'beat', path:[[6.9,-3.2],[6.9,2.05],[10.6,2.05]], loop:false, sp:1.15, coat:0x3d4a3a },
+    { id:'b1', kind:'beat', path:[[-2,-2.6],[-2,2.6],[-10,2.6],[-10,-2.6]], loop:true, sp:1.3, coat:0x4a4436 },                       // the west half
+    { id:'b2', kind:'beat', path:[[2.6,-5.2],[2.6,-2.6],[7.4,-2.6],[5.2,-2.6],[5.2,2.6],[2.6,2.6]], loop:false, sp:1.15, coat:0x3d4a3a },   // the east half, with a look into the stores
     { id:'d1', kind:'dice', at:[8.6,2.75], yaw:0, coat:0x5a4030 },
     { id:'d2', kind:'dice', at:[9.4,4.45], yaw:Math.PI, coat:0x46403a },
     { id:'s1', kind:'sleep', cot:1, coat:0x4a3a2c },
@@ -39,7 +39,7 @@
     for(const o of IN){ const at = o.kind === 'beat' ? o.path[0] : o.kind === 'dice' ? o.at : [I.cots[o.cot].x - X, I.cots[o.cot].z];
       const e = spawnMan(X+at[0], at[1], { place:'fortInside', weapon:'sword', hp:46, dmg:9, coat:o.coat });
       e.g.visible = true; e.g.traverse(m => { m.matrixAutoUpdate = true; }); e.spec = o; e.on = false;
-      e.w = { id:o.id, kind:o.kind, mode:'post', sus:0, lit:o.kind === 'beat', i:0, dir:1, wait:0, t:0, lkx:0, lkz:0, heard:false, killed:false, gi:0, route:'' };
+      e.w = { id:o.id, kind:o.kind, mode:'post', sus:0, lit:o.kind === 'beat', i:0, dir:1, wait:0, t:0, lkx:0, lkz:0, heard:false, killed:false, gi:0, route:'', fix:-1 };   // fix: the hanging lamp he has gone to relight
       if(o.kind === 'beat'){ e.lamp = lantern(e.parts.arm1, 0, -.72, .12); e.lamp.lt.intensity = 3; }
       watch.push(e); }
     for(const o of WALL){ const e = spawnMan(WX+o.xs[0], W.walkZ, { place:'fortWall', weapon:'none', coat:o.coat });
@@ -79,17 +79,27 @@
   for(const e of watch) if(e.lamp){ const T = { place:e.place, live:() => e.w.lit && !e.dead && !FORT.watchOff && !(e.w.kind === 'path' && FORT.pathOff), hit:(a, b, d, len) => FORT.hitSphere(lampAt(e), e.w.kind === 'sentry' ? .22 : .16)(a, b, d, len), act(){ lampOut(e); } }; FORT.targets.push(T); }
   function lampOut(e){ const w = e.w; w.lit = false; e.lamp.gl.material = glassOff; e.lamp.lt.intensity = 0; FORT.sfx('glass');
     if(w.mode === 'post' || w.mode === 'back'){ w.mode = 'dark'; w.t = 0; } }
+  // a hanging lamp in the undercroft is a target too. A bolt puts it out; a walking guard who sees it go comes to look, and relights it
+  I.hang.forEach((h, k) => FORT.targets.push({ place:'fortInside', live:() => fort.lamps[k] && !FORT.watchOff, hit:(a, b, d, len) => FORT.hitSphere(h.at, .2)(a, b, d, len), act(){ fort.lamps[k] = false; FORT.sfx('glass');
+    const cols = colsOf('fortInside'), who = watch.filter(e => e.w.kind === 'beat' && !e.dead && (e.w.mode === 'post' || e.w.mode === 'back') && e.w.fix < 0 && e.pos.distanceTo(h.at) < 16 && !segBlocked(e.pos.x, e.pos.z, h.at.x, h.at.z, cols)).sort((a, b) => a.pos.distanceTo(h.at) - b.pos.distanceTo(h.at))[0];
+    if(who){ who.w.fix = k; who.w.mode = 'dark'; who.w.t = 0; } } }));
   function lampOn(e){ e.w.lit = true; e.lamp.gl.material = glassOn; e.lamp.lt.intensity = e.w.kind === 'sentry' ? 60 : e.w.kind === 'path' ? 6 : 3; }
 
+  // inside, a man off his beat keeps to the aisles between the piers (brief L2-04): the nearest crossing he can see, along the aisles, to the crossing nearest where he is going
+  const NODE = [[-14,-2.6],[-10,-2.6],[-2,-2.6],[5.2,-2.6],[-14,2.6],[-10,2.6],[-2,2.6],[5.2,2.6],[6.9,-2.6],[6.9,2.6],[10.4,2.3]].map(q => [X + q[0], q[1]]), LINK = [[0,1],[1,2],[2,3],[4,5],[5,6],[6,7],[0,4],[1,5],[2,6],[3,7],[3,8],[7,9],[8,9],[9,10]];
+  function gpath(fx, fz, tx, tz){ const cols = colsOf('fortInside'), near = (x, z) => { let b = 0, bd = 1e9, any = false; NODE.forEach((n, i) => { const d = Math.hypot(n[0] - x, n[1] - z), v = !segBlocked(x, z, n[0], n[1], cols); if((v && !any) || (v === any && d < bd)){ b = i; bd = d; any = v; } }); return b; };
+    if(Math.hypot(tx - fx, tz - fz) < 6 && !segBlocked(fx, fz, tx, tz, cols)) return [[tx, tz]];
+    const a = near(fx, fz), b = near(tx, tz), from = new Map([[a, -1]]), q = [a]; while(q.length){ const n = q.shift(); if(n === b) break; for(const [u, v] of LINK){ const m = u === n ? v : v === n ? u : -1; if(m >= 0 && !from.has(m)){ from.set(m, n); q.push(m); } } }
+    const out = [[tx, tz]]; for(let n = b; n >= 0 && from.has(n); n = from.get(n)) out.unshift(NODE[n]); return out; }
+  FORT.gpath = gpath; FORT.inNode = NODE;
   // where a man walks when he is off his beat: to the brazier (or hearth), and back to the nearest point of his beat
   const routes = new Map();
   function routeTo(e, why){ const w = e.w, p = e.pos; let pts;
     if(w.kind === 'path'){ if(why === 'relight'){ let t = W.ptorch[0]; for(const q of W.ptorch) if(Math.abs(q.x - p.x) < Math.abs(t.x - p.x)) t = q; pts = [[t.x, t.z + .9]]; }   // he relights at the nearest torch on the road
       else { const q = e.spec.path[Math.min(w.i, e.spec.path.length - 1)]; pts = [[WX + q[0], q[1]]]; } }
     else if(w.kind === 'sentry') pts = why === 'relight' ? [[W.brazier.x, W.walkZ]] : [[WX + clamp(p.x - WX, e.spec.xs[0], e.spec.xs[1]), W.walkZ]];
-    else { const lx = p.x - X, H = I.hearth, toHearth = lx < 6 ? [[5,2.6],[7,2.5],[H.x-X,H.z]] : p.z < .5 ? [[6.9,-.4],[6.9,2.2],[H.x-X,H.z]] : [[H.x-X,H.z]];
-      if(why === 'relight') pts = toHearth.map(q => [X+q[0], q[1]]);
-      else { const s = e.spec.kind === 'beat' ? e.spec.path[w.i] : e.spec.at || [I.cots[e.spec.cot].x - X, I.cots[e.spec.cot].z]; const back = (lx < 6 ? [] : s[0] < 6 ? [[7,2.5],[5,2.6]] : s[1] < .5 && p.z > .5 ? [[6.9,2.2],[6.9,-.4]] : []); pts = [...back, s].map(q => [X+q[0], q[1]]); } }
+    else { const H = I.hearth, t = why === 'relight' ? (w.fix >= 0 ? [I.hang[w.fix].at.x, I.hang[w.fix].at.z + .5] : [H.x, H.z]) : (q => [X + q[0], q[1]])(e.spec.kind === 'beat' ? e.spec.path[w.i] : e.spec.at || [I.cots[e.spec.cot].x - X, I.cots[e.spec.cot].z]);
+      pts = gpath(p.x, p.z, t[0], t[1]); }
     routes.set(e, pts); w.gi = 0; w.route = why; }
   // walk toward a point; true when there
   function stepTo(e, tx, tz, sp, dt){ const p = e.pos, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz); if(d < .12) return true;
@@ -99,14 +109,16 @@
 
   // ---- sight and hearing. Returns how fast this man's suspicion rises this frame (0: he has nothing)
   const hideRect = () => { if(place.key !== 'fortInside' || !player.crouch) return false; for(const c of I.cots) if(Math.abs(player.pos.x - c.x) < .95 && Math.abs(player.pos.z - c.z) < .4) return true; return false; };
+  // the undercroft's hiding places (brief L2-04): crouched in one, and not watched as he went in, he is not seen beyond 1.5 m. The rule of the bushes under the wall (PA.cover, PA.hidOK)
+  const inHide = () => player.crouch && I.hides.some(h => player.pos.x > h.x0 && player.pos.x < h.x1 && player.pos.z > h.z0 && player.pos.z < h.z1 && (!h.floor || player.pos.y < 1));
   function senseIn(e){ const w = e.w, p = e.pos, vx = player.pos.x - p.x, vz = player.pos.z - p.z, vd = Math.hypot(vx, vz);
     const run = player.run && player.walk !== 0;
     if(w.kind === 'sleep'){ if(run && vd < 3.5){ w.heard = true; return .6; } return 0; }
     let R = w.kind === 'dice' ? 5.5 : w.lit ? 7 : 4; if(player.crouch) R *= .53; if(w.mode === 'sus') R *= 1.25;
-    if(hideRect() && vd > 1.2) R = 0;
+    if(hideRect() && vd > 1.2) R = 0; if(PA.cover && PA.hidOK) R = Math.min(R, 1.5);
     const da = Math.abs(wrap(yawTo(vx, vz) - e.yaw)), sees = vd < R && da < .96 && !segBlocked(p.x, p.z, player.pos.x, player.pos.z, colsOf('fortInside'));
     const hears = run && vd < 5.5;
-    if(sees){ w.lkx = player.pos.x; w.lkz = player.pos.z; w.heard = false; return (player.crouch ? .75 : 1.7)*(1.5 - vd/Math.max(R, .1)); }
+    if(sees){ PA.saw = true; w.lkx = player.pos.x; w.lkz = player.pos.z; w.heard = false; return (player.crouch ? .75 : 1.7)*(1.5 - vd/Math.max(R, .1)); }
     if(hears){ w.lkx = player.pos.x; w.lkz = player.pos.z; w.heard = true; return 1.1; }
     return 0; }
   const poolR = e => (e.w.lit ? 4.2 : 1.6)*(e.w.mode === 'sus' ? 1.25 : 1)*(fort.loud ? 1.15 : 1);
@@ -198,10 +210,13 @@
     if(!L2) return; const off = !!FORT.watchOff;
     for(const e of watch) e.g.visible = !off && !(e.state === 'gone' && e.w.kind !== 'sleep') && !(e.w.kind === 'path' && FORT.pathOff) && e.w.mode !== 'aboard';
     for(const e of watch) if(e.pool){ e.pool.visible = !off && !e.dead; e.lamp.g.visible = e.pole.visible = !e.dead; }
-    if(place.key === 'fortInside' && !player.crouch){ for(const c of I.cots) if(Math.abs(player.pos.x - c.x) < .95 && Math.abs(player.pos.z - c.z) < .4) player.crouch = true; }   // he cannot stand up under a cot
+    if(place.key === 'fortInside' && !player.crouch){ for(const c of I.lows) if(Math.abs(player.pos.x - c.x) < c.hx && Math.abs(player.pos.z - c.z) < c.hz) player.crouch = true; }   // he cannot stand up under a cot, or under the handcart
     // what a save brought back: the lamps as they were, and the dead marked
     for(const e of watch){ if(e.lamp && (e.lamp.gl.material === glassOn) !== e.w.lit) e.w.lit ? lampOn(e) : (e.lamp.gl.material = glassOff, e.lamp.lt.intensity = 0); if(e.w.killed) stain(e); }
     const here = place.key === 'fortWall' ? 'fortWall' : place.key === 'fortInside' ? 'fortInside' : null;
+    if(here === 'fortInside' && !Death.on){ PA.cover = inHide() ? 'nook' : null; PA.sinceSeen = PA.saw ? 0 : PA.sinceSeen + dt; PA.saw = false; PA.hidOK = !!PA.cover && (PA.hidOK || PA.sinceSeen > .35); }
+    // the three hanging lamps, as the act has them
+    for(let k = 0; k < I.hang.length; k++){ const h = I.hang[k], on = fort.lamps[k]; if(h.on !== on){ h.on = on; h.lt.intensity = on ? h.base : 0; h.gl.material = on ? glassOn : glassOff; h.pool.visible = on; } }
     if(here !== 'fortWall' || Death.on){ if(PA.alarm) lose(); }
     else { if(fort.pathVar < 0) FORT.pathSet((Math.random()*3)|0); else if(PA.applied !== fort.pathVar) applyVar(fort.pathVar, false);
       const px = player.pos.x, pz = player.pos.z; PA.cover = W.shed.inside(px, pz) ? 'shed' : player.crouch && W.bushes.some(b => Math.hypot(px - b.x, pz - b.z) < b.r) ? 'bush' : null;
@@ -238,7 +253,7 @@
         if(w.t > 4 && w.sus < .2){ if(w.kind === 'beat' || w.kind === 'sentry' || w.kind === 'path'){ routeTo(e, 'back'); w.mode = 'back'; } else w.mode = 'post'; } }
       else if(w.mode === 'dark'){ w.t += dt; if(w.t > 2.5){ routeTo(e, 'relight'); w.mode = 'relight'; } }
       else if(w.mode === 'relight'){ moving = !walkRoute(e, s.sp, dt); if(!moving){ w.mode = 'lighting'; w.t = 0; } }
-      else if(w.mode === 'lighting'){ w.t += dt; if(w.t > 4){ lampOn(e); routeTo(e, 'back'); w.mode = 'back'; } }
+      else if(w.mode === 'lighting'){ w.t += dt; if(w.t > 4){ if(w.fix >= 0){ fort.lamps[w.fix] = true; w.fix = -1; } else lampOn(e); routeTo(e, 'back'); w.mode = 'back'; } }
       else if(w.mode === 'back'){ moving = !walkRoute(e, s.sp, dt); if(!moving){ w.mode = 'post'; w.wait = 1; } }
       else if(w.mode === 'post'){
         if(s.follow && byId[s.follow] && !byId[s.follow].dead){ const Ld = byId[s.follow], tx = Ld.pos.x - Math.sin(Ld.yaw)*1.2, tz = Ld.pos.z - Math.cos(Ld.yaw)*1.2;   // the second man of the pair keeps at the lantern's heels
@@ -257,6 +272,6 @@
     for(const e of watch) if(e.w.kind === 'sleep' && fort.loud && e.spec.id === 's1' && !e.dead && e.w.mode !== 'alert'){ e.w.kind = 'idle'; e.spec = Object.assign({}, e.spec, { kind:'idle', at:[I.cots[1].x - X, I.cots[1].z + .8], yaw:Math.PI }); }
     // the alarm runs out when nobody has had him in sight for four seconds, or nobody is left to look
     if(here === 'fortWall' && PA.alarm){ if(PA.saw || PA.wallSaw) PA.unseen = 0; else PA.unseen += dt; if(PA.unseen >= 4) lose(); else top = 1; }
-    $('seenB').style.width = Math.min(100, top*100) + '%'; $('seenT').textContent = top <= 0 ? (player.crouch ? 'Unseen · crouched' : 'Unseen') : seeing || top >= 1 ? 'A lantern turns your way' : 'They are listening';
+    $('seenB').style.width = Math.min(100, top*100) + '%'; $('seenT').textContent = top <= 0 ? (here === 'fortInside' && PA.cover && PA.hidOK ? 'Hidden' : player.crouch ? 'Unseen · crouched' : 'Unseen') : seeing || top >= 1 ? 'A lantern turns your way' : 'They are listening';
   });
 }

@@ -14,8 +14,9 @@ from common import Game, run
 
 # waypoints are (x - VFX, z) in the fort interior. Through each doorway, then up the stair to the yard door
 ROUTES = {
-    'stores':    [(-4.5, 0), (4.4, 0), (5.2, -2.6), (6.9, -2.6), (6.9, -.4), (6.9, 1.3), (7.2, 2.4), (11.6, 2.5), (12.8, 2.6), (12.8, -4.9)],
-    'guardroom': [(-4.5, 0), (4.4, 0), (5.2, 2.6), (7.2, 2.5), (11.6, 2.5), (12.8, 2.6), (12.8, -4.9)],
+    # brief L2-04: the undercroft is 22 by 16 and the hatch is at its west end. North route by the tuns and the stores; south route by the jars and the guardroom
+    'stores':    [(-14, 2.6), (-14, -4.9), (-6, -5.2), (2.6, -5.2), (2.6, -2.6), (5.2, -2.6), (6.9, -2.6), (6.9, -.4), (6.9, 1.3), (7.2, 2.4), (11.6, 2.5), (12.8, 2.6), (12.8, -4.9)],
+    'guardroom': [(-13.6, 5.6), (-6, 5.4), (0.4, 5.6), (5.0, 5.2), (5.2, 2.6), (7.2, 2.5), (11.6, 2.5), (12.8, 2.6), (12.8, -4.9)],
 }
 
 WALKER = """(pts) => { const X = VFX; if(view !== 'fp') toggleView(); window.__walk = { pts:pts.map(p => [X+p[0], p[1]]), i:0, best:1e9, at:performance.now(), stuck:false, done:false };

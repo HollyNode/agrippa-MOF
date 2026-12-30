@@ -99,6 +99,7 @@
       "as": "PROFILES_VALENCIA"
     },
     "levels/valencia/fort/795-fort-places.js",
+    "levels/valencia/fort/795b-fort-undercroft.js",
     "levels/valencia/fort/796-fort-state-and-water.js",
     "levels/valencia/fort/797-fort-crossbow.js",
     "levels/valencia/fort/798-fort-orders.js",
@@ -116,6 +117,7 @@
     "levels/valencia/fort/799l-path-bolts.js",
     "levels/valencia/fort/799m-path-wagon.js",
     "levels/valencia/fort/799n-path-gear.js",
+    "levels/valencia/fort/799p-inside-seb.js",
     "levels/valencia/fort/799e-climb-test.js",
     "engine/800-death-pause-settings.js",
     "engine/810-save.js",

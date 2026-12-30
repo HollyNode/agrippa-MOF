@@ -54,7 +54,7 @@ async def main():
         m = await g.ev(METER); check('the meter shows, and he is unseen at the ladder', m['shown'] == 'block' and m['text'].startswith('Unseen') and m['fill'] == 0, m)
 
         # seen: standing 3 m in front of b1 in the undercroft, in his light
-        await g.ev(f"{HOLD}('b1', 1.5, 0, Math.PI/2)"); await g.ev(f"{PUT}(4.5, 0, -Math.PI/2, false)")
+        await g.ev(f"{HOLD}('b1', -8, -2.6, Math.PI/2)"); await g.ev(f"{PUT}(-5, -2.6, -Math.PI/2, false)")
         await game_wait(.4); m = await g.ev(METER); check('in front of him, in his light: the meter fills and says he is seen', m['fill'] > 0 and 'lantern' in m['text'], m)
         got = await game_until("FORT.watch.find(e => e.w.id === 'b1').w.mode === 'alert'", 3); s = await st('b1')
         check('within three seconds he is alerted and comes to fight', got and s['state'] in ('chase', 'windup', 'recover'), s)
@@ -105,7 +105,7 @@ async def main():
         amb = await g.ev("player.ambush"); await g.ev(f"{HOLD}('b2', 6.9, -3.2, Math.PI)"); await g.ev(f"{PUT}(9.4, 5.4, Math.PI, false)"); await game_wait(.3); await g.page.keyboard.press('Space'); await game_wait(.6)
         s = await st('d2'); f = await g.ev("fort.kills")
         check('9.1: without the ambush, standing, a strike from behind still kills', amb is False and s['killed'] and f == 1, {'ambush':amb, 'd2':s, 'kills':f})
-        await g.ev(f"{HOLD}('b1', 1.5, 0, Math.PI/2)"); await g.ev(f"{PUT}(2.7, 0, -Math.PI/2, false)"); await game_wait(.1); await g.page.keyboard.press('Space'); await game_wait(.6)
+        await g.ev(f"{HOLD}('b1', -8, -2.6, Math.PI/2)"); await g.ev(f"{PUT}(-6.8, -2.6, -Math.PI/2, false)"); await game_wait(.1); await g.page.keyboard.press('Space'); await game_wait(.6)
         s = await st('b1'); f = await g.ev("fort.kills")
         check('a strike from in front of a guard is a blow: he fights, and nothing is counted', not s['killed'] and s['mode'] == 'alert' and f == 1, {'b1':s, 'kills':f})
 

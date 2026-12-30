@@ -154,7 +154,7 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
     Cn.walk = [W0, -4, LW, -2.8]; Cn.ladder = V(W0+.6, WY, -3.4);
     { const lx = W0+.25, top = 2 + Math.sqrt(16 - 3.4*3.4); for(const dz of [-.25,.25]) box(.07,top-WY,.07,C.wood,lx,(top+WY)/2,-3.4+dz,root,false); for(let y = WY+.3; y < top; y += .32) box(.06,.05,.5,C.wood,lx,y,-3.4,root,false);
       for(const dz of [-.25,.25]) box(.085,Cn.y1-WY,.085,Cn.wetM,lx,(Cn.y1+WY)/2,-3.4+dz,root,false); box(.075,.065,.52,Cn.wetM,lx,WY+.3,-3.4,root,false);   // the foot of the ladder, wet below the mark
-      slab(lx-.4,-4,lx+.6,-2.8,top-.05,top+.05,C.dark,{shadow:false}); door('fortCistern', W0+.7, -3.4, 'Climb to the hatch', 'fortInside', VFX-4.5, 2.4, Math.PI/2, undefined, WY+2.6); }
+      slab(lx-.4,-4,lx+.6,-2.8,top-.05,top+.05,C.dark,{shadow:false}); door('fortCistern', W0+.7, -3.4, 'Climb to the hatch', 'fortInside', VFX-14.8, 4.9, Math.PI/2, undefined, WY+2.6); /* he comes up behind a pier, out of the west beat's sight */ }
     // two sluices in the landing's edge (A to the ditch, B to the gate's counterweight pit) and the windlass that works the main penstock in the pool below
     // each reads as what it does (brief 8.3). A, to the ditch: an iron-banded gate raised on a screw by a hand-wheel, a wide grating behind it over the culvert to the drain.
     // B, to the counterweight pit: a plain timber gate raised by a long bar on a post, a narrow grating, a lead pipe running off south toward the gatehouse
@@ -185,51 +185,8 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
     pl.heightAt = (x, z) => { if(x >= E0) return x > X-9 ? -.8*(x-(X-9))/18 : 0; if(x >= LW) return 0; if(z < -2.8){ if(x >= LW-.4) return -.333; if(x >= LW-.8) return -.667; return WY; } return FY; };
   });
 
-  /* ---- B4. Inside: the undercroft (12 by 8, pillars, barrels), the stores (6 by 6), the guardroom (6 by 5, the watch ledger, four cots), and the stair up to the yard ---- */
-  make('fortInside', { bounds:[VFX-5.6,VFX+13.2,-5.1,5.1], zoom:10, music:'crypt', title:'The Black Fort', sub:'The undercroft' }, () => { const X = VFX, I = FORT.i, H = 3.2;
-    root.add(new THREE.HemisphereLight(0x5a6672, 0x18130e, .12));
-    floor(C.flags, X+3.8, 0, 20, 11.2);
-    // outer walls: north and west full; south and east only in first person. Inner walls low from overhead
-    run(X, -6, 6, -4.4, -4, H, C.mason, true, [[-1.7,-.3], [2.3,3.7]], 'full'); run(X, 6, 13.6, -5.9, -5.5, H, C.mason, true, [], 'full');
-    // two alcoves off the undercroft's north side, 1.4 wide and 1.2 deep: room to stand out of a sight line (section 7)
-    for(const ax of [-1, 3]){ slab(X+ax-1.1, -5.6, X+ax+1.1, -5.2, 0, H, C.mason, { col:true }); for(const s of [-1, 1]) slab(X+ax+s*.7-(s < 0 ? .4 : 0), -5.2, X+ax+s*.7+(s > 0 ? .4 : 0), -4.4, 0, H, C.mason, { col:true }); pl.hide.push(slab(X+ax-1.1, -5.6, X+ax+1.1, -4, H, H+.3, C.dark, { shadow:false })); }
-    run(X, -4, 4, -6.4, -6, H, C.mason, false, [], 'full'); run(X, -5.5, -4, 5.6, 6, H, C.mason, false, [], 'full'); run(X, 4, 5.5, 5.6, 6, H, C.mason, false, [], 'full');
-    run(X, -6, 6, 4, 4.4, H, C.mason, true, [], 'hide'); run(X, 6, 13.6, 5.5, 5.9, H, C.mason, true, [], 'hide'); run(X, -5.5, 3.4, 13.6, 14, H, C.mason, false, [], 'hide'); run(X, 3.4, 5.5, 13.6, 14, H, C.mason, false, [], 'hide');
-    run(X, -4, 4, 5.85, 6.15, H, C.masonD, false, [[-3.3,-1.9], [1.9,3.3]], 'part');    // undercroft | stores and guardroom: both doorways 1.4 clear
-    run(X, 6, 12, .35, .65, H, C.masonD, true, [[6.2,7.6]], 'part');                    // stores | guardroom, 1.4 clear
-    run(X, -5.5, 5.5, 11.85, 12.15, H, C.masonD, false, [[-5.4,-4.1], [2.2,3.6]], 'part');   // stores and guardroom | stair, 1.4 clear; and from behind the stores' shelves, under the stair
-    run(X, 12, 13.6, 3.6, 3.9, H, C.masonD, true, [], 'part');                           // the stair's foot
-    for(const [x0, x1, z0, z1] of [[-6,6,-4,4],[6,12,-5.5,.5],[6,12,.5,5.5],[12,13.6,-5.5,3.4]]) pl.hide.push(slab(X+x0, z0, X+x1, z1, H, H+.3, C.dark, { shadow:false }));
-    // the undercroft: six pillars, barrels along the walls; the hatch from the cistern at its west end
-    for(const px of [-3, 0, 3]) for(const pz of [-1.4, 1.4]) slab(X+px-.3, pz-.3, X+px+.3, pz+.3, 0, H, C.masonD, { col:true });
-    for(const [bx, bz] of [[-5.3,-3.3],[-4.5,-3.4],[-3.7,-3.3],[-5.3,-2.5],[1,-3.4],[1.8,-3.4],[5.3,-.5],[5.3,.4],[-1.2,3.4]]) barrel(X+bx, bz);
-    // stacks to crouch behind (section 7): by the south wall on the way to the guardroom, and against the north wall short of the stores
-    for(const [cx, cz, n] of [[3.4,3.4,2],[-2.4,3.4,1],[4.6,-3.4,2],[-.2,3.45,1]]) { box(.8,.8,.8,C.wood,X+cx,.4,cz); if(n > 1) box(.7,.7,.7,C.wood,X+cx+.05,1.15,cz,root,false); collide(X+cx-.4,cz-.4,X+cx+.4,cz+.4); }
-    I.hatch = V(X-4.5, 0, 1.1); slab(X-5.1,.5,X-3.9,1.7,0,.02,C.pit,{shadow:false}); { const lid = box(1.2,.08,1.2,C.wood,X-4.5,.6,1.7-.04,root,false); lid.rotation.x = -1.3; lid.position.z = 2.25; }
-    door('fortInside', X-4.5, 1.1, 'Go down the ladder', 'fortCistern', VCX-18.3, -3.4, Math.PI/2, undefined, 1.6);
-    { const l = new THREE.PointLight(0xffc890, 5, 8, 2); l.position.set(X+.2,2.2,-1.1); root.add(l); box(.16,.24,.16,glow(0xffd9a0),X,2,-1.1,root,false); I.lamp = l; }
-    // the stores: shelves, sacks, crates
-    // the shelves stand pulled off the north wall, a metre out: room behind them to crouch, and the way under the stair (section 7)
-    for(let k=0;k<3;k++){ IK.shelf(X+7.65+k*1.35, 1.1, -4.2, 1.25, true); IK.shelf(X+7.65+k*1.35, 1.8, -4.2, 1.25, true); box(1.25,1.9,.08,C.wood,X+7.65+k*1.35,.95,-4.48); } collide(X+7,-4.55,X+11,-3.9);
-    for(const [sx, sz] of [[11.3,-3.5],[11.3,-2.7],[10.6,-3.2],[11.3,-1.9]]) cyl(.28,.33,.75,C.sack,X+sx,.37,sz,root,8);
-    for(const [cx, cz, ch] of [[8.7,-2.4,.7],[8.7,-1.5,.6],[9.5,-2,.5]]) { box(.8,ch,.8,C.wood,X+cx,ch/2,cz); collide(X+cx-.4,cz-.4,X+cx+.4,cz+.4); } collide(X+10.2,-3.9,X+11.6,-1.5);
-    // the guardroom: a table with dice and the watch ledger, four cots (two of them occupied, stage C), a fire
-    { const tx = X+9, tz = 3.6; slab(tx-.8,tz-.4,tx+.8,tz+.4,.72,.8,C.wood); for(const [dx, dz] of [[-.7,-.3],[.7,-.3],[-.7,.3],[.7,.3]]) box(.08,.72,.08,C.wood,tx+dx,.36,tz+dz,root,false); collide(tx-.8,tz-.4,tx+.8,tz+.4);
-      for(const [sx, sz] of [[-.4,-.85],[.4,.85]]) box(.35,.45,.35,C.wood,tx+sx,.22,tz+sz); I.ledger = box(.32,.06,.42,L(0x4a2a1a),tx-.35,.83,tz,root,false); I.ledgerPos = V(tx-.35,0,tz); I.table = V(tx,0,tz);
-      for(let k=0;k<3;k++) box(.04,.04,.04,C.linen,tx+.3+k*.08,.82,tz-.1+k*.05,root,false); }
-    // the cots stand on legs, high enough to crawl under (section 7): their colliders give way while he is crouched (stage C2)
-    I.cots = []; I.cotCols = []; for(const [cx, cz] of [[8.95,1.25],[10.95,1.25],[7.35,4.85],[9.35,4.85]]){ slab(X+cx-.95,cz-.4,X+cx+.95,cz+.4,.62,.72,C.wood); for(const [lx, lz] of [[-.88,-.33],[.88,-.33],[-.88,.33],[.88,.33]]) box(.07,.62,.07,C.wood,X+cx+lx,.31,cz+lz,root,false);
-      box(1.6,.1,.7,C.canvas,X+cx+.1,.77,cz,root,false); I.cots.push(V(X+cx,0,cz)); I.cotCols.push(collide(X+cx-.95,cz-.4,X+cx+.95,cz+.4)); }
-    { const hx = X+11.4, hz = 4.6; slab(hx-.4,hz-.4,hx+.4,hz+.4,0,.3,C.masonD,{col:true}); fire(hx,.3,hz,14,0xffb070,.5); I.hearth = V(hx-.7,0,hz-.7); }
-    // the stair: from the guardroom's east door, north, up 3.2 to the yard door
-    const N = 10, RISE = H/N, RUN = .7, Z0 = 2.4;
-    for(let k=0;k<N;k++) slab(X+12, Z0-(k+1)*RUN, X+13.6, Z0-k*RUN, k < 6 ? 0 : (k+1)*RISE-.22, (k+1)*RISE, C.mason, { shadow:k > 5 });
-    slab(X+12, -5.5, X+13.6, Z0-N*RUN, H-.25, H, C.mason); I.stairTop = V(X+12.8, H, -5);
-    // under the stair (section 7): open from the stores, closed at its low end by a boarding that is there only for a man on the floor
-    box(1.4,1.9,.08,C.wood,X+12.8,.95,Z0-6*RUN-.04); I.underStair = collide(X+12.1, Z0-6*RUN-.15, X+13.6, Z0-6*RUN+.05);
-    door('fortInside', X+12.8, -5, 'Up to the yard', 'fortYard', VYX-10.1, -3, Math.PI/2, () => player.pos.y > 1.5, H+2.3);
-    pl.heightAt = (x, z) => { const lx = x - X; if(lx < 12 || lx > 13.6 || z > Z0) return 0; const k = Math.floor((Z0 - z)/RUN), h = k >= N ? H : (k+1)*RISE; return player.pos.y < 1.2 && h > 1.9 ? 0 : h; };
-  });
+  /* ---- B4. Inside: the undercroft, the stores, the guardroom and the stair are in 795b-fort-undercroft.js (brief L2-04, stage A) ---- */
+  FORT.kit = { slab, part, run, make, C, V, flat };
 
   /* ---- B5. The yard (22 by 18 inside its walls), the gatehouse on the south side with a gate that lifts and its counterweight pit, the strongroom, and the stair to the parapet on the north wall ---- */
   make('fortYard', { bounds:[VYX-13.4,VYX+13.4,-11.4,10.4], zoom:12, title:'The Black Fort', sub:'The yard', turn:'half', cx:VYX, store:FORT.y }, () => { const X = VYX, Y = FORT.y, TOP = 5;
@@ -276,7 +233,7 @@ FORT.checkpoints = {
   arms:   { place:'fortQuarry', x:VQX+12.8, z:2,    yaw:Math.PI/2,  quest:'Grey box. The quarry: Ruprecht\'s wagon and the shooting lane.' },
   wall:   { place:'fortWall',   x:VWX+32,   z:-3,   yaw:-Math.PI/2, quest:'Grey box. Under the wall, at the east end of the path.' },
   water:  { place:'fortCistern',x:VCX+8,    z:0,    yaw:-Math.PI/2, quest:'Grey box. The Roman drain, rising to the cistern.' },
-  inside: { place:'fortInside', x:VFX-4.5,  z:2.4,  yaw:Math.PI/2,  quest:'Grey box. The undercroft, at the top of the ladder.' },
+  inside: { place:'fortInside', x:VFX-14.8, z:4.9,  yaw:Math.PI/2,  quest:'Grey box. The undercroft, at the top of the ladder.' },
   gate:   { place:'fortYard',   x:VYX,      z:-5,   yaw:Math.PI,        quest:'Grey box. The yard, by the gatehouse.' },
   word:   { place:'fortYard',   x:VYX,      z:0,    yaw:0,      quest:'Grey box. The yard, after the fight.' },
   light:  { place:'fortYard',   x:VYX,      z:10.2, yaw:0,      quest:'Grey box. The parapet, first light.' } };

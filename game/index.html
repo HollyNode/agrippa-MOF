@@ -6938,7 +6938,7 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
     Cn.walk = [W0, -4, LW, -2.8]; Cn.ladder = V(W0+.6, WY, -3.4);
     { const lx = W0+.25, top = 2 + Math.sqrt(16 - 3.4*3.4); for(const dz of [-.25,.25]) box(.07,top-WY,.07,C.wood,lx,(top+WY)/2,-3.4+dz,root,false); for(let y = WY+.3; y < top; y += .32) box(.06,.05,.5,C.wood,lx,y,-3.4,root,false);
       for(const dz of [-.25,.25]) box(.085,Cn.y1-WY,.085,Cn.wetM,lx,(Cn.y1+WY)/2,-3.4+dz,root,false); box(.075,.065,.52,Cn.wetM,lx,WY+.3,-3.4,root,false);   // the foot of the ladder, wet below the mark
-      slab(lx-.4,-4,lx+.6,-2.8,top-.05,top+.05,C.dark,{shadow:false}); door('fortCistern', W0+.7, -3.4, 'Climb to the hatch', 'fortInside', VFX-4.5, 2.4, Math.PI/2, undefined, WY+2.6); }
+      slab(lx-.4,-4,lx+.6,-2.8,top-.05,top+.05,C.dark,{shadow:false}); door('fortCistern', W0+.7, -3.4, 'Climb to the hatch', 'fortInside', VFX-14.8, 4.9, Math.PI/2, undefined, WY+2.6); /* he comes up behind a pier, out of the west beat's sight */ }
     // two sluices in the landing's edge (A to the ditch, B to the gate's counterweight pit) and the windlass that works the main penstock in the pool below
     // each reads as what it does (brief 8.3). A, to the ditch: an iron-banded gate raised on a screw by a hand-wheel, a wide grating behind it over the culvert to the drain.
     // B, to the counterweight pit: a plain timber gate raised by a long bar on a post, a narrow grating, a lead pipe running off south toward the gatehouse
@@ -6969,51 +6969,8 @@ const VQX = 20000, VWX = 20300, VCX = 20600, VFX = 20900, VYX = 21200;   // quar
     pl.heightAt = (x, z) => { if(x >= E0) return x > X-9 ? -.8*(x-(X-9))/18 : 0; if(x >= LW) return 0; if(z < -2.8){ if(x >= LW-.4) return -.333; if(x >= LW-.8) return -.667; return WY; } return FY; };
   });
 
-  /* ---- B4. Inside: the undercroft (12 by 8, pillars, barrels), the stores (6 by 6), the guardroom (6 by 5, the watch ledger, four cots), and the stair up to the yard ---- */
-  make('fortInside', { bounds:[VFX-5.6,VFX+13.2,-5.1,5.1], zoom:10, music:'crypt', title:'The Black Fort', sub:'The undercroft' }, () => { const X = VFX, I = FORT.i, H = 3.2;
-    root.add(new THREE.HemisphereLight(0x5a6672, 0x18130e, .12));
-    floor(C.flags, X+3.8, 0, 20, 11.2);
-    // outer walls: north and west full; south and east only in first person. Inner walls low from overhead
-    run(X, -6, 6, -4.4, -4, H, C.mason, true, [[-1.7,-.3], [2.3,3.7]], 'full'); run(X, 6, 13.6, -5.9, -5.5, H, C.mason, true, [], 'full');
-    // two alcoves off the undercroft's north side, 1.4 wide and 1.2 deep: room to stand out of a sight line (section 7)
-    for(const ax of [-1, 3]){ slab(X+ax-1.1, -5.6, X+ax+1.1, -5.2, 0, H, C.mason, { col:true }); for(const s of [-1, 1]) slab(X+ax+s*.7-(s < 0 ? .4 : 0), -5.2, X+ax+s*.7+(s > 0 ? .4 : 0), -4.4, 0, H, C.mason, { col:true }); pl.hide.push(slab(X+ax-1.1, -5.6, X+ax+1.1, -4, H, H+.3, C.dark, { shadow:false })); }
-    run(X, -4, 4, -6.4, -6, H, C.mason, false, [], 'full'); run(X, -5.5, -4, 5.6, 6, H, C.mason, false, [], 'full'); run(X, 4, 5.5, 5.6, 6, H, C.mason, false, [], 'full');
-    run(X, -6, 6, 4, 4.4, H, C.mason, true, [], 'hide'); run(X, 6, 13.6, 5.5, 5.9, H, C.mason, true, [], 'hide'); run(X, -5.5, 3.4, 13.6, 14, H, C.mason, false, [], 'hide'); run(X, 3.4, 5.5, 13.6, 14, H, C.mason, false, [], 'hide');
-    run(X, -4, 4, 5.85, 6.15, H, C.masonD, false, [[-3.3,-1.9], [1.9,3.3]], 'part');    // undercroft | stores and guardroom: both doorways 1.4 clear
-    run(X, 6, 12, .35, .65, H, C.masonD, true, [[6.2,7.6]], 'part');                    // stores | guardroom, 1.4 clear
-    run(X, -5.5, 5.5, 11.85, 12.15, H, C.masonD, false, [[-5.4,-4.1], [2.2,3.6]], 'part');   // stores and guardroom | stair, 1.4 clear; and from behind the stores' shelves, under the stair
-    run(X, 12, 13.6, 3.6, 3.9, H, C.masonD, true, [], 'part');                           // the stair's foot
-    for(const [x0, x1, z0, z1] of [[-6,6,-4,4],[6,12,-5.5,.5],[6,12,.5,5.5],[12,13.6,-5.5,3.4]]) pl.hide.push(slab(X+x0, z0, X+x1, z1, H, H+.3, C.dark, { shadow:false }));
-    // the undercroft: six pillars, barrels along the walls; the hatch from the cistern at its west end
-    for(const px of [-3, 0, 3]) for(const pz of [-1.4, 1.4]) slab(X+px-.3, pz-.3, X+px+.3, pz+.3, 0, H, C.masonD, { col:true });
-    for(const [bx, bz] of [[-5.3,-3.3],[-4.5,-3.4],[-3.7,-3.3],[-5.3,-2.5],[1,-3.4],[1.8,-3.4],[5.3,-.5],[5.3,.4],[-1.2,3.4]]) barrel(X+bx, bz);
-    // stacks to crouch behind (section 7): by the south wall on the way to the guardroom, and against the north wall short of the stores
-    for(const [cx, cz, n] of [[3.4,3.4,2],[-2.4,3.4,1],[4.6,-3.4,2],[-.2,3.45,1]]) { box(.8,.8,.8,C.wood,X+cx,.4,cz); if(n > 1) box(.7,.7,.7,C.wood,X+cx+.05,1.15,cz,root,false); collide(X+cx-.4,cz-.4,X+cx+.4,cz+.4); }
-    I.hatch = V(X-4.5, 0, 1.1); slab(X-5.1,.5,X-3.9,1.7,0,.02,C.pit,{shadow:false}); { const lid = box(1.2,.08,1.2,C.wood,X-4.5,.6,1.7-.04,root,false); lid.rotation.x = -1.3; lid.position.z = 2.25; }
-    door('fortInside', X-4.5, 1.1, 'Go down the ladder', 'fortCistern', VCX-18.3, -3.4, Math.PI/2, undefined, 1.6);
-    { const l = new THREE.PointLight(0xffc890, 5, 8, 2); l.position.set(X+.2,2.2,-1.1); root.add(l); box(.16,.24,.16,glow(0xffd9a0),X,2,-1.1,root,false); I.lamp = l; }
-    // the stores: shelves, sacks, crates
-    // the shelves stand pulled off the north wall, a metre out: room behind them to crouch, and the way under the stair (section 7)
-    for(let k=0;k<3;k++){ IK.shelf(X+7.65+k*1.35, 1.1, -4.2, 1.25, true); IK.shelf(X+7.65+k*1.35, 1.8, -4.2, 1.25, true); box(1.25,1.9,.08,C.wood,X+7.65+k*1.35,.95,-4.48); } collide(X+7,-4.55,X+11,-3.9);
-    for(const [sx, sz] of [[11.3,-3.5],[11.3,-2.7],[10.6,-3.2],[11.3,-1.9]]) cyl(.28,.33,.75,C.sack,X+sx,.37,sz,root,8);
-    for(const [cx, cz, ch] of [[8.7,-2.4,.7],[8.7,-1.5,.6],[9.5,-2,.5]]) { box(.8,ch,.8,C.wood,X+cx,ch/2,cz); collide(X+cx-.4,cz-.4,X+cx+.4,cz+.4); } collide(X+10.2,-3.9,X+11.6,-1.5);
-    // the guardroom: a table with dice and the watch ledger, four cots (two of them occupied, stage C), a fire
-    { const tx = X+9, tz = 3.6; slab(tx-.8,tz-.4,tx+.8,tz+.4,.72,.8,C.wood); for(const [dx, dz] of [[-.7,-.3],[.7,-.3],[-.7,.3],[.7,.3]]) box(.08,.72,.08,C.wood,tx+dx,.36,tz+dz,root,false); collide(tx-.8,tz-.4,tx+.8,tz+.4);
-      for(const [sx, sz] of [[-.4,-.85],[.4,.85]]) box(.35,.45,.35,C.wood,tx+sx,.22,tz+sz); I.ledger = box(.32,.06,.42,L(0x4a2a1a),tx-.35,.83,tz,root,false); I.ledgerPos = V(tx-.35,0,tz); I.table = V(tx,0,tz);
-      for(let k=0;k<3;k++) box(.04,.04,.04,C.linen,tx+.3+k*.08,.82,tz-.1+k*.05,root,false); }
-    // the cots stand on legs, high enough to crawl under (section 7): their colliders give way while he is crouched (stage C2)
-    I.cots = []; I.cotCols = []; for(const [cx, cz] of [[8.95,1.25],[10.95,1.25],[7.35,4.85],[9.35,4.85]]){ slab(X+cx-.95,cz-.4,X+cx+.95,cz+.4,.62,.72,C.wood); for(const [lx, lz] of [[-.88,-.33],[.88,-.33],[-.88,.33],[.88,.33]]) box(.07,.62,.07,C.wood,X+cx+lx,.31,cz+lz,root,false);
-      box(1.6,.1,.7,C.canvas,X+cx+.1,.77,cz,root,false); I.cots.push(V(X+cx,0,cz)); I.cotCols.push(collide(X+cx-.95,cz-.4,X+cx+.95,cz+.4)); }
-    { const hx = X+11.4, hz = 4.6; slab(hx-.4,hz-.4,hx+.4,hz+.4,0,.3,C.masonD,{col:true}); fire(hx,.3,hz,14,0xffb070,.5); I.hearth = V(hx-.7,0,hz-.7); }
-    // the stair: from the guardroom's east door, north, up 3.2 to the yard door
-    const N = 10, RISE = H/N, RUN = .7, Z0 = 2.4;
-    for(let k=0;k<N;k++) slab(X+12, Z0-(k+1)*RUN, X+13.6, Z0-k*RUN, k < 6 ? 0 : (k+1)*RISE-.22, (k+1)*RISE, C.mason, { shadow:k > 5 });
-    slab(X+12, -5.5, X+13.6, Z0-N*RUN, H-.25, H, C.mason); I.stairTop = V(X+12.8, H, -5);
-    // under the stair (section 7): open from the stores, closed at its low end by a boarding that is there only for a man on the floor
-    box(1.4,1.9,.08,C.wood,X+12.8,.95,Z0-6*RUN-.04); I.underStair = collide(X+12.1, Z0-6*RUN-.15, X+13.6, Z0-6*RUN+.05);
-    door('fortInside', X+12.8, -5, 'Up to the yard', 'fortYard', VYX-10.1, -3, Math.PI/2, () => player.pos.y > 1.5, H+2.3);
-    pl.heightAt = (x, z) => { const lx = x - X; if(lx < 12 || lx > 13.6 || z > Z0) return 0; const k = Math.floor((Z0 - z)/RUN), h = k >= N ? H : (k+1)*RISE; return player.pos.y < 1.2 && h > 1.9 ? 0 : h; };
-  });
+  /* ---- B4. Inside: the undercroft, the stores, the guardroom and the stair are in 795b-fort-undercroft.js (brief L2-04, stage A) ---- */
+  FORT.kit = { slab, part, run, make, C, V, flat };
 
   /* ---- B5. The yard (22 by 18 inside its walls), the gatehouse on the south side with a gate that lifts and its counterweight pit, the strongroom, and the stair to the parapet on the north wall ---- */
   make('fortYard', { bounds:[VYX-13.4,VYX+13.4,-11.4,10.4], zoom:12, title:'The Black Fort', sub:'The yard', turn:'half', cx:VYX, store:FORT.y }, () => { const X = VYX, Y = FORT.y, TOP = 5;
@@ -7060,11 +7017,155 @@ FORT.checkpoints = {
   arms:   { place:'fortQuarry', x:VQX+12.8, z:2,    yaw:Math.PI/2,  quest:'Grey box. The quarry: Ruprecht\'s wagon and the shooting lane.' },
   wall:   { place:'fortWall',   x:VWX+32,   z:-3,   yaw:-Math.PI/2, quest:'Grey box. Under the wall, at the east end of the path.' },
   water:  { place:'fortCistern',x:VCX+8,    z:0,    yaw:-Math.PI/2, quest:'Grey box. The Roman drain, rising to the cistern.' },
-  inside: { place:'fortInside', x:VFX-4.5,  z:2.4,  yaw:Math.PI/2,  quest:'Grey box. The undercroft, at the top of the ladder.' },
+  inside: { place:'fortInside', x:VFX-14.8, z:4.9,  yaw:Math.PI/2,  quest:'Grey box. The undercroft, at the top of the ladder.' },
   gate:   { place:'fortYard',   x:VYX,      z:-5,   yaw:Math.PI,        quest:'Grey box. The yard, by the gatehouse.' },
   word:   { place:'fortYard',   x:VYX,      z:0,    yaw:0,      quest:'Grey box. The yard, after the fight.' },
   light:  { place:'fortYard',   x:VYX,      z:10.2, yaw:0,      quest:'Grey box. The parapet, first light.' } };
 FORT.buildMs = performance.now() - FORT.t0;
+/* ================= Level 2, Act I: inside the fort (brief L2-04, stage A). The undercroft, 22 by 16, with the stores, the guardroom and the stair east of it =================
+   The undercroft's east wall is at X+6, where it was, so the stores, the guardroom, the stair and their doorways have not moved. It grew west, north and south, and is 4.2 high; the east rooms keep 3.2.
+   Roman below, Gothic above: the lowest courses are great worn blocks, the piers and what stands on them later, smaller, golden limestone. The ribbed vault is drawn in first person only.
+   Fifteen piers 4 apart. Three hanging lamps (I.hang): real lights, each a target (799b). The rest of the light is painted.
+   Fourteen hiding places (I.hides), numbered as on docs/briefs/L2-04-plan.png: crouched in one, and not watched as he went in, he is not seen beyond 1.5 m (799b).
+   Sebastian takes 1, 2 or 12 (I.nooks; 799p). The guards keep to the aisles between the piers when they are off their beats (799b, gpath).
+   Mine, not the brief's: where each thing stands to the half metre; the drain channel's course; the colours. */
+{ const { slab, make, C, V } = FORT.kit, X = VFX, I = FORT.i, H = 4.2, HE = 3.2;
+  const rng = s => () => (s = (s*16807)%2147483647)/2147483647;
+  const paint = (w, h, fn) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; fn(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; };
+  const lam = (map, o) => new THREE.MeshLambertMaterial(Object.assign({ map }, o));
+  // coursed stone: rows of blocks of uneven length, each a little its own colour, a light top edge and a dark foot, stains, a crack here and there
+  const courses = (seed, c, rows, wMin, wMax, worn) => paint(1024, 512, (g, W, Hh) => { const r = rng(seed), rh = Hh/rows; g.fillStyle = 'rgb(22,17,12)'; g.fillRect(0, 0, W, Hh);
+    for(let j = 0; j < rows; j++) for(let x = -r()*wMax; x < W;){ const w = wMin + r()*(wMax - wMin), k = .8 + r()*.32, e = worn ? 3 + r()*4 : 1.5; g.fillStyle = `rgb(${c.map(v => Math.round(v*k))})`;
+        g.beginPath(); g.roundRect(x + e*.5, j*rh + e*.5, w - e, rh - e, worn ? 7 + r()*9 : 2); g.fill();
+        g.fillStyle = 'rgba(255,240,206,.13)'; g.fillRect(x + e, j*rh + e, w - 2*e, rh*.09); g.fillStyle = 'rgba(18,12,6,.26)'; g.fillRect(x + e, (j + 1)*rh - e - rh*.12, w - 2*e, rh*.12);
+        for(let i = 0; i < (worn ? 5 : 2); i++){ g.fillStyle = r() < .6 ? `rgba(46,36,22,${.05 + r()*.1})` : `rgba(255,238,200,${.04 + r()*.07})`; g.beginPath(); g.ellipse(x + r()*w, j*rh + r()*rh, 5 + r()*w*.3, 3 + r()*rh*.3, r()*3, 0, 7); g.fill(); }
+        if(worn && r() < .5){ g.strokeStyle = `rgba(24,16,10,${.35 + r()*.3})`; g.lineWidth = 1 + r(); g.beginPath(); let cx = x + r()*w, cy = j*rh + 4; g.moveTo(cx, cy); for(let q = 0; q < 5; q++){ cx += (r() - .5)*22; cy += rh*.2; g.lineTo(cx, cy); } g.stroke(); } x += w; }
+    for(let i = 0; i < 22; i++){ const x = r()*W, y0 = r()*Hh*.6; g.fillStyle = `rgba(20,16,10,${.04 + r()*.08})`; g.fillRect(x, y0, 6 + r()*26, Hh - y0); } });
+  const romanM = lam(courses(11, [150,138,114], 2, 250, 440, true)), gothM = lam(courses(23, [198,166,108], 6, 80, 170, false)), gothD = lam(gothM.map, { color:0x8a7c66 });
+  const woodM = lam(paint(256, 256, (g, S) => { const r = rng(5); g.fillStyle = 'rgb(96,66,38)'; g.fillRect(0, 0, S, S); for(let x = 0; x < S; x += 43){ g.fillStyle = `rgba(${r() < .5 ? '40,24,10' : '150,110,66'},${.08 + r()*.14})`; g.fillRect(x, 0, 41, S); g.fillStyle = 'rgba(20,12,6,.7)'; g.fillRect(x + 41, 0, 2, S); }
+    for(let i = 0; i < 260; i++){ g.strokeStyle = `rgba(30,18,8,${.08 + r()*.16})`; g.lineWidth = 1; const x = r()*S, y = r()*S; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - .5)*3, y + 12 + r()*50); g.stroke(); } }));
+  const ironM = C.iron, jarM = L(0x9a5a34), strawM = L(0xb0923f), ropeM = L(0x8a7550);
+
+  make('fortInside', { bounds:[X-16.1, X+13.2, -8.1, 8.1], zoom:11, music:'crypt', title:'The Black Fort', sub:'The undercroft' }, pl => {
+    root.add(new THREE.HemisphereLight(0x5a6672, 0x18130e, .07));
+    // a block of stone from (x0,z0) to (x1,z1), its picture laid by the metre: ku by kv metres to one picture
+    const blk = (x0, z0, x1, z1, y0, y1, mat, ku, kv, o = {}) => { const w = x1 - x0, h = y1 - y0, d = z1 - z0, g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, dm = [[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
+      for(let f = 0; f < 6; f++) for(let i = 0; i < 4; i++){ const j = f*4 + i; uv.setXY(j, uv.getX(j)*dm[f][0]/ku + x0*.13, uv.getY(j)*dm[f][1]/(f === 2 || f === 3 ? ku : kv)); }
+      const m = new THREE.Mesh(g, mat); m.position.set(X + (x0 + x1)/2, (y0 + y1)/2, (z0 + z1)/2); m.castShadow = o.shadow !== false; m.receiveShadow = true; root.add(m); if(o.hide) pl.hide.push(m); if(o.col) collide(X + x0, z0, X + x1, z1); return m; };
+    // a wall along x or z with doorways. full: great blocks to 1.5 and masonry above; part: low from overhead, whole in first person; hide: first person only
+    const wall = (alongX, a0, a1, b0, b1, h, gaps, how) => { const cuts = [a0, ...gaps.flat(), a1], R = (s, e, y0, y1, mat, ku, kv, o) => alongX ? blk(s, b0, e, b1, y0, y1, mat, ku, kv, o) : blk(b0, s, b1, e, y0, y1, mat, ku, kv, o), lo = how === 'part' ? 1.2 : 1.5;
+      for(let i = 0; i < cuts.length; i += 2){ const s = cuts[i], e = cuts[i + 1]; if(e - s < .01) continue; R(s, e, 0, lo, romanM, 5.2, 1.5, { col:true, hide:how === 'hide' }); R(s, e, lo, h, gothM, 4, 2.4, { hide:how !== 'full' }); }
+      for(const [s, e] of gaps) R(s, e, 2.25, h, gothM, 4, 2.4, { hide:true }); };
+    // ---- the walls. North and west whole; south and east in first person only; inner walls low from overhead
+    wall(true, -16.4, 6.4, -8.4, -8, H, [], 'full'); wall(false, -8.4, 8.4, -16.4, -16, H, [], 'full'); wall(true, -16.4, 6.4, 8, 8.4, H, [], 'hide');
+    wall(false, -8, -5.5, 5.85, 6.25, H, [], 'part'); wall(false, 5.5, 8, 5.85, 6.25, H, [], 'part');
+    wall(false, -5.5, 5.5, 5.85, 6.15, H, [[-3.3,-1.9], [1.9,3.3]], 'part');                 // undercroft | stores and guardroom: both doorways 1.4 clear, where they were
+    wall(true, 6.15, 14, -5.9, -5.5, HE, [], 'full'); wall(true, 6.15, 14, 5.5, 5.9, HE, [], 'hide'); wall(false, -5.5, 5.5, 13.6, 14, HE, [], 'hide');
+    wall(true, 6.15, 11.85, .35, .65, HE, [[6.2,7.6]], 'part');                              // stores | guardroom
+    wall(false, -5.5, 5.5, 11.85, 12.15, HE, [[-5.4,-4.1], [2.2,3.6]], 'part');              // stores and guardroom | stair; and from behind the stores' shelves, under the stair
+    wall(true, 12.15, 13.6, 3.6, 3.9, HE, [], 'part');                                       // the stair's foot
+    for(const [x0, x1, z0, z1] of [[6,12,-5.5,.5],[6,12,.5,5.5],[12,13.6,-5.5,3.4]]) pl.hide.push(slab(X+x0, z0, X+x1, z1, HE, HE+.3, C.dark, { shadow:false }));
+
+    // ---- the floors. The undercroft's is one picture: uneven flags, the track the guards' feet have worn, a drain channel, damp by the hatch, straw and spilt grain
+    const S = 2048/22.4, fx = x => (x + 16.2)*S, fz = z => (z + 8.2)*S;
+    const floorT = paint(2048, Math.round(16.4*S), (g, W, Hh) => { const r = rng(77); g.fillStyle = 'rgb(20,16,12)'; g.fillRect(0, 0, W, Hh);
+      for(let y = 0; y < Hh;){ const rh = (.55 + r()*.4)*S; for(let x = -r()*S; x < W;){ const w = (.6 + r()*.8)*S, k = .72 + r()*.36; g.fillStyle = `rgb(${[122,110,90].map(v => Math.round(v*k))})`; g.beginPath(); g.roundRect(x + 2, y + 2, w - 4, rh - 4, 5); g.fill();
+          g.fillStyle = 'rgba(255,240,206,.08)'; g.fillRect(x + 3, y + 3, w - 6, 4); g.fillStyle = 'rgba(14,10,6,.2)'; g.fillRect(x + 3, y + rh - 8, w - 6, 5); x += w; } y += rh; }
+      for(let i = 0; i < 420; i++){ g.fillStyle = r() < .6 ? `rgba(30,22,14,${.05 + r()*.1})` : `rgba(230,210,170,${.03 + r()*.05})`; g.beginPath(); g.ellipse(r()*W, r()*Hh, 20 + r()*110, 14 + r()*70, r()*3, 0, 7); g.fill(); }
+      // the worn track: the two beats, and the ways to the doors
+      g.lineCap = g.lineJoin = 'round'; const track = (pts, a) => { for(const [wd, al] of [[1.1, a*.5], [.7, a*.7], [.35, a]]){ g.strokeStyle = `rgba(226,204,160,${al})`; g.lineWidth = wd*S; g.beginPath(); pts.forEach(([x, z], i) => i ? g.lineTo(fx(x), fz(z)) : g.moveTo(fx(x), fz(z))); g.stroke(); } };
+      track([[-10,-2.6],[-2,-2.6],[-2,2.6],[-10,2.6],[-10,-2.6]], .09); track([[2.6,-5.2],[2.6,-2.6],[6.2,-2.6]], .08); track([[5.2,-2.6],[5.2,2.6],[2.6,2.6]], .08); track([[-14,3.2],[-10,2.6]], .06); track([[-2,2.6],[6.2,2.6]], .07); track([[-2,-2.6],[2.6,-2.6]], .07);
+      // damp about the hatch, and the channel that takes it away along the south side to a grating
+      for(const [x, z, R, a] of [[-14.6,3.2,3.2,.5],[-13,4.8,2.2,.35],[-8,5.3,1.6,.22],[-1,5.3,1.4,.18]]){ const gr = g.createRadialGradient(fx(x), fz(z), 0, fx(x), fz(z), R*S); gr.addColorStop(0, `rgba(8,14,18,${a})`); gr.addColorStop(1, 'rgba(8,14,18,0)'); g.fillStyle = gr; g.fillRect(fx(x) - R*S, fz(z) - R*S, 2*R*S, 2*R*S); }
+      g.strokeStyle = 'rgba(6,5,4,.9)'; g.lineWidth = .16*S; g.beginPath(); g.moveTo(fx(-13.6), fz(4.4)); g.lineTo(fx(-12.6), fz(5.3)); g.lineTo(fx(3.6), fz(5.3)); g.stroke(); g.strokeStyle = 'rgba(200,180,140,.18)'; g.lineWidth = 2; g.beginPath(); g.moveTo(fx(-12.6), fz(5.3) - .1*S); g.lineTo(fx(3.6), fz(5.3) - .1*S); g.stroke();
+      g.fillStyle = 'rgb(8,7,6)'; g.fillRect(fx(3.4), fz(5.05), .5*S, .5*S); g.strokeStyle = 'rgb(70,64,56)'; g.lineWidth = 3; for(let k = 0; k < 4; k++){ g.beginPath(); g.moveTo(fx(3.46 + k*.13), fz(5.05)); g.lineTo(fx(3.46 + k*.13), fz(5.55)); g.stroke(); }
+      // straw, and grain spilt from the sacks
+      for(let i = 0; i < 1700; i++){ const a = r()*6.3, d = Math.pow(r(), .7)*1.9, x = fx(-2 + Math.cos(a)*d), y = fz(7 + Math.sin(a)*d*.6), b = r()*3.1; g.strokeStyle = `rgba(${190 + r()*40|0},${160 + r()*30|0},${70 + r()*30|0},${.35 + r()*.45})`; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(b)*14, y + Math.sin(b)*14); g.stroke(); }
+      for(const [cx, cz] of [[-14.4,-.3],[-5.6,1.1],[3.2,6.2]]) for(let i = 0; i < 380; i++){ const a = r()*6.3, d = r()*r()*.9; g.fillStyle = `rgba(214,186,112,${.4 + r()*.5})`; g.fillRect(fx(cx + Math.cos(a)*d), fz(cz + Math.sin(a)*d), 2.5, 2); } });
+    floorT.wrapS = floorT.wrapT = THREE.ClampToEdgeWrapping;
+    { const m = new THREE.Mesh(new THREE.PlaneGeometry(22.4, 16.4), lam(floorT)); m.rotation.x = -Math.PI/2; m.position.set(X - 5, 0, 0); m.receiveShadow = true; root.add(m); }
+    { const t = courses(41, [120,108,90], 5, 150, 300, true); t.repeat.set(2.2, 4); const m = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 11.4), lam(t)); m.rotation.x = -Math.PI/2; m.position.set(X + 10.1, 0, 0); m.receiveShadow = true; root.add(m); }
+
+    // ---- fifteen piers, 4 apart: a worn Roman footing, golden limestone above. Low from overhead, as the inner walls are
+    const PX = [-12, -8, -4, 0, 4], PZ = [-4, 0, 4];
+    for(const px of PX) for(const pz of PZ){ blk(px-.42, pz-.42, px+.42, pz+.42, 0, .55, romanM, 2.6, 1.5, { col:true }); blk(px-.34, pz-.34, px+.34, pz+.34, .55, 1.3, gothM, 2, 2.4); blk(px-.34, pz-.34, px+.34, pz+.34, 1.3, 2.75, gothM, 2, 2.4, { hide:true }); blk(px-.46, pz-.46, px+.46, pz+.46, 2.75, 2.95, gothM, 2, 2.4, { hide:true }); }
+    // ---- the vault (first person): pointed ribs from pier to pier and across each bay, under a dark stone ceiling. One bay has fallen
+    { const P = [], N = [], U = [], q = new THREE.Quaternion(), up = new THREE.Vector3(0, 0, 1), a = new THREE.Vector3(), b = new THREE.Vector3(), M4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
+      const rib = (x0, z0, x1, z1, t) => { const n = 8, y = k => 2.9 + 1.22*(1 - Math.pow(Math.abs(2*k/n - 1), 1.7)); for(let k = 0; k < n; k++){ a.set(X + x0 + (x1 - x0)*k/n, y(k), z0 + (z1 - z0)*k/n); b.set(X + x0 + (x1 - x0)*(k + 1)/n, y(k + 1), z0 + (z1 - z0)*(k + 1)/n);
+          const d = b.clone().sub(a), g = new THREE.BoxGeometry(t, t, d.length() + .04).toNonIndexed(); q.setFromUnitVectors(up, d.clone().normalize()); g.applyMatrix4(M4.compose(a.clone().add(b).multiplyScalar(.5), q, one)); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array); g.dispose(); } };
+      const XS = [-16, ...PX, 6], ZS = [-8, ...PZ, 8], fallen = (x, z) => x === -4 && z === -8;
+      for(const z of PZ) for(let i = 0; i < XS.length - 1; i++) rib(XS[i], z, XS[i + 1], z, .26); for(const x of PX) for(let j = 0; j < ZS.length - 1; j++) if(!(x === -4 && ZS[j] === -8) && !(x === 0 && ZS[j] === -8)) rib(x, ZS[j], x, ZS[j + 1], .26);
+      for(let i = 0; i < XS.length - 1; i++) for(let j = 0; j < ZS.length - 1; j++){ if(fallen(XS[i], ZS[j])) continue; rib(XS[i], ZS[j], XS[i + 1], ZS[j + 1], .18); rib(XS[i + 1], ZS[j], XS[i], ZS[j + 1], .18); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); const m = new THREE.Mesh(g, gothM); root.add(m); pl.hide.push(m);
+      const t = gothM.map.clone(); t.needsUpdate = true; t.repeat.set(5.6, 6.8); const c = new THREE.Mesh(new THREE.PlaneGeometry(22.4, 16.4), lam(t, { color:0x6a5c48 })); c.rotation.x = Math.PI/2; c.position.set(X - 5, H + .02, 0); root.add(c); pl.hide.push(c);
+      const hole = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.4), new THREE.MeshBasicMaterial({ color:0x030302 })); hole.rotation.x = Math.PI/2; hole.position.set(X - 2, H, -6.1); root.add(hole); pl.hide.push(hole); }
+
+    // ---- what a garrison keeps. Each thing a man cannot walk through has its collider; I.hides are the places to crouch
+    const hides = [], hide = (n, x0, z0, x1, z1, o) => hides.push(Object.assign({ n, x0:X + x0, z0, x1:X + x1, z1 }, o));
+    const crate = (x, z, s, y = 0, ry = 0) => { const m = box(s, s, s, woodM, X + x, y + s/2, z); m.rotation.y = ry; return m; }, sack = (x, z, y = 0, lie) => { const m = cyl(.26, .32, .74, C.sack, X + x, y + (lie ? .28 : .37), z, root, 8); if(lie) m.rotation.z = Math.PI/2; return m; };
+    const cask = (x, z, r = .36, h = .9) => { cyl(r*.88, r*.88, h, woodM, X + x, h/2, z, root, 10); for(const y of [.18, h - .18]) cyl(r*.92, r*.92, .05, ironM, X + x, y, z, root, 10); cyl(r, r, h*.4, woodM, X + x, h/2, z, root, 10); collide(X + x - r, z - r, X + x + r, z + r); };
+    // 1, 2, 3: three great wine tuns on cradles along the north wall, a way behind them and between them
+    for(const tx of [-14, -11.4, -8.8]){ const tz = -6, t = cyl(.8, .8, 1.7, woodM, X + tx, 1.08, tz, root, 16); t.rotation.x = Math.PI/2; const bl = cyl(.86, .86, .9, woodM, X + tx, 1.08, tz, root, 16); bl.rotation.x = Math.PI/2;
+      for(const dz of [-.72, -.3, .3, .72]){ const h = cyl(dz*dz < .2 ? .875 : .83, dz*dz < .2 ? .875 : .83, .06, ironM, X + tx, 1.08, tz + dz, root, 16); h.rotation.x = Math.PI/2; } for(const dz of [-.55, .55]){ box(1.5, .34, .2, woodM, X + tx, .17, tz + dz); for(const sx of [-1, 1]) box(.2, .5, .2, woodM, X + tx + sx*.62, .4, tz + dz, root, false); }
+      { const tap = cyl(.03, .03, .2, ironM, X + tx, .62, tz + .93, root, 6); tap.rotation.x = Math.PI/2; } collide(X + tx - .8, tz - .85, X + tx + .8, tz + .85); }
+    hide(1, -14.8, -8, -11.5, -6.85); hide(1, -13.2, -6.85, -12.2, -5.3); hide(2, -11.5, -8, -8.9, -6.85); hide(2, -10.6, -6.85, -9.6, -5.3);
+    cask(-7.35, -6.25); cask(-6.55, -6.5, .32, .8); hide(3, -8, -8, -6.2, -6.9);
+    // 4: the fallen bay, its stones where they came down
+    { const r = rng(9); for(const [cx, n] of [[-4.5, 7], [-2.1, 7], [-3.3, 5]]) for(let k = 0; k < n; k++){ const s = .3 + r()*.45, front = cx === -3.3, m = box(s*1.3, s, s, r() < .5 ? gothM : romanM, X + cx + (r() - .5)*.8, s/2 + (front ? 0 : r()*.7), front ? -5.9 - r()*.6 : -7.4 + (r() - .5)*1.1, root, false); m.rotation.set((r() - .5)*.6, r()*3, (r() - .5)*.6); }
+      collide(X - 4.95, -8, X - 4.05, -6.7); collide(X - 2.55, -8, X - 1.65, -6.7); hide(4, -4.05, -8, -2.55, -6.4); }
+    // 5: crates against the north wall short of the stores, and a stack in the corner
+    crate(1.1, -6.4, .9); crate(2, -6.45, .8); crate(1.5, -6.4, .7, .9, .3); collide(X + .65, -6.9, X + 2.4, -5.95); hide(5, .5, -8, 2.5, -6.9);
+    crate(4.7, -7.3, 1); crate(4.75, -7.3, .8, 1, .4); sack(3.8, -7.5); collide(X + 4.2, -7.85, X + 5.25, -6.8);
+    // 12: sacks and a crate against the west wall
+    crate(-15.45, -1.25, .9); sack(-15.5, -2, 0); sack(-15.3, -.5, 0, true); sack(-15.45, -1.9, .74, true); collide(X - 15.95, -2.3, X - 14.95, -.7); hide(12, -16, -3.7, -14.9, -2.3);
+    // 10, 11: two stacks in the middle, each with a pier beside it
+    crate(-6.3, -.2, 1); crate(-5.7, .25, .75); sack(-6.3, .4, 1); sack(-5.75, -.35, .75, true); collide(X - 6.8, -.7, X - 5.3, .7); hide(10, -5.3, -.65, -4.4, .65);
+    cask(1.7, -.4, .4, 1); cask(2.3, .35, .4, 1); crate(1.65, .4, .7); collide(X + 1.3, -.8, X + 2.7, .8); hide(11, 2.7, -.7, 3.6, .7);
+    // 6: oil jars by the south wall
+    for(const jx of [-13.3, -12.3, -11.3]){ const j = new THREE.Mesh(new THREE.SphereGeometry(.42, 12, 10), jarM); j.scale.y = 1.3; j.position.set(X + jx, .56, 6.6); j.castShadow = true; root.add(j); cyl(.2, .26, .22, jarM, X + jx, 1.16, 6.6, root, 10); cyl(.23, .23, .05, jarM, X + jx, 1.28, 6.6, root, 10); collide(X + jx - .4, 6.2, X + jx + .4, 7); }
+    hide(6, -13.8, 7, -10.8, 8);
+    // 7: the handcart. A man crouched can get under it; standing, it stops him (its collider gives way as the cots' do, 799b)
+    I.lows = []; I.cotCols = [];
+    { const cx = -7.2, cz = 6.6; box(1.9, .1, 1.05, woodM, X + cx, .82, cz); for(const dz of [-.5, .5]){ box(1.9, .3, .06, woodM, X + cx, 1, cz + dz, root, false); const w = cyl(.5, .5, .08, woodM, X + cx - .2, .5, cz + dz*1.2, root, 14); w.rotation.x = Math.PI/2; box(1.5, .06, .06, woodM, X + cx + 1.6, .8, cz + dz*.8, root, false); }
+      for(const dz of [-.4, .4]) box(.07, .78, .07, woodM, X + cx + .85, .39, cz + dz, root, false); I.cotCols.push(collide(X + cx - .95, cz - .52, X + cx + .95, cz + .52)); I.lows.push({ x:X + cx, z:cz, hx:.95, hz:.52 }); hide(7, cx - .95, cz - .52, cx + .95, cz + .52); }
+    // 8: straw. 9: timber, with rope and tackle on it
+    { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8, 0, 6.283, 0, 1.57), strawM); m.scale.set(1.5, .5, .9); m.position.set(X - 2, 0, 7.15); root.add(m); hide(8, -3.3, 6.3, -.7, 8); }
+    for(let k = 0; k < 6; k++) box(2.5, .24, .24, woodM, X + 2.4 + (k % 2)*.08, .12 + Math.floor(k/3)*.25, 5.85 + (k % 3)*.27); collide(X + 1.15, 5.7, X + 3.65, 6.55); hide(9, 1.1, 6.55, 3.7, 8);
+    { const c = new THREE.Mesh(new THREE.TorusGeometry(.26, .06, 6, 14), ropeM); c.rotation.x = Math.PI/2; c.position.set(X + 3, .57, 6.1); root.add(c); box(.16, .24, .1, woodM, X + 2, .62, 6.1, root, false); sack(4.9, 6.9); sack(5.3, 6.3, 0, true); }
+
+    // ---- the hatch from the cistern, at the west end
+    I.hatch = V(X - 14.6, 0, 3.2); slab(X-15.2, 2.6, X-14, 3.8, 0, .02, C.pit, { shadow:false }); { const lid = box(1.2, .08, 1.2, woodM, X - 14.6, .6, 4.35, root, false); lid.rotation.x = -1.3; }
+    door('fortInside', X - 14.6, 3.2, 'Go down the ladder', 'fortCistern', VCX-18.3, -3.4, Math.PI/2, undefined, 1.6);
+    // ---- three hanging lamps over the aisles: real lights, with a painted pool under each. Kept on I.hang; 799b makes each a target
+    I.hang = [[-10, -2.6], [-2, 2.6], [2.6, -2.6]].map(([lx, lz]) => { pl.hide.push(cyl(.015, .015, H - 2.78, ironM, X + lx, (H + 2.78)/2, lz, root, 4)); box(.24, .04, .24, ironM, X + lx, 2.78, lz, root, false); box(.26, .04, .26, ironM, X + lx, 2.44, lz, root, false);
+      const gl = box(.19, .3, .19, glow(0xffd9a0), X + lx, 2.61, lz, root, false), lt = new THREE.PointLight(0xffc890, 13, 8.5, 2); lt.position.set(X + lx, 2.5, lz); root.add(lt);
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(3.4, 28), new THREE.MeshBasicMaterial({ map:paint(64, 64, (g, W) => { const gr = g.createRadialGradient(W/2, W/2, 0, W/2, W/2, W/2); gr.addColorStop(0, 'rgba(255,200,130,.34)'); gr.addColorStop(.5, 'rgba(255,180,110,.12)'); gr.addColorStop(1, 'rgba(255,170,100,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, W); }), transparent:true, depthWrite:false, blending:THREE.AdditiveBlending }));
+      pool.rotation.x = -Math.PI/2; pool.position.set(X + lx, .025, lz); root.add(pool); noHatch.push(pool); return { at:V(X + lx, 2.61, lz), gl, lt, pool, base:13, on:true }; });
+
+    // ---- the stores: shelves pulled a metre off the north wall (13: room behind them to crouch, and the way under the stair), sacks, crates. As they were
+    for(let k=0;k<3;k++){ IK.shelf(X+7.65+k*1.35, 1.1, -4.2, 1.25, true); IK.shelf(X+7.65+k*1.35, 1.8, -4.2, 1.25, true); box(1.25,1.9,.08,woodM,X+7.65+k*1.35,.95,-4.48); } collide(X+7,-4.55,X+11,-3.9); hide(13, 6.9, -5.5, 11.9, -4.55);
+    for(const [sx, sz] of [[11.3,-3.5],[11.3,-2.7],[10.6,-3.2],[11.3,-1.9]]) cyl(.28,.33,.75,C.sack,X+sx,.37,sz,root,8);
+    for(const [cx, cz, ch] of [[8.7,-2.4,.7],[8.7,-1.5,.6],[9.5,-2,.5]]) { box(.8,ch,.8,woodM,X+cx,ch/2,cz); collide(X+cx-.4,cz-.4,X+cx+.4,cz+.4); } collide(X+10.2,-3.9,X+11.6,-1.5);
+    // ---- the guardroom: a table with dice and the watch ledger, four cots (two occupied), a fire. As it was
+    { const tx = X+9, tz = 3.6; slab(tx-.8,tz-.4,tx+.8,tz+.4,.72,.8,woodM); for(const [dx, dz] of [[-.7,-.3],[.7,-.3],[-.7,.3],[.7,.3]]) box(.08,.72,.08,woodM,tx+dx,.36,tz+dz,root,false); collide(tx-.8,tz-.4,tx+.8,tz+.4);
+      for(const [sx, sz] of [[-.4,-.85],[.4,.85]]) box(.35,.45,.35,woodM,tx+sx,.22,tz+sz); I.ledger = box(.32,.06,.42,L(0x4a2a1a),tx-.35,.83,tz,root,false); I.ledgerPos = V(tx-.35,0,tz); I.table = V(tx,0,tz);
+      for(let k=0;k<3;k++) box(.04,.04,.04,C.linen,tx+.3+k*.08,.82,tz-.1+k*.05,root,false); }
+    I.cots = []; for(const [cx, cz] of [[8.95,1.25],[10.95,1.25],[7.35,4.85],[9.35,4.85]]){ slab(X+cx-.95,cz-.4,X+cx+.95,cz+.4,.62,.72,woodM); for(const [lx, lz] of [[-.88,-.33],[.88,-.33],[-.88,.33],[.88,.33]]) box(.07,.62,.07,woodM,X+cx+lx,.31,cz+lz,root,false);
+      box(1.6,.1,.7,C.canvas,X+cx+.1,.77,cz,root,false); I.cots.push(V(X+cx,0,cz)); I.cotCols.push(collide(X+cx-.95,cz-.4,X+cx+.95,cz+.4)); I.lows.push({ x:X+cx, z:cz, hx:.95, hz:.4 }); }
+    { const hx = X+11.4, hz = 4.6; blk(11, 4.2, 11.8, 5, 0, .3, romanM, 2.6, 1.5, { col:true }); fire(hx,.3,hz,14,0xffb070,.5); I.hearth = V(hx-.7,0,hz-.7); }
+    // ---- the stair: from the guardroom's east door, north, up 3.2 to the yard door. As it was
+    const N = 10, RISE = HE/N, RUN = .7, Z0 = 2.4;
+    for(let k=0;k<N;k++) blk(12, Z0-(k+1)*RUN, 13.6, Z0-k*RUN, k < 6 ? 0 : (k+1)*RISE-.22, (k+1)*RISE, gothD, 2, 2.4, { shadow:k > 5 });
+    blk(12, -5.5, 13.6, Z0-N*RUN, HE-.25, HE, gothD, 2, 2.4); I.stairTop = V(X+12.8, HE, -5);
+    // 14: under the stair, open from the stores, closed at its low end by a boarding that is there only for a man on the floor
+    box(1.4,1.9,.08,woodM,X+12.8,.95,Z0-6*RUN-.04); I.underStair = collide(X+12.1, Z0-6*RUN-.15, X+13.6, Z0-6*RUN+.05); hide(14, 12.15, -5.5, 13.6, -1.95, { floor:true });
+    door('fortInside', X+12.8, -5, 'Up to the yard', 'fortYard', VYX-10.1, -3, Math.PI/2, () => player.pos.y > 1.5, HE+2.3);
+    pl.heightAt = (x, z) => { const lx = x - X; if(lx < 12 || lx > 13.6 || z > Z0) return 0; const k = Math.floor((Z0 - z)/RUN), h = k >= N ? HE : (k+1)*RISE; return player.pos.y < 1.2 && h > 1.9 ? 0 : h; };
+    I.hides = hides;
+    // Sebastian's three places (799p), nearest the hatch first, and the way he walks to each from the west aisle
+    I.nooks = [{ n:12, path:[[-14,-2.6],[-15.45,-3]], yaw:Math.PI/2 }, { n:1, path:[[-14,-2.6],[-15.4,-4.6],[-15.4,-7.4],[-12.7,-7.4]], yaw:0 }, { n:2, path:[[-14,-2.6],[-15.4,-4.6],[-15.4,-7.4],[-10.1,-7.4]], yaw:0 }].map(k => Object.assign(k, { path:k.path.map(q => [X + q[0], q[1]]) }));
+  });
+}
 /* ================= Level 2, Act I: the act's state, Agrippa's lantern, and the water (stage C4 of docs/briefs/L2-01-black-fort.md) =================
    fort holds everything the act remembers and the save keeps. The five names the brief carries out of the act are kills, stuns, bellCut, ledger, lock;
    the rest is the act's own working state. Visuals are set from it every frame, so a save taken up again looks right without further work. */
@@ -7074,7 +7175,9 @@ const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
   // the quarry (brief L2-02, stage Q-D): which conversations have played; the wager (0 not tried, 1 lost, 2 won) and its prize; Monsieur (0 there, 1 spoken to, 2 gone); the crouch tip shown
   said:{ 'quarry-01':false, 'fort-01':false, 'fort-02':false, 'fort-03':false, 'quarry-02':false, 'fort-04':false, 'quarry-07':false, 'quarry-08':false, 'quarry-09':false, 'quarry-10':false, 'quarry-11':false, 'quarry-12':false, 'quarry-13':false, 'quarry-14':false, 'quarry-15':false, 'quarry-16':false, 'quarry-17':false, 'wagon-01':false }, wager:0, string:false, dog:0, steadyTip:false,
   // under the wall (brief L2-03): which of the three patrol patterns this telling of the act has (-1: not yet chosen); deaths on the path
-  pathVar:-1, pathKills:0, coverTip:false, wagon:0, wreckX:0, scared:false, drainKey:false, boxOpen:false, drainOpen:false };   // wagon: 1 once it has come and stands on the road                 // the arms from Ruprecht's wagon (scene 2), and what Sebastian holds
+  pathVar:-1, pathKills:0, coverTip:false, wagon:0, wreckX:0, scared:false, drainKey:false, boxOpen:false, drainOpen:false,
+  // the undercroft (brief L2-04): the windlass wedged by Sebastian (counts as held); which hiding place he took (-1: none yet); he is out of it for a fight; the three hanging lamps
+  wedge:false, sebAt:-1, sebOut:false, lamps:[true, true, true] };   // wagon: 1 once it has come and stands on the road                 // the arms from Ruprecht's wagon (scene 2), and what Sebastian holds
 { const Cn = FORT.c, Y = FORT.y, L2 = LEVEL.key === 'valencia';
   const R = { drain:.067, rise:.0285, creep:.2, crank:.5 };                    // per second: level fall at full opening, level rise when shut, penstock creep back, cranking
   const flooded = () => Cn.yAt(fort.lv) > Cn.walkY - .05;
@@ -7095,7 +7198,7 @@ const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
   FORT.setup = at => { const order = Object.keys(FORT.checkpoints), k = order.indexOf(at);
     if(k >= order.indexOf('wall')){ fort.xbow = fort.buckler = fort.brig = true; fort.bolts = 10; }
     if(k >= order.indexOf('water')) fort.drainKey = fort.boxOpen = fort.drainOpen = true;   // past the outflow's grate (Matt, 27 Dec)
-    if(k >= order.indexOf('inside')){ fort.lv = .2; fort.route = 'B'; fort.sB = true; fort.pit = 1; }
+    if(k >= order.indexOf('inside')){ fort.lv = .2; fort.route = 'B'; fort.sB = true; fort.pit = 1; fort.p = 1; fort.wedge = true; }   // Sebastian wedged the windlass and came up (L2-04)
     if(k >= order.indexOf('word')) fort.gateUp = 1;
     if(at === 'light') fort.dawn = true; };   // first light (C6)
   FORT.flooded = flooded; FORT.water = R;
@@ -7112,7 +7215,7 @@ const fort = { kills:0, stuns:0, bellCut:false, ledger:false, lock:false,
     player.shut = !!player.crouch; lantern.intensity += ((player.shut || fort.dawn ? 0 : 16) - lantern.intensity)*Math.min(1, dt*10);   // and put out by day (C6)
     // the windlass: cranked by Agrippa, held by Agrippa standing at it or by Sebastian ordered to; otherwise it creeps back and the penstock shuts
     if(crank > 0){ crank = Math.max(0, crank - dt); fort.p = Math.min(1, fort.p + R.crank*dt); } else if(crank < 0){ crank = Math.min(0, crank + dt); fort.p = Math.max(0, fort.p - R.crank*dt); }
-    const held = crank !== 0 || fort.held === 'windlass' || nearHold(Cn.windlass.hold, 1.6);
+    const held = crank !== 0 || fort.held === 'windlass' || fort.wedge || nearHold(Cn.windlass.hold, 1.6);
     if(!held && crank === 0) fort.p = Math.max(0, fort.p - R.creep*dt);
     // the level: it falls through the open penstock when a sluice gives it somewhere to go, and rises again as the penstock shuts
     const out = fort.route ? fort.p : 0, d = (-R.drain*out + R.rise*(1 - fort.p))*dt; fort.lv = clamp(fort.lv + d, .2, 1);
@@ -7301,7 +7404,8 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
   // ---- a ring on the ground where he is sent, for a moment
   const ring = new THREE.Mesh(new THREE.RingGeometry(.32, .42, 28), glow(0xe6d5ae)); ring.rotation.x = -Math.PI/2; ring.visible = false; ring.material.transparent = true; scene.add(ring); let ringT = 0;
   const mark = p => { ring.position.set(p.x, p.y + .04, p.z); ring.visible = true; ringT = 1.2; };
-  const order = () => { if(!here() || Death.on) return; const t = look(), s = seb.g.position, o = fort.order;
+  const order = () => { if(fort.sebOut) return; if(!here() || Death.on) return; const t = look(), s = seb.g.position, o = fort.order;
+    if(o && o.kind === 'nook') return bark('wait');   // in his hiding place in the undercroft he keeps it (L2-04)
     const follow = () => { fort.order = null; fort.held = null; seb.away = false; bark('follow'); };
     if(!t || t.kind === 'seb'){ if(o) follow(); else { fort.order = { kind:'wait', place:place.key, x:s.x, z:s.z }; bark('wait'); } return; }
     if(t.kind === 'hold'){ const H = t.o; if(o && o.kind === 'hold' && o.key === H.key) return bark('hold');
@@ -7395,8 +7499,8 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
     const lt = new THREE.PointLight(0xffc890, 0, 7, 2); g.add(lt); return { g, gl, lt }; };
   // inside: X-relative spots. A beat loops (loop) or goes back and forth. Dice men sit at the table's stools; sleepers lie on cots 1 and 2
   const X = VFX, IN = [
-    { id:'b1', kind:'beat', path:[[-2,0],[4.4,0],[4.4,-2.6],[-2,-2.6]], loop:true, sp:1.3, coat:0x4a4436 },
-    { id:'b2', kind:'beat', path:[[6.9,-3.2],[6.9,2.05],[10.6,2.05]], loop:false, sp:1.15, coat:0x3d4a3a },
+    { id:'b1', kind:'beat', path:[[-2,-2.6],[-2,2.6],[-10,2.6],[-10,-2.6]], loop:true, sp:1.3, coat:0x4a4436 },                       // the west half
+    { id:'b2', kind:'beat', path:[[2.6,-5.2],[2.6,-2.6],[7.4,-2.6],[5.2,-2.6],[5.2,2.6],[2.6,2.6]], loop:false, sp:1.15, coat:0x3d4a3a },   // the east half, with a look into the stores
     { id:'d1', kind:'dice', at:[8.6,2.75], yaw:0, coat:0x5a4030 },
     { id:'d2', kind:'dice', at:[9.4,4.45], yaw:Math.PI, coat:0x46403a },
     { id:'s1', kind:'sleep', cot:1, coat:0x4a3a2c },
@@ -7410,7 +7514,7 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
     for(const o of IN){ const at = o.kind === 'beat' ? o.path[0] : o.kind === 'dice' ? o.at : [I.cots[o.cot].x - X, I.cots[o.cot].z];
       const e = spawnMan(X+at[0], at[1], { place:'fortInside', weapon:'sword', hp:46, dmg:9, coat:o.coat });
       e.g.visible = true; e.g.traverse(m => { m.matrixAutoUpdate = true; }); e.spec = o; e.on = false;
-      e.w = { id:o.id, kind:o.kind, mode:'post', sus:0, lit:o.kind === 'beat', i:0, dir:1, wait:0, t:0, lkx:0, lkz:0, heard:false, killed:false, gi:0, route:'' };
+      e.w = { id:o.id, kind:o.kind, mode:'post', sus:0, lit:o.kind === 'beat', i:0, dir:1, wait:0, t:0, lkx:0, lkz:0, heard:false, killed:false, gi:0, route:'', fix:-1 };   // fix: the hanging lamp he has gone to relight
       if(o.kind === 'beat'){ e.lamp = lantern(e.parts.arm1, 0, -.72, .12); e.lamp.lt.intensity = 3; }
       watch.push(e); }
     for(const o of WALL){ const e = spawnMan(WX+o.xs[0], W.walkZ, { place:'fortWall', weapon:'none', coat:o.coat });
@@ -7450,17 +7554,27 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
   for(const e of watch) if(e.lamp){ const T = { place:e.place, live:() => e.w.lit && !e.dead && !FORT.watchOff && !(e.w.kind === 'path' && FORT.pathOff), hit:(a, b, d, len) => FORT.hitSphere(lampAt(e), e.w.kind === 'sentry' ? .22 : .16)(a, b, d, len), act(){ lampOut(e); } }; FORT.targets.push(T); }
   function lampOut(e){ const w = e.w; w.lit = false; e.lamp.gl.material = glassOff; e.lamp.lt.intensity = 0; FORT.sfx('glass');
     if(w.mode === 'post' || w.mode === 'back'){ w.mode = 'dark'; w.t = 0; } }
+  // a hanging lamp in the undercroft is a target too. A bolt puts it out; a walking guard who sees it go comes to look, and relights it
+  I.hang.forEach((h, k) => FORT.targets.push({ place:'fortInside', live:() => fort.lamps[k] && !FORT.watchOff, hit:(a, b, d, len) => FORT.hitSphere(h.at, .2)(a, b, d, len), act(){ fort.lamps[k] = false; FORT.sfx('glass');
+    const cols = colsOf('fortInside'), who = watch.filter(e => e.w.kind === 'beat' && !e.dead && (e.w.mode === 'post' || e.w.mode === 'back') && e.w.fix < 0 && e.pos.distanceTo(h.at) < 16 && !segBlocked(e.pos.x, e.pos.z, h.at.x, h.at.z, cols)).sort((a, b) => a.pos.distanceTo(h.at) - b.pos.distanceTo(h.at))[0];
+    if(who){ who.w.fix = k; who.w.mode = 'dark'; who.w.t = 0; } } }));
   function lampOn(e){ e.w.lit = true; e.lamp.gl.material = glassOn; e.lamp.lt.intensity = e.w.kind === 'sentry' ? 60 : e.w.kind === 'path' ? 6 : 3; }
 
+  // inside, a man off his beat keeps to the aisles between the piers (brief L2-04): the nearest crossing he can see, along the aisles, to the crossing nearest where he is going
+  const NODE = [[-14,-2.6],[-10,-2.6],[-2,-2.6],[5.2,-2.6],[-14,2.6],[-10,2.6],[-2,2.6],[5.2,2.6],[6.9,-2.6],[6.9,2.6],[10.4,2.3]].map(q => [X + q[0], q[1]]), LINK = [[0,1],[1,2],[2,3],[4,5],[5,6],[6,7],[0,4],[1,5],[2,6],[3,7],[3,8],[7,9],[8,9],[9,10]];
+  function gpath(fx, fz, tx, tz){ const cols = colsOf('fortInside'), near = (x, z) => { let b = 0, bd = 1e9, any = false; NODE.forEach((n, i) => { const d = Math.hypot(n[0] - x, n[1] - z), v = !segBlocked(x, z, n[0], n[1], cols); if((v && !any) || (v === any && d < bd)){ b = i; bd = d; any = v; } }); return b; };
+    if(Math.hypot(tx - fx, tz - fz) < 6 && !segBlocked(fx, fz, tx, tz, cols)) return [[tx, tz]];
+    const a = near(fx, fz), b = near(tx, tz), from = new Map([[a, -1]]), q = [a]; while(q.length){ const n = q.shift(); if(n === b) break; for(const [u, v] of LINK){ const m = u === n ? v : v === n ? u : -1; if(m >= 0 && !from.has(m)){ from.set(m, n); q.push(m); } } }
+    const out = [[tx, tz]]; for(let n = b; n >= 0 && from.has(n); n = from.get(n)) out.unshift(NODE[n]); return out; }
+  FORT.gpath = gpath; FORT.inNode = NODE;
   // where a man walks when he is off his beat: to the brazier (or hearth), and back to the nearest point of his beat
   const routes = new Map();
   function routeTo(e, why){ const w = e.w, p = e.pos; let pts;
     if(w.kind === 'path'){ if(why === 'relight'){ let t = W.ptorch[0]; for(const q of W.ptorch) if(Math.abs(q.x - p.x) < Math.abs(t.x - p.x)) t = q; pts = [[t.x, t.z + .9]]; }   // he relights at the nearest torch on the road
       else { const q = e.spec.path[Math.min(w.i, e.spec.path.length - 1)]; pts = [[WX + q[0], q[1]]]; } }
     else if(w.kind === 'sentry') pts = why === 'relight' ? [[W.brazier.x, W.walkZ]] : [[WX + clamp(p.x - WX, e.spec.xs[0], e.spec.xs[1]), W.walkZ]];
-    else { const lx = p.x - X, H = I.hearth, toHearth = lx < 6 ? [[5,2.6],[7,2.5],[H.x-X,H.z]] : p.z < .5 ? [[6.9,-.4],[6.9,2.2],[H.x-X,H.z]] : [[H.x-X,H.z]];
-      if(why === 'relight') pts = toHearth.map(q => [X+q[0], q[1]]);
-      else { const s = e.spec.kind === 'beat' ? e.spec.path[w.i] : e.spec.at || [I.cots[e.spec.cot].x - X, I.cots[e.spec.cot].z]; const back = (lx < 6 ? [] : s[0] < 6 ? [[7,2.5],[5,2.6]] : s[1] < .5 && p.z > .5 ? [[6.9,2.2],[6.9,-.4]] : []); pts = [...back, s].map(q => [X+q[0], q[1]]); } }
+    else { const H = I.hearth, t = why === 'relight' ? (w.fix >= 0 ? [I.hang[w.fix].at.x, I.hang[w.fix].at.z + .5] : [H.x, H.z]) : (q => [X + q[0], q[1]])(e.spec.kind === 'beat' ? e.spec.path[w.i] : e.spec.at || [I.cots[e.spec.cot].x - X, I.cots[e.spec.cot].z]);
+      pts = gpath(p.x, p.z, t[0], t[1]); }
     routes.set(e, pts); w.gi = 0; w.route = why; }
   // walk toward a point; true when there
   function stepTo(e, tx, tz, sp, dt){ const p = e.pos, dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz); if(d < .12) return true;
@@ -7470,14 +7584,16 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
 
   // ---- sight and hearing. Returns how fast this man's suspicion rises this frame (0: he has nothing)
   const hideRect = () => { if(place.key !== 'fortInside' || !player.crouch) return false; for(const c of I.cots) if(Math.abs(player.pos.x - c.x) < .95 && Math.abs(player.pos.z - c.z) < .4) return true; return false; };
+  // the undercroft's hiding places (brief L2-04): crouched in one, and not watched as he went in, he is not seen beyond 1.5 m. The rule of the bushes under the wall (PA.cover, PA.hidOK)
+  const inHide = () => player.crouch && I.hides.some(h => player.pos.x > h.x0 && player.pos.x < h.x1 && player.pos.z > h.z0 && player.pos.z < h.z1 && (!h.floor || player.pos.y < 1));
   function senseIn(e){ const w = e.w, p = e.pos, vx = player.pos.x - p.x, vz = player.pos.z - p.z, vd = Math.hypot(vx, vz);
     const run = player.run && player.walk !== 0;
     if(w.kind === 'sleep'){ if(run && vd < 3.5){ w.heard = true; return .6; } return 0; }
     let R = w.kind === 'dice' ? 5.5 : w.lit ? 7 : 4; if(player.crouch) R *= .53; if(w.mode === 'sus') R *= 1.25;
-    if(hideRect() && vd > 1.2) R = 0;
+    if(hideRect() && vd > 1.2) R = 0; if(PA.cover && PA.hidOK) R = Math.min(R, 1.5);
     const da = Math.abs(wrap(yawTo(vx, vz) - e.yaw)), sees = vd < R && da < .96 && !segBlocked(p.x, p.z, player.pos.x, player.pos.z, colsOf('fortInside'));
     const hears = run && vd < 5.5;
-    if(sees){ w.lkx = player.pos.x; w.lkz = player.pos.z; w.heard = false; return (player.crouch ? .75 : 1.7)*(1.5 - vd/Math.max(R, .1)); }
+    if(sees){ PA.saw = true; w.lkx = player.pos.x; w.lkz = player.pos.z; w.heard = false; return (player.crouch ? .75 : 1.7)*(1.5 - vd/Math.max(R, .1)); }
     if(hears){ w.lkx = player.pos.x; w.lkz = player.pos.z; w.heard = true; return 1.1; }
     return 0; }
   const poolR = e => (e.w.lit ? 4.2 : 1.6)*(e.w.mode === 'sus' ? 1.25 : 1)*(fort.loud ? 1.15 : 1);
@@ -7569,10 +7685,13 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
     if(!L2) return; const off = !!FORT.watchOff;
     for(const e of watch) e.g.visible = !off && !(e.state === 'gone' && e.w.kind !== 'sleep') && !(e.w.kind === 'path' && FORT.pathOff) && e.w.mode !== 'aboard';
     for(const e of watch) if(e.pool){ e.pool.visible = !off && !e.dead; e.lamp.g.visible = e.pole.visible = !e.dead; }
-    if(place.key === 'fortInside' && !player.crouch){ for(const c of I.cots) if(Math.abs(player.pos.x - c.x) < .95 && Math.abs(player.pos.z - c.z) < .4) player.crouch = true; }   // he cannot stand up under a cot
+    if(place.key === 'fortInside' && !player.crouch){ for(const c of I.lows) if(Math.abs(player.pos.x - c.x) < c.hx && Math.abs(player.pos.z - c.z) < c.hz) player.crouch = true; }   // he cannot stand up under a cot, or under the handcart
     // what a save brought back: the lamps as they were, and the dead marked
     for(const e of watch){ if(e.lamp && (e.lamp.gl.material === glassOn) !== e.w.lit) e.w.lit ? lampOn(e) : (e.lamp.gl.material = glassOff, e.lamp.lt.intensity = 0); if(e.w.killed) stain(e); }
     const here = place.key === 'fortWall' ? 'fortWall' : place.key === 'fortInside' ? 'fortInside' : null;
+    if(here === 'fortInside' && !Death.on){ PA.cover = inHide() ? 'nook' : null; PA.sinceSeen = PA.saw ? 0 : PA.sinceSeen + dt; PA.saw = false; PA.hidOK = !!PA.cover && (PA.hidOK || PA.sinceSeen > .35); }
+    // the three hanging lamps, as the act has them
+    for(let k = 0; k < I.hang.length; k++){ const h = I.hang[k], on = fort.lamps[k]; if(h.on !== on){ h.on = on; h.lt.intensity = on ? h.base : 0; h.gl.material = on ? glassOn : glassOff; h.pool.visible = on; } }
     if(here !== 'fortWall' || Death.on){ if(PA.alarm) lose(); }
     else { if(fort.pathVar < 0) FORT.pathSet((Math.random()*3)|0); else if(PA.applied !== fort.pathVar) applyVar(fort.pathVar, false);
       const px = player.pos.x, pz = player.pos.z; PA.cover = W.shed.inside(px, pz) ? 'shed' : player.crouch && W.bushes.some(b => Math.hypot(px - b.x, pz - b.z) < b.r) ? 'bush' : null;
@@ -7609,7 +7728,7 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
         if(w.t > 4 && w.sus < .2){ if(w.kind === 'beat' || w.kind === 'sentry' || w.kind === 'path'){ routeTo(e, 'back'); w.mode = 'back'; } else w.mode = 'post'; } }
       else if(w.mode === 'dark'){ w.t += dt; if(w.t > 2.5){ routeTo(e, 'relight'); w.mode = 'relight'; } }
       else if(w.mode === 'relight'){ moving = !walkRoute(e, s.sp, dt); if(!moving){ w.mode = 'lighting'; w.t = 0; } }
-      else if(w.mode === 'lighting'){ w.t += dt; if(w.t > 4){ lampOn(e); routeTo(e, 'back'); w.mode = 'back'; } }
+      else if(w.mode === 'lighting'){ w.t += dt; if(w.t > 4){ if(w.fix >= 0){ fort.lamps[w.fix] = true; w.fix = -1; } else lampOn(e); routeTo(e, 'back'); w.mode = 'back'; } }
       else if(w.mode === 'back'){ moving = !walkRoute(e, s.sp, dt); if(!moving){ w.mode = 'post'; w.wait = 1; } }
       else if(w.mode === 'post'){
         if(s.follow && byId[s.follow] && !byId[s.follow].dead){ const Ld = byId[s.follow], tx = Ld.pos.x - Math.sin(Ld.yaw)*1.2, tz = Ld.pos.z - Math.cos(Ld.yaw)*1.2;   // the second man of the pair keeps at the lantern's heels
@@ -7628,7 +7747,7 @@ FORT.holds = [{ key:'windlass', place:'fortCistern', at:FORT.c.windlass.pos, hol
     for(const e of watch) if(e.w.kind === 'sleep' && fort.loud && e.spec.id === 's1' && !e.dead && e.w.mode !== 'alert'){ e.w.kind = 'idle'; e.spec = Object.assign({}, e.spec, { kind:'idle', at:[I.cots[1].x - X, I.cots[1].z + .8], yaw:Math.PI }); }
     // the alarm runs out when nobody has had him in sight for four seconds, or nobody is left to look
     if(here === 'fortWall' && PA.alarm){ if(PA.saw || PA.wallSaw) PA.unseen = 0; else PA.unseen += dt; if(PA.unseen >= 4) lose(); else top = 1; }
-    $('seenB').style.width = Math.min(100, top*100) + '%'; $('seenT').textContent = top <= 0 ? (player.crouch ? 'Unseen · crouched' : 'Unseen') : seeing || top >= 1 ? 'A lantern turns your way' : 'They are listening';
+    $('seenB').style.width = Math.min(100, top*100) + '%'; $('seenT').textContent = top <= 0 ? (here === 'fortInside' && PA.cover && PA.hidOK ? 'Hidden' : player.crouch ? 'Unseen · crouched' : 'Unseen') : seeing || top >= 1 ? 'A lantern turns your way' : 'They are listening';
   });
 }
 /* ---- Level 2, Act I, stage C6: first light. Scene 8 is the first daylight in the game.
@@ -8892,6 +9011,49 @@ build(places.fortWall, pl => { const L2 = LEVEL.key === 'valencia', X = VWX, W =
       if(act === 'equip'){ equip(id); sure = ''; } else if(act === 'away'){ putAway(); sure = ''; } else if(act === 'drop'){ if(sure === id){ drop(id); sure = ''; } else sure = id; }
       renderSheet(); });
   }
+}
+/* ================= Level 2, Act I: Sebastian in the undercroft (brief L2-04, stage A, "Sebastian") =================
+   1  He gets up there with Agrippa. If he holds the windlass when Agrippa goes up through the hatch, he wedges it (fort.wedge: it counts as held, 796) and follows a few seconds later.
+   2  If Agrippa goes up without him holding it, nothing is changed: the water comes back.
+   3  On coming up he takes one hiding place, 1, 2 or 12 (I.nooks): the nearest that no guard can see at that moment. fort.sebAt keeps which.
+   4  He stays there, crouched. T gets "I'll keep here." and he does not move (798). The guards never notice him.
+   5  He comes out only for a melee: an alerted guard within reach of Agrippa, blows being struck. He walks out by the aisles, then fights as he does under the wall (Level 1's code, with LV.ally's blows).
+   6  When it is over he goes back to the same place.
+   7  When Agrippa takes the stair to the yard he comes up behind him.
+   Mine, not the brief's (for Matt): if Agrippa goes back down the hatch with the windlass NOT wedged, Sebastian leaves his place and goes down with him, so that he can be set to hold it. Otherwise nobody could. */
+{ const L2 = LEVEL.key === 'valencia', I = FORT.i, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const guards = () => FORT.watch.filter(e => e.place === 'fortInside' && !e.dead && e.w.mode !== 'down');
+  // can any guard see this spot just now?
+  const seen = (x, z) => guards().some(e => { if(e.w.kind === 'sleep') return false; const dx = x - e.pos.x, dz = z - e.pos.z, d = Math.hypot(dx, dz); return d < 9 && Math.abs(wrap(Math.atan2(dx, dz) - e.yaw)) < .96 && !segBlocked(e.pos.x, e.pos.z, x, z, places.fortInside.cols); });
+  const end = k => k.path[k.path.length - 1];
+  // send him to his place: by the aisles to the west aisle's north crossing, then the place's own way in
+  function toNook(){ const s = seb.g.position; if(fort.sebAt < 0){ fort.sebAt = Math.max(0, I.nooks.findIndex(k => !seen(end(k)[0], end(k)[1]))); }
+    const k = I.nooks[fort.sebAt], first = k.path[0], wp = FORT.gpath(s.x, s.z, first[0], first[1]).concat(k.path.slice(1));
+    fort.order = { kind:'nook', place:'fortInside', x:wp[0][0], z:wp[0][1], wp, i:0, yaw:k.yaw }; fort.held = null; fort.sebOut = false; }
+  const melee = () => { const now = performance.now()/1000, struck = player.sword && now - (player.swingAt || -9) < 1;
+    return guards().some(e => e.w.mode === 'alert' && Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z) < 3 && (struck || e.state === 'windup' || e.state === 'recover' || e.state === 'stagger')); };
+  const fighting = () => guards().some(e => e.w.mode === 'alert');
+  let was = null, up = 0, calm = 0;
+  if(L2) LV.tick.push(dt => { const here = place.key, o = fort.order; if(!metSeb || trans.on){ return; }
+    if(here !== was){   // he has just come into a place
+      if(here === 'fortInside' && was === 'fortCistern' && o && o.kind === 'hold' && fort.held === 'windlass' && !fort.wedge){ fort.wedge = true; toast('Sebastian wedges the windlass and comes up after you.', 3600); }
+      if(here === 'fortYard' && o && o.kind === 'nook'){ fort.order = null; fort.sebOut = false; seb.away = true; }                           // 7: up the stair behind him
+      if(here === 'fortCistern' && o && o.kind === 'nook' && !fort.wedge){ fort.order = null; fort.sebOut = false; seb.away = true; }          // mine: down again to hold the windlass
+      was = here; up = 0; }
+    if(here !== 'fortInside') return; up += dt;
+    if(o && o.kind === 'hold' && o.place === 'fortCistern' && fort.wedge){ if(up > 3){ seb.g.position.set(I.hatch.x + .2, 0, I.hatch.z + 1.2); places.fortInside.group.add(seb.g); toNook(); } return; }   // 1: a few seconds behind
+    if(!o && !fort.sebOut){ if(seb.g.parent === place.group && !seb.away) toNook(); return; }                                                 // 3: he came up with Agrippa
+    if(o && o.kind === 'nook' && !o.out && melee()){ const s = seb.g.position, wp = FORT.gpath(s.x, s.z, player.pos.x, player.pos.z); wp.pop(); if(!wp.length) wp.push([s.x, s.z]); fort.sebOut = true; calm = 0; fort.order = { kind:'nook', out:true, place:'fortInside', x:wp[0][0], z:wp[0][1], wp, i:0, yaw:0 }; return; }   // 5
+    if(fort.sebOut){ calm = fighting() ? 0 : calm + dt; if(calm > 1.5) toNook(); } });                                                        // 6
+  // his walk: one waypoint after another; at the last, in his place, he crouches and keeps still
+  const prev = LV.seb;
+  let sy = 1;   // his height: the quarry's code (799g) sets it back to 1 each frame, so it is kept here and put on after
+  LV.seb = (dt, time) => { const o = fort.order, g = seb.g; let low = false, r;
+    if(o && o.kind === 'nook'){ const q = o.wp[o.i]; o.x = q[0]; o.z = q[1]; r = prev(dt, time); const d = Math.hypot(g.position.x - q[0], g.position.z - q[1]);
+      if(d < .1){ if(o.i < o.wp.length - 1) o.i++; else if(o.out) fort.order = null; else { low = true; g.rotation.y = o.yaw; g.position.y = 0; } } }
+    else r = prev ? prev(dt, time) : false;
+    if(low || sy !== 1){ sy += ((low ? .62 : 1) - sy)*Math.min(1, dt*8); if(!low && sy > .995) sy = 1; g.scale.y = sy; } return r; };
+  FORT.sebNook = toNook;
 }
 /* ================= A test place for ladders and ledges (brief L2-02, stage Q-A) =================
    One ladder up one ledge, to try the engine's ladders (engine/255-climb.js) before the Needle uses them. Built only in a development build playing Level 2:
